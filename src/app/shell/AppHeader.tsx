@@ -19,7 +19,7 @@ export function AppHeader() {
               <Link
                 to={navigationItem.to}
                 className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
-                activeOptions={{ exact: true }}
+                activeOptions={{ exact: true, includeSearch: false }}
               >
                 {navigationItem.label}
               </Link>

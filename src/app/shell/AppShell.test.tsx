@@ -13,6 +13,15 @@ describe('App shell', () => {
     expect(screen.getByRole('link', { name: 'About' })).toHaveAttribute('href', '/about')
   })
 
+  it('keeps the Map nav item active when the URL has map search params', async () => {
+    renderRoute('/?lng=13.4&lat=52.475&zoom=14')
+
+    expect(await screen.findByRole('link', { name: 'Map' })).toHaveAttribute(
+      'data-status',
+      'active',
+    )
+  })
+
   it('renders the map area and side panel on the map route', async () => {
     renderRoute('/')
 
