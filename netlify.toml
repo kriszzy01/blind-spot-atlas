@@ -1,0 +1,10 @@
+# Netlify reads the Node version from .nvmrc and detects pnpm from packageManager.
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+# Single-page app: serve index.html for every route (/about, /review, ...).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

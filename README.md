@@ -114,7 +114,7 @@ e2e/                  Playwright smoke + axe checks
 |---|---|
 | Vite / React / TypeScript | 8.3 / 19.3 / 7.0 |
 | TanStack Router | 1.170 |
-| MapLibre GL JS / deck.gl | 6.18 / 9.4 _(added in Step 2)_ |
+| MapLibre GL JS / deck.gl | 6.18 / 9.4 (`@deck.gl/core`, `@deck.gl/mapbox`) |
 | @developmentseed/deck.gl-geotiff | 0.10 _(added in Step 3)_ |
 | Tailwind CSS / shadcn / Base UI | 4.3 / 4.23 / 1.9 |
 | Zod / Zustand | 4.6 / 5.1 |
@@ -151,7 +151,7 @@ pnpm dev                          # http://localhost:5173
 ## Status
 
 - [x] **Step 1:** Starter repo: configs, skills, CLAUDE.md, README, app shell
-- [ ] Step 2: Basemap + deck.gl interleaved overlay + URL state; preview deploy
+- [x] **Step 2:** Basemap (OpenFreeMap Positron) + lazy deck.gl interleaved overlay + camera in URL (`lng`, `lat`, `zoom`), panning limited to the demo area; Netlify config. Dark basemap waits for the Step 5 design pass.
 - [ ] Step 3: Build-time data scripts + Sentinel-2 COG layer
 - [ ] Step 4: Landsat layer + data-card schema and UI
 - [ ] Step 5: Uncertainty grammar, legend, Blind spots toggle, resolution ghost; design review #1
@@ -161,7 +161,7 @@ pnpm dev                          # http://localhost:5173
 - [ ] Step 9: Accessibility, performance and final design review
 - [ ] Step 10: Production deploy; live URL; final README pass
 
-**Next:** Step 2.
+**Next:** Step 3.
 
 ## Roadmap (fellowship year)
 
