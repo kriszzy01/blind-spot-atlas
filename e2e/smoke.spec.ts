@@ -30,6 +30,11 @@ test('Sentinel-2 scene picker and switch update the URL, keyboard included', asy
   page.on('pageerror', (pageError) => pageErrors.push(pageError.message))
   await page.goto('/?lng=13.4&lat=52.475&zoom=14')
 
+  // The map announces that imagery is loading (it clears once the tiles in view arrive).
+  await expect(
+    page.getByRole('region', { name: 'Map', exact: true }).getByRole('status'),
+  ).toContainText('Loading satellite imagery')
+
   const sceneRadios = page.getByRole('radiogroup', { name: 'Scene' }).getByRole('radio')
   await expect(sceneRadios.first()).toBeChecked()
 

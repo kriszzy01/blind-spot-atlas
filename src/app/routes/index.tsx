@@ -1,9 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useMemo } from 'react'
 import { SidePanel } from '@/app/shell/SidePanel'
 import { Sentinel2Controls } from '@/features/layers/Sentinel2Controls'
+import { formatSceneDate } from '@/features/layers/scene-format'
 import { findSentinel2Scene, layerSearchSchema } from '@/features/layers/scene-manifest'
 import { useSentinel2Layer } from '@/features/layers/sentinel2-layer'
+import { type LoadingMessage, MapLoadingOverlay } from '@/features/map/MapLoadingOverlay'
 import { MapView } from '@/features/map/MapView'
 import {
   cameraFromSearch,
@@ -13,6 +14,11 @@ import {
 } from '@/features/map/map-camera'
 
 const mapRouteSearchSchema = mapSearchSchema.extend(layerSearchSchema.shape)
+
+const SLOW_SENTINEL2_LOADING_MESSAGE: LoadingMessage = {
+  title: 'Still loading',
+  detail: 'Full-resolution tiles are large and can be slow on some connections.',
+}
 
 export const Route = createFileRoute('/')({
   validateSearch: mapRouteSearchSchema,
@@ -25,10 +31,11 @@ function MapRoute() {
 
   const isSentinel2Visible = mapRouteSearch.sentinel2 !== false
   const activeScene = findSentinel2Scene(mapRouteSearch.scene)
-  const { sentinel2Layer, hasLoadFailed } = useSentinel2Layer(
-    isSentinel2Visible ? activeScene : null,
-  )
-  const deckLayers = useMemo(() => (sentinel2Layer ? [sentinel2Layer] : []), [sentinel2Layer])
+  const {
+    sentinel2Layers: deckLayers,
+    isLoading,
+    hasLoadFailed,
+  } = useSentinel2Layer(isSentinel2Visible ? activeScene : null)
 
   // View state changes use replace: panning and toggling should not fill the browser history.
   const handleCameraChange = (camera: MapCamera) => {
@@ -61,7 +68,16 @@ function MapRoute() {
         initialCamera={cameraFromSearch(mapRouteSearch)}
         onCameraChange={handleCameraChange}
         deckLayers={deckLayers}
-      />
+      >
+        <MapLoadingOverlay
+          isLoading={isLoading}
+          loadingMessage={{
+            title: 'Loading satellite imagery',
+            detail: `Sentinel-2 · ${formatSceneDate(activeScene.acquiredAt)} · 10 m`,
+          }}
+          slowLoadingMessage={SLOW_SENTINEL2_LOADING_MESSAGE}
+        />
+      </MapView>
       <SidePanel>
         <Sentinel2Controls
           isVisible={isSentinel2Visible}
