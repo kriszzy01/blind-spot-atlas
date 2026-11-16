@@ -151,7 +151,7 @@ pnpm dev                          # http://localhost:5173
 ## Status
 
 - [x] **Step 1:** Starter repo: configs, skills, CLAUDE.md, README, app shell
-- [x] **Step 2:** Basemap (OpenFreeMap Positron) + lazy deck.gl interleaved overlay + camera in URL (`lng`, `lat`, `zoom`), panning limited to the demo area; Netlify config. Dark basemap waits for the Step 5 design pass.
+- [x] **Step 2:** Basemap (OpenFreeMap Positron) + lazy deck.gl interleaved overlay + camera in URL (`lng`, `lat`, `zoom`), panning limited to the demo area; Netlify preview at https://blind-spot-atlas.netlify.app. Dark basemap waits for the Step 5 design pass.
 - [ ] Step 3: Build-time data scripts + Sentinel-2 COG layer
 - [ ] Step 4: Landsat layer + data-card schema and UI
 - [ ] Step 5: Uncertainty grammar, legend, Blind spots toggle, resolution ghost; responsive layout (phone: full-screen map + bottom-sheet panel, compact header and attribution; tablet: collapsible or narrower panel; reflow at 320 px), with Playwright phone and tablet projects running the smoke and axe tests; design review #1
