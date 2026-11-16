@@ -40,6 +40,17 @@ describe('Sentinel-2 controls', () => {
     expect(otherSceneRadio).toHaveAttribute('aria-checked', 'true')
   })
 
+  it('notes when zoomed past 10 m detail, and not when zoomed out', async () => {
+    const pastDetailNote = /past Sentinel-2's finest detail/
+    const zoomedIn = renderRoute('/?lng=13.4&lat=52.475&zoom=16')
+    expect(await screen.findByText(pastDetailNote)).toBeInTheDocument()
+    zoomedIn.unmount()
+
+    renderRoute('/?lng=13.4&lat=52.475&zoom=11')
+    await screen.findAllByRole('radio')
+    expect(screen.queryByText(pastDetailNote)).not.toBeInTheDocument()
+  })
+
   it('hides the scene picker and writes sentinel2=false when switched off', async () => {
     const user = userEvent.setup()
     const { router } = renderRoute('/')

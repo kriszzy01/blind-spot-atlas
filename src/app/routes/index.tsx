@@ -3,6 +3,10 @@ import { SidePanel } from '@/app/shell/SidePanel'
 import { Sentinel2Controls } from '@/features/layers/Sentinel2Controls'
 import { formatSceneDate } from '@/features/layers/scene-format'
 import { findSentinel2Scene, layerSearchSchema } from '@/features/layers/scene-manifest'
+import {
+  isSensorPixelVisiblyEnlarged,
+  SENTINEL2_PIXEL_METERS,
+} from '@/features/layers/sensor-resolution'
 import { useSentinel2Layer } from '@/features/layers/sentinel2-layer'
 import { type LoadingMessage, MapLoadingOverlay } from '@/features/map/MapLoadingOverlay'
 import { MapView } from '@/features/map/MapView'
@@ -37,6 +41,11 @@ function MapRoute() {
     hasLoadFailed,
   } = useSentinel2Layer(isSentinel2Visible ? activeScene : null)
 
+  const currentCamera = cameraFromSearch(mapRouteSearch)
+  const isPastSentinel2FinestDetail =
+    currentCamera !== undefined &&
+    isSensorPixelVisiblyEnlarged(SENTINEL2_PIXEL_METERS, currentCamera.zoom, currentCamera.lat)
+
   // View state changes use replace: panning and toggling should not fill the browser history.
   const handleCameraChange = (camera: MapCamera) => {
     navigate({
@@ -65,7 +74,7 @@ function MapRoute() {
   return (
     <div className="grid h-full min-h-0 grid-cols-1 md:grid-cols-[minmax(0,1fr)_var(--panel-width)]">
       <MapView
-        initialCamera={cameraFromSearch(mapRouteSearch)}
+        initialCamera={currentCamera}
         onCameraChange={handleCameraChange}
         deckLayers={deckLayers}
       >
@@ -85,6 +94,7 @@ function MapRoute() {
           activeSceneId={activeScene.sceneId}
           onSceneChange={handleSceneChange}
           hasLoadFailed={hasLoadFailed}
+          isPastFinestDetail={isPastSentinel2FinestDetail}
         />
       </SidePanel>
     </div>

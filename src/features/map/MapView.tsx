@@ -91,10 +91,11 @@ export function MapView({ initialCamera, onCameraChange, deckLayers, children }:
 
     map.addControl(new NavigationControl({ showCompass: false }), 'top-left')
 
-    map.on('moveend', () => {
+    const reportCamera = () => {
       const center = map.getCenter()
       handleCameraChange({ lng: center.lng, lat: center.lat, zoom: map.getZoom() })
-    })
+    }
+    map.on('moveend', reportCamera)
 
     // Errors before the first load mean the basemap style failed; later ones are single tiles.
     map.on('error', () => {
@@ -105,6 +106,8 @@ export function MapView({ initialCamera, onCameraChange, deckLayers, children }:
 
     map.once('load', () => {
       hasLoaded = true
+      // The initial fit to the demo area fires no moveend, so report the starting camera too.
+      reportCamera()
       loadDeckOverlay(() => {
         if (!isUnmounted) {
           setMapErrorMessage('A data layer could not load. The basemap still works.')
