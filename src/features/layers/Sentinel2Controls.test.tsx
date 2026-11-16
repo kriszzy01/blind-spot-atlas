@@ -1,8 +1,10 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { sceneManifest } from '@/features/layers/scene-manifest'
 import { renderRoute } from '@/test/render-route'
+
+vi.mock('@/features/map/MapView', () => import('@/test/fake-map-view'))
 
 describe('Sentinel-2 controls', () => {
   it('lists every scene as a radio, with the default scene selected', async () => {

@@ -1,7 +1,9 @@
 import { screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { APP_NAME } from '@/app/config'
 import { renderRoute } from '@/test/render-route'
+
+vi.mock('@/features/map/MapView', () => import('@/test/fake-map-view'))
 
 describe('App shell', () => {
   it('shows the project name and primary navigation', async () => {
