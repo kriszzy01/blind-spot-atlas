@@ -1,0 +1,60 @@
+/*
+ * Design tokens for Blind Spot Atlas.
+ *
+ * shadcn's semantic colour tokens (--background, --foreground, ...) live in src/index.css.
+ * This file adds the project's own scales and the uncertainty grammar.
+ * Values are placeholders until the design pass in Step 5. Components use tokens only,
+ * never raw values.
+ */
+
+@theme {
+  /* Type: one display face + one text face (chosen in Step 5). */
+  --font-display: var(--font-heading);
+  --font-text: var(--font-sans);
+
+  /* Spacing */
+  --space-gutter: 1.5rem;
+  --space-panel: 1.5rem;
+  --panel-width: 24rem;
+}
+
+:root {
+  /* ---------- Uncertainty grammar (placeholders) ---------- */
+
+  /* NoData: hatch pattern. Absence must never look like empty land. */
+  --grammar-nodata-hatch-color: oklch(0.45 0 0);
+  --grammar-nodata-hatch-background: oklch(0.97 0 0);
+  --grammar-nodata-hatch-spacing: 6px;
+  --grammar-nodata-hatch-angle: 45deg;
+  --grammar-nodata-hatch-stroke: 1px;
+
+  /* LowConfidence: desaturation + stipple, scaled by a 0–1 confidence value. */
+  --grammar-lowconfidence-stipple-color: oklch(0.3 0 0);
+  --grammar-lowconfidence-stipple-spacing: 4px;
+  --grammar-lowconfidence-stipple-dot: 1px;
+  --grammar-lowconfidence-min-saturation: 0.2;
+
+  /* ResolutionGhost: pixel grid of the coarsest active layer. */
+  --grammar-resolution-ghost-color: oklch(0.2 0 0 / 0.35);
+  --grammar-resolution-ghost-stroke: 1px;
+
+  /* CoverageEdge: boundary where a dataset stops. */
+  --grammar-coverage-edge-color: oklch(0.25 0 0);
+  --grammar-coverage-edge-stroke: 2px;
+  --grammar-coverage-edge-dash: 6px 4px;
+
+  /* StaleData: fade + age badge past a threshold. */
+  --grammar-stale-opacity: 0.55;
+  --grammar-stale-badge-background: oklch(0.92 0.02 80);
+  --grammar-stale-badge-foreground: oklch(0.3 0.03 80);
+}
+
+.dark {
+  --grammar-nodata-hatch-color: oklch(0.75 0 0);
+  --grammar-nodata-hatch-background: oklch(0.2 0 0);
+  --grammar-lowconfidence-stipple-color: oklch(0.85 0 0);
+  --grammar-resolution-ghost-color: oklch(0.95 0 0 / 0.35);
+  --grammar-coverage-edge-color: oklch(0.9 0 0);
+  --grammar-stale-badge-background: oklch(0.32 0.02 80);
+  --grammar-stale-badge-foreground: oklch(0.92 0.02 80);
+}
