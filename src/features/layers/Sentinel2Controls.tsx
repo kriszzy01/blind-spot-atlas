@@ -51,7 +51,7 @@ export function Sentinel2Controls({
 
       {hasLoadFailed ? (
         <p role="alert" className="mt-2 text-sm text-destructive">
-          Sentinel-2 could not load. Reload the page to try again.
+          Sentinel-2 could not fully load. Reload the page to try again.
         </p>
       ) : null}
 

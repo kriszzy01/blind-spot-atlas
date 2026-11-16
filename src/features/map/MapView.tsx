@@ -3,7 +3,7 @@ import type { Layer } from '@deck.gl/core'
 import type { MapboxOverlay } from '@deck.gl/mapbox'
 import { Map as MaplibreMap, NavigationControl, setWorkerUrl } from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { DEMO_BBOX } from '@/app/config'
 import {
   attachDeckOverlay,
@@ -34,6 +34,8 @@ interface MapViewProps {
   onCameraChange: (camera: MapCamera) => void
   /** deck.gl data layers, drawn beneath the basemap labels. Memoise to avoid needless updates. */
   deckLayers: readonly Layer[]
+  /** Overlays drawn over the map, such as a loading state. Hidden if the map itself fails. */
+  children?: ReactNode
 }
 
 interface DeckOverlayState {
@@ -42,7 +44,7 @@ interface DeckOverlayState {
 }
 
 /** MapLibre basemap framed on the demo area, with a lazily loaded deck.gl overlay. */
-export function MapView({ initialCamera, onCameraChange, deckLayers }: MapViewProps) {
+export function MapView({ initialCamera, onCameraChange, deckLayers, children }: MapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const initialCameraRef = useRef(initialCamera)
   const [mapErrorMessage, setMapErrorMessage] = useState<string | null>(null)
@@ -134,6 +136,7 @@ export function MapView({ initialCamera, onCameraChange, deckLayers }: MapViewPr
       <div className="absolute inset-0">
         <div ref={mapContainerRef} className="h-full w-full" />
       </div>
+      {mapErrorMessage ? null : children}
       {mapErrorMessage ? (
         <p
           role="alert"

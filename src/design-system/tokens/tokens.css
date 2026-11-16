@@ -16,6 +16,17 @@
   --space-gutter: 1.5rem;
   --space-panel: 1.5rem;
   --panel-width: 24rem;
+
+  /* Loading sweep across the map: a band moving left to right (transform only). */
+  --animate-map-loading-sweep: map-loading-sweep 1.6s ease-in-out infinite;
+  @keyframes map-loading-sweep {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(300%);
+    }
+  }
 }
 
 :root {
