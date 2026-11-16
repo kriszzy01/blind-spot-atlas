@@ -35,7 +35,11 @@ Full keyboard use of all panels. Visible focus. Map features are also reachable 
 - UI, layout, visual design → `frontend-design`, `web-design-guidelines`, `shadcn`
 - React components, hooks, performance → `vercel-react-best-practices`
 - Basemap, sources, styles, fonts, sprites → `maplibre-tile-sources`, `maplibre-source-wiring`, `maplibre-cartography`, `maplibre-fonts-glyphs`, `maplibre-sprites-icons`, `maplibre-pmtiles-patterns`, `maplibre-v6-migration`
-- Design review passes (after Step 5 and before deploy) → `web-design-guidelines` + `vercel-react-best-practices`, with Playwright screenshots.
+- Interactive controls, forms, dialogs, focus → `fixing-accessibility`
+- Design review passes (after Step 5 and before deploy), with Playwright screenshots:
+  - Main pass: `web-design-guidelines`. Where its advice conflicts with `baseline-ui`, it wins.
+  - Then `fixing-accessibility` on every changed component, `baseline-ui` as a secondary polish checklist, and `vercel-react-best-practices` for React code.
+  - Project overrides for `baseline-ui`: `tracking-*` on headings is allowed (existing style); no `motion/react` (no new dependencies, use CSS / `tw-animate-css`).
 
 ## Commands
 `pnpm dev` · `pnpm build` · `pnpm preview` · `pnpm analyze` (bundle report → `dist/bundle-stats.html`) · `pnpm lint` · `pnpm format` · `pnpm typecheck` · `pnpm test` · `pnpm test:e2e` · `pnpm data:fetch`
