@@ -24,3 +24,25 @@ test('map camera is read from and written to the URL', async ({ page }) => {
   await expect(page).toHaveURL(/zoom=15\b/)
   await expect(page).toHaveURL(/lng=13\.4\b/)
 })
+
+test('Sentinel-2 scene picker and switch update the URL, keyboard included', async ({ page }) => {
+  const pageErrors: string[] = []
+  page.on('pageerror', (pageError) => pageErrors.push(pageError.message))
+  await page.goto('/?lng=13.4&lat=52.475&zoom=14')
+
+  const sceneRadios = page.getByRole('radiogroup', { name: 'Scene' }).getByRole('radio')
+  await expect(sceneRadios.first()).toBeChecked()
+
+  // Arrow keys move between scene cards, as in any radio group.
+  await sceneRadios.first().focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(sceneRadios.nth(1)).toBeChecked()
+  await expect(page).toHaveURL(/scene=/)
+  await expect(page).toHaveURL(/zoom=14\b/) // other view params survive
+
+  await page.getByRole('switch', { name: 'Sentinel-2 true colour' }).click()
+  await expect(page).toHaveURL(/sentinel2=false/)
+  await expect(page.getByRole('radiogroup', { name: 'Scene' })).toBeHidden()
+
+  expect(pageErrors).toEqual([])
+})

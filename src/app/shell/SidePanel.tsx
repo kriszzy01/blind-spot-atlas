@@ -1,7 +1,12 @@
+import type { ReactNode } from 'react'
 import { APP_TAGLINE } from '@/app/config'
 
-/** Side panel for layers, data cards and annotations. Empty until later steps. */
-export function SidePanel() {
+interface SidePanelProps {
+  children?: ReactNode
+}
+
+/** Side panel for layers, data cards and annotations. */
+export function SidePanel({ children }: SidePanelProps) {
   return (
     <aside
       aria-labelledby="side-panel-heading"
@@ -10,7 +15,8 @@ export function SidePanel() {
       <h1 id="side-panel-heading" className="font-heading text-xl font-semibold tracking-tight">
         Layers
       </h1>
-      <p className="mt-2 text-sm text-muted-foreground">{APP_TAGLINE}</p>
+      <p className="mt-2 mb-4 text-sm text-muted-foreground">{APP_TAGLINE}</p>
+      {children}
     </aside>
   )
 }

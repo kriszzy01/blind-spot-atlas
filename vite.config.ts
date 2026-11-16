@@ -22,6 +22,8 @@ export default defineConfig({
     shouldAnalyzeBundle &&
       visualizer({ filename: 'dist/bundle-stats.html', gzipSize: true, open: false }),
   ],
+  // deck.gl-geotiff decodes tiles in a worker that uses top-level await; iife workers fail to build.
+  worker: { format: 'es' },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

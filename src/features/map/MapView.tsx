@@ -1,9 +1,16 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
+import type { Layer } from '@deck.gl/core'
+import type { MapboxOverlay } from '@deck.gl/mapbox'
 import { Map as MaplibreMap, NavigationControl, setWorkerUrl } from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { DEMO_BBOX } from '@/app/config'
-import { attachDeckOverlay, loadDeckOverlay } from '@/features/map/deck-overlay'
+import {
+  attachDeckOverlay,
+  findFirstLabelLayerId,
+  loadDeckOverlay,
+  placeBeneathLabels,
+} from '@/features/map/deck-overlay'
 import {
   MAP_MAX_BOUNDS,
   MAP_MAX_ZOOM,
@@ -25,15 +32,29 @@ interface MapViewProps {
   initialCamera: MapCamera | undefined
   /** Called after every pan or zoom ends. */
   onCameraChange: (camera: MapCamera) => void
+  /** deck.gl data layers, drawn beneath the basemap labels. Memoise to avoid needless updates. */
+  deckLayers: readonly Layer[]
+}
+
+interface DeckOverlayState {
+  deckOverlay: MapboxOverlay
+  labelLayerId: string | undefined
 }
 
 /** MapLibre basemap framed on the demo area, with a lazily loaded deck.gl overlay. */
-export function MapView({ initialCamera, onCameraChange }: MapViewProps) {
+export function MapView({ initialCamera, onCameraChange, deckLayers }: MapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const initialCameraRef = useRef(initialCamera)
   const [mapErrorMessage, setMapErrorMessage] = useState<string | null>(null)
+  const [deckOverlayState, setDeckOverlayState] = useState<DeckOverlayState | null>(null)
 
   const handleCameraChange = useEffectEvent((camera: MapCamera) => onCameraChange(camera))
+
+  useEffect(() => {
+    deckOverlayState?.deckOverlay.setProps({
+      layers: placeBeneathLabels(deckLayers, deckOverlayState.labelLayerId),
+    })
+  }, [deckOverlayState, deckLayers])
 
   useEffect(() => {
     const mapContainer = mapContainerRef.current
@@ -82,10 +103,15 @@ export function MapView({ initialCamera, onCameraChange }: MapViewProps) {
 
     map.once('load', () => {
       hasLoaded = true
-      loadDeckOverlay()
+      loadDeckOverlay(() => {
+        if (!isUnmounted) {
+          setMapErrorMessage('A data layer could not load. The basemap still works.')
+        }
+      })
         .then((deckOverlay) => {
           if (!isUnmounted) {
             attachDeckOverlay(map, deckOverlay)
+            setDeckOverlayState({ deckOverlay, labelLayerId: findFirstLabelLayerId(map) })
           }
         })
         .catch(() => {
@@ -97,6 +123,7 @@ export function MapView({ initialCamera, onCameraChange }: MapViewProps) {
 
     return () => {
       isUnmounted = true
+      setDeckOverlayState(null)
       map.remove()
     }
   }, [])

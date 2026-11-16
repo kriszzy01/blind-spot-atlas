@@ -1,0 +1,2 @@
+patchedDependencies:
+  "@deck.gl/mapbox@9.4.1": patches/@deck.gl__mapbox@9.4.1.patch

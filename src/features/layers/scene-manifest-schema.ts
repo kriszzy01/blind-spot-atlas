@@ -1,0 +1,53 @@
+import { z } from 'zod'
+
+// Shared by scripts/fetch-data.ts (writes data/scenes.json) and the app (reads it).
+// Keep this file free of '@/' imports so the Node script can load it.
+
+/** Why a scene was picked. Shown to people, so the curation is visible. */
+export const sceneSelectionReasons = ['most-recent', 'clearest', 'partly-cloudy'] as const
+
+export const sceneSelectionReasonSchema = z.enum(sceneSelectionReasons)
+
+export type SceneSelectionReason = z.infer<typeof sceneSelectionReasonSchema>
+
+/** One Sentinel-2 L2A scene: metadata and links to its COGs. Pixels stay at the source. */
+export const sentinel2SceneSchema = z.object({
+  sceneId: z.string().min(1),
+  selectionReason: sceneSelectionReasonSchema,
+  platform: z.string().min(1),
+  acquiredAt: z.iso.datetime(),
+  /** Cloud cover for the whole ~110 km MGRS tile, from the scene metadata. Not the demo area. */
+  tileCloudCoverPercent: z.number().min(0).max(100),
+  trueColorUrl: z.url(),
+  sceneClassificationUrl: z.url(),
+  stacItemUrl: z.url(),
+})
+
+export type Sentinel2Scene = z.infer<typeof sentinel2SceneSchema>
+
+const boundingBoxSchema = z.tuple([z.number(), z.number(), z.number(), z.number()])
+
+/** data/scenes.json: the scenes chosen at build time, plus how they were chosen. */
+export const sceneManifestSchema = z
+  .object({
+    generatedAt: z.iso.datetime(),
+    stacApiUrl: z.url(),
+    collection: z.string().min(1),
+    mgrsTile: z.string().min(1),
+    searchBbox: boundingBoxSchema,
+    searchPeriod: z.object({ start: z.iso.datetime(), end: z.iso.datetime() }),
+    /** Scenes of this tile in the period, before any filtering. */
+    scenesFound: z.number().int().nonnegative(),
+    /** Scenes whose image footprint covers the whole demo area. */
+    scenesCoveringArea: z.number().int().nonnegative(),
+    medianTileCloudCoverPercent: z.number().min(0).max(100),
+    defaultSceneId: z.string().min(1),
+    sentinel2Scenes: z.array(sentinel2SceneSchema).min(1),
+  })
+  .refine(
+    (manifest) =>
+      manifest.sentinel2Scenes.some((scene) => scene.sceneId === manifest.defaultSceneId),
+    { message: 'defaultSceneId must match one of sentinel2Scenes', path: ['defaultSceneId'] },
+  )
+
+export type SceneManifest = z.infer<typeof sceneManifestSchema>

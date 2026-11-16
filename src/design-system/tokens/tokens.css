@@ -49,6 +49,15 @@
   --grammar-stale-badge-foreground: oklch(0.3 0.03 80);
 }
 
+/* NoData hatch as a utility, e.g. for cloud bars: cloud is absence, so it looks like absence. */
+@utility grammar-nodata-hatch {
+  background-image: repeating-linear-gradient(
+    var(--grammar-nodata-hatch-angle),
+    var(--grammar-nodata-hatch-color) 0 var(--grammar-nodata-hatch-stroke),
+    transparent var(--grammar-nodata-hatch-stroke) calc(var(--grammar-nodata-hatch-spacing) / 2)
+  );
+}
+
 .dark {
   --grammar-nodata-hatch-color: oklch(0.75 0 0);
   --grammar-nodata-hatch-background: oklch(0.2 0 0);

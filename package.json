@@ -19,7 +19,11 @@
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "@deck.gl/core": "~9.4.1",
+    "@deck.gl/geo-layers": "~9.4.1",
+    "@deck.gl/layers": "~9.4.1",
     "@deck.gl/mapbox": "~9.4.1",
+    "@deck.gl/mesh-layers": "~9.4.1",
+    "@developmentseed/deck.gl-geotiff": "~0.10.0",
     "@fontsource-variable/geist": "^5.3.0",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-router": "^1.170.46",

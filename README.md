@@ -64,7 +64,7 @@ _Verified and expanded as each layer is built (Steps 3–6). Claims marked `TODO
 
 | Source | What we use | Access | Update cadence | Licence / attribution | Known limitations |
 |---|---|---|---|---|---|
-| Copernicus Sentinel-2 L2A (Collection 1), via [Earth Search](https://earth-search.aws.element84.com/v1) (Element 84, AWS Open Data) | True-colour (10 m) and scene classification for cloud masks | STAC at build time → COGs streamed in the browser | Revisit about every 5 days (TODO: verify for Berlin latitude) | Contains modified Copernicus Sentinel data [year]. TODO: verify exact wording | Clouds block the view; 10 m pixels merge small features |
+| Copernicus Sentinel-2 L2A (Collection 1), via [Earth Search](https://earth-search.aws.element84.com/v1) (Element 84, AWS Open Data) | True-colour (10 m) and scene classification for cloud masks | STAC at build time → COGs streamed in the browser. MGRS tile 33UUU; 3 scenes picked from the last 12 months (most recent with ≤ 80% tile cloud, clearest, recent partly cloudy) | Revisit about every 5 days (TODO: verify for Berlin latitude). 209 passes of this tile in the 12 months to 16 Nov 2026 | Contains modified Copernicus Sentinel data [year]. TODO: verify exact wording | Clouds block the view (median tile cloud cover 81% over that year); 10 m pixels merge small features. Scene cloud % is for the whole tile, not the demo area |
 | USGS Landsat Collection 2 Level-2, via [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2) | Surface reflectance (30 m) and QA band for cloud masks | STAC at build time → COGs in the browser with an anonymous, short-lived token | 16 days per satellite (TODO: verify combined revisit) | Landsat data courtesy of the U.S. Geological Survey. TODO: verify wording | 30 m pixels (900 m²) merge small habitats. Earth Search's copy is in a requester-pays bucket the browser can't read, hence Planetary Computer |
 | [GBIF](https://www.gbif.org/) occurrence density | Where biodiversity records exist | Maps API v2 vector tiles (MVT), live | Continuous | Records are CC0, CC BY or CC BY-NC per dataset. TODO: verify attribution format | Shows where people looked, not where species are |
 | [OpenAQ](https://openaq.org/) v3 | Air-quality station locations and metadata | REST at build time (API key stays server-side) | Varies by provider | Varies by data provider. TODO: verify | Sparse stations. Our coverage radius is a visual assumption, not a sensor property |
@@ -105,7 +105,8 @@ e2e/                  Playwright smoke + axe checks
 - **Client-side COGs, no tile server.** The browser reads only the bytes it needs through HTTP range requests. It's free to host and the data stays at its open source.
 - **Build-time snapshots.** STAC results and OpenAQ stations are saved as JSON. The demo doesn't depend on live APIs, the OpenAQ key never reaches the browser, and data cards match what's on the map.
 - **No backend yet.** Annotations sit behind an `AnnotationStore` interface backed by `localStorage` and seed JSON. A real backend replaces it by implementing the same interface (list, create, reply, contest, change status) over HTTP, with no UI changes.
-- **Interleaved rendering.** deck.gl draws inside MapLibre's WebGL context, so data sits under basemap labels.
+- **Interleaved rendering.** deck.gl draws inside MapLibre's WebGL context, so data sits under basemap labels. `@deck.gl/mapbox@9.4.1` still reads `map.transform`, which MapLibre v6 removed, so it is patched with `pnpm patch` (`patches/@deck.gl__mapbox@9.4.1.patch`, applied by `pnpm install` everywhere, Netlify included). Remove the patch once deck.gl ships a fix; pnpm errors if the version changes and the patch no longer applies.
+- **Curated scenes, shown as curated.** The scene picker shows why each scene was chosen and how many passes it was chosen from, because picking clear days silently is itself a bias.
 - **shadcn/ui on Base UI.** Accessible primitives we own as code, themed with tokens.
 
 ## Tech stack
@@ -115,7 +116,7 @@ e2e/                  Playwright smoke + axe checks
 | Vite / React / TypeScript | 8.3 / 19.3 / 7.0 |
 | TanStack Router | 1.170 |
 | MapLibre GL JS / deck.gl | 6.18 / 9.4 (`@deck.gl/core`, `@deck.gl/mapbox`) |
-| @developmentseed/deck.gl-geotiff | 0.10 _(added in Step 3)_ |
+| @developmentseed/deck.gl-geotiff | 0.10 (with `@deck.gl/layers`, `geo-layers`, `mesh-layers` 9.4) |
 | Tailwind CSS / shadcn / Base UI | 4.3 / 4.23 / 1.9 |
 | Zod / Zustand | 4.6 / 5.1 |
 | Biome / Vitest / Playwright / axe-core | 2.6 / 5.1 / 1.65 / 4.14 |
@@ -127,8 +128,8 @@ Prerequisites: Node 24 (`nvm use`), pnpm 10.
 
 ```bash
 pnpm install
-cp .env.example .env              # add OPENAQ_API_KEY (free) for data:fetch
-pnpm data:fetch                   # rebuild data/ manifests (Step 3+)
+cp .env.example .env              # add OPENAQ_API_KEY (free); needed from Step 6
+pnpm data:fetch                   # optional: re-pick scenes into data/scenes.json, then commit it
 pnpm dev                          # http://localhost:5173
 ```
 
@@ -152,7 +153,7 @@ pnpm dev                          # http://localhost:5173
 
 - [x] **Step 1:** Starter repo: configs, skills, CLAUDE.md, README, app shell
 - [x] **Step 2:** Basemap (OpenFreeMap Positron) + lazy deck.gl interleaved overlay + camera in URL (`lng`, `lat`, `zoom`), panning limited to the demo area; Netlify preview at https://blind-spot-atlas.netlify.app. Dark basemap waits for the Step 5 design pass.
-- [ ] Step 3: Build-time data scripts + Sentinel-2 COG layer
+- [x] **Step 3:** `pnpm data:fetch` picks 3 Sentinel-2 scenes into `data/scenes.json` (Zod-validated); Sentinel-2 true-colour COG layer under the labels; layer switch and scene cards in the panel, both in the URL (`sentinel2`, `scene`). OpenAQ fetch moved to Step 6.
 - [ ] Step 4: Landsat layer + data-card schema and UI
 - [ ] Step 5: Uncertainty grammar, legend, Blind spots toggle, resolution ghost; responsive layout (phone: full-screen map + bottom-sheet panel, compact header and attribution; tablet: collapsible or narrower panel; reflow at 320 px), with Playwright phone and tablet projects running the smoke and axe tests; design review #1
 - [ ] Step 6: GBIF density + OpenAQ stations with coverage radii + data cards
@@ -161,7 +162,7 @@ pnpm dev                          # http://localhost:5173
 - [ ] Step 9: Accessibility, performance and final design review
 - [ ] Step 10: Production deploy; live URL; final README pass
 
-**Next:** Step 3.
+**Next:** Step 4.
 
 ## Roadmap (fellowship year)
 
