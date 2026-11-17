@@ -7,8 +7,8 @@ import { isSmallScreen } from '@/lib/small-screen'
 interface MapLegendProps {
   /** Whether the Sentinel-2 imagery layer is currently on the map. */
   isSentinel2Active: boolean
-  /** Whether the ResolutionGhost pixel grid is currently drawn over the demo area. */
-  isPixelGridVisible: boolean
+  /** Whether Sentinel-2 pixels are currently drawn as enlarged, hard-edged squares. */
+  arePixelsEnlarged: boolean
 }
 
 /**
@@ -16,7 +16,7 @@ interface MapLegendProps {
  * now; swatches sample the uncertainty-grammar tokens directly, so the legend can never
  * drift from the styling.
  */
-export function MapLegend({ isSentinel2Active, isPixelGridVisible }: MapLegendProps) {
+export function MapLegend({ isSentinel2Active, arePixelsEnlarged }: MapLegendProps) {
   const legendId = useId()
   // Phones start collapsed: open, the legend plus the sheet would cover most of the map.
   const [isOpen, setIsOpen] = useState(() => !isSmallScreen())
@@ -65,20 +65,22 @@ export function MapLegend({ isSentinel2Active, isPixelGridVisible }: MapLegendPr
                 <span className="block text-muted-foreground">the area this demo studies</span>
               </span>
             </li>
-            {isPixelGridVisible ? (
+            {arePixelsEnlarged ? (
               <li className="flex items-start gap-2.5">
+                {/* Four hard-edged blocks: the look of enlarged pixels, in neutral tones. */}
                 <span
                   aria-hidden="true"
-                  className="mt-px size-5 shrink-0 rounded-[4px] border border-border bg-muted"
-                  style={{
-                    backgroundImage:
-                      'repeating-linear-gradient(to right, var(--grammar-resolution-ghost-color) 0 1px, transparent 1px 5px), repeating-linear-gradient(to bottom, var(--grammar-resolution-ghost-color) 0 1px, transparent 1px 5px)',
-                  }}
-                />
+                  className="mt-px grid size-5 shrink-0 grid-cols-2 overflow-hidden rounded-[4px] border border-border"
+                >
+                  <span className="bg-foreground/15" />
+                  <span className="bg-foreground/45" />
+                  <span className="bg-foreground/35" />
+                  <span className="bg-foreground/20" />
+                </span>
                 <span>
-                  <span className="block font-medium">Pixel grid</span>
+                  <span className="block font-medium">Enlarged pixels</span>
                   <span className="block text-muted-foreground">
-                    squares show the {SENTINEL2_PIXEL_METERS} m pixel size
+                    each square is one real {SENTINEL2_PIXEL_METERS} m pixel
                   </span>
                 </span>
               </li>

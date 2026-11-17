@@ -1,5 +1,15 @@
 import { z } from 'zod'
 
+/** A reflectance band asset: its COG and how stored integers map to reflectance. */
+const reflectanceBandAssetSchema = z.object({
+  href: z.url(),
+  'raster:bands': z
+    .array(z.object({ scale: z.number(), offset: z.number(), nodata: z.number() }))
+    .min(1),
+})
+
+export type ReflectanceBandAsset = z.infer<typeof reflectanceBandAssetSchema>
+
 /** The subset of a Sentinel-2 L2A STAC item we rely on. Anything missing fails loudly. */
 const stacItemSchema = z.object({
   id: z.string().min(1),
@@ -13,7 +23,9 @@ const stacItemSchema = z.object({
     'eo:cloud_cover': z.number().min(0).max(100),
   }),
   assets: z.object({
-    visual: z.object({ href: z.url() }),
+    red: reflectanceBandAssetSchema,
+    green: reflectanceBandAssetSchema,
+    blue: reflectanceBandAssetSchema,
     scl: z.object({ href: z.url() }),
   }),
   links: z.array(z.object({ rel: z.string(), href: z.url() })),
@@ -66,6 +78,33 @@ export async function searchAllStacItems(
   }
 
   return items
+}
+
+/**
+ * The reflectance encoding shared by the red, green and blue bands. Throws if they differ,
+ * because one colour stretch is applied to all three.
+ */
+export function getSharedReflectanceEncoding(item: StacItem): {
+  scale: number
+  offset: number
+  nodata: number
+} {
+  const [redBand, greenBand, blueBand] = [item.assets.red, item.assets.green, item.assets.blue].map(
+    (bandAsset) => bandAsset['raster:bands'][0],
+  )
+  if (!redBand || !greenBand || !blueBand) {
+    throw new Error(`STAC item ${item.id} is missing raster:bands on a colour band`)
+  }
+  const bandsMatch = [greenBand, blueBand].every(
+    (band) =>
+      band.scale === redBand.scale &&
+      band.offset === redBand.offset &&
+      band.nodata === redBand.nodata,
+  )
+  if (!bandsMatch) {
+    throw new Error(`STAC item ${item.id} has different scale/offset/nodata across RGB bands`)
+  }
+  return { scale: redBand.scale, offset: redBand.offset, nodata: redBand.nodata }
 }
 
 /** The item's own URL (its `self` link), used to cite the exact record. */

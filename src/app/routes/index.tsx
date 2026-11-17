@@ -38,17 +38,20 @@ function MapRoute() {
 
   const isSentinel2Visible = mapRouteSearch.sentinel2 !== false
   const activeScene = findSentinel2Scene(mapRouteSearch.scene)
+  const currentCamera = cameraFromSearch(mapRouteSearch)
+  // One check drives the hard-edged pixels, the legend entry and the panel note together.
+  const areSentinel2PixelsEnlarged =
+    currentCamera !== undefined &&
+    isSensorPixelVisiblyEnlarged(SENTINEL2_PIXEL_METERS, currentCamera.zoom, currentCamera.lat)
+  const areEnlargedPixelsShown = isSentinel2Visible && areSentinel2PixelsEnlarged
+
   const {
     sentinel2Layers: deckLayers,
     isLoading,
     hasLoadFailed,
-  } = useSentinel2Layer(isSentinel2Visible ? activeScene : null)
-
-  const currentCamera = cameraFromSearch(mapRouteSearch)
-  const isPixelGridVisible =
-    isSentinel2Visible &&
-    currentCamera !== undefined &&
-    isSensorPixelVisiblyEnlarged(SENTINEL2_PIXEL_METERS, currentCamera.zoom, currentCamera.lat)
+  } = useSentinel2Layer(isSentinel2Visible ? activeScene : null, {
+    resampling: areSentinel2PixelsEnlarged ? 'nearest' : 'linear',
+  })
 
   // View state changes use replace: panning and toggling should not fill the browser history.
   const handleCameraChange = (camera: MapCamera) => {
@@ -82,7 +85,9 @@ function MapRoute() {
           initialCamera={currentCamera}
           onCameraChange={handleCameraChange}
           deckLayers={deckLayers}
-          showPixelGrid={isPixelGridVisible}
+          // The Web Mercator grid no longer matches the hard-edged squares, so it stays off
+          // until Step 5 aligns it to each scene's real pixel grid.
+          showPixelGrid={false}
         >
           <MapLoadingOverlay
             isLoading={isLoading}
@@ -95,7 +100,7 @@ function MapRoute() {
           <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col items-end gap-2">
             <MapLegend
               isSentinel2Active={isSentinel2Visible}
-              isPixelGridVisible={isPixelGridVisible}
+              arePixelsEnlarged={areEnlargedPixelsShown}
             />
             <MapLocatorChip />
           </div>
@@ -109,7 +114,7 @@ function MapRoute() {
             activeScene={activeScene}
             onSceneChange={handleSceneChange}
             hasLoadFailed={hasLoadFailed}
-            isPastFinestDetail={isPixelGridVisible}
+            isPastFinestDetail={areEnlargedPixelsShown}
           />
         </LayerGroup>
       </SidePanel>

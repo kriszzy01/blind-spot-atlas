@@ -18,6 +18,20 @@ export const sceneSelectionReasonSchema = z.enum(sceneSelectionReasons)
 
 export type SceneSelectionReason = z.infer<typeof sceneSelectionReasonSchema>
 
+/**
+ * How stored integers become surface reflectance: reflectance = value × scale + offset.
+ * Read from each band's STAC `raster:bands` metadata, so the colour stretch never assumes
+ * a processing baseline.
+ */
+export const reflectanceEncodingSchema = z.object({
+  scale: z.number().positive(),
+  offset: z.number(),
+  /** Stored value meaning "no data" (outside the image). */
+  nodata: z.number(),
+})
+
+export type ReflectanceEncoding = z.infer<typeof reflectanceEncodingSchema>
+
 /** One Sentinel-2 L2A scene: metadata and links to its COGs. Pixels stay at the source. */
 export const sentinel2SceneSchema = z.object({
   sceneId: z.string().min(1),
@@ -26,7 +40,10 @@ export const sentinel2SceneSchema = z.object({
   acquiredAt: z.iso.datetime(),
   /** Cloud cover for the whole ~110 km MGRS tile, from the scene metadata. Not the demo area. */
   tileCloudCoverPercent: z.number().min(0).max(100),
-  trueColorUrl: z.url(),
+  /** The 10 m red, green and blue bands (B04, B03, B02), drawn as one true-colour image. */
+  bandUrls: z.object({ red: z.url(), green: z.url(), blue: z.url() }),
+  /** Shared by the three bands; the fetcher refuses scenes where they differ. */
+  reflectanceEncoding: reflectanceEncodingSchema,
   sceneClassificationUrl: z.url(),
   stacItemUrl: z.url(),
 })

@@ -15,7 +15,7 @@ import {
 } from '../src/features/layers/scene-manifest-schema.ts'
 import { polygonContainsBoundingBox } from '../src/lib/geo.ts'
 import { type CandidateScene, chooseDefaultSceneId, median, selectScenes } from './select-scenes.ts'
-import { getStacItemSelfUrl, searchAllStacItems } from './stac.ts'
+import { getSharedReflectanceEncoding, getStacItemSelfUrl, searchAllStacItems } from './stac.ts'
 
 const EARTH_SEARCH_API_URL = 'https://earth-search.aws.element84.com/v1'
 const SENTINEL2_COLLECTION = 'sentinel-2-c1-l2a'
@@ -57,7 +57,12 @@ async function buildSceneManifest(): Promise<SceneManifest> {
       platform: stacItem.properties.platform,
       acquiredAt: stacItem.properties.datetime,
       tileCloudCoverPercent: stacItem.properties['eo:cloud_cover'],
-      trueColorUrl: stacItem.assets.visual.href,
+      bandUrls: {
+        red: stacItem.assets.red.href,
+        green: stacItem.assets.green.href,
+        blue: stacItem.assets.blue.href,
+      },
+      reflectanceEncoding: getSharedReflectanceEncoding(stacItem),
       sceneClassificationUrl: stacItem.assets.scl.href,
       stacItemUrl: getStacItemSelfUrl(stacItem),
     }))

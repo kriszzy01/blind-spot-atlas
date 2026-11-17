@@ -7,7 +7,12 @@ function makeCandidate(sceneId: string, acquiredAt: string, tileCloudCoverPercen
     platform: 'sentinel-2a',
     acquiredAt,
     tileCloudCoverPercent,
-    trueColorUrl: `https://example.org/${sceneId}/TCI.tif`,
+    bandUrls: {
+      red: `https://example.org/${sceneId}/B04.tif`,
+      green: `https://example.org/${sceneId}/B03.tif`,
+      blue: `https://example.org/${sceneId}/B02.tif`,
+    },
+    reflectanceEncoding: { scale: 0.0001, offset: -0.1, nodata: 0 },
     sceneClassificationUrl: `https://example.org/${sceneId}/SCL.tif`,
     stacItemUrl: `https://example.org/items/${sceneId}`,
   } satisfies CandidateScene

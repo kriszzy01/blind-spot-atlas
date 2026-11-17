@@ -90,7 +90,7 @@ export function buildSentinel2DataCard(
       },
       {
         id: 'scene-item',
-        label: `STAC item ${scene.sceneId} (platform, 10 m visual asset, cloud cover)`,
+        label: `STAC item ${scene.sceneId} (platform, 10 m red/green/blue bands, cloud cover)`,
         url: scene.stacItemUrl,
       },
       {
