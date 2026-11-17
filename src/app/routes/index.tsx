@@ -184,7 +184,7 @@ function MapRoute() {
   }
 
   return (
-    <div className="relative h-full min-h-0 md:grid md:grid-cols-[minmax(0,1fr)_var(--panel-width)]">
+    <div className="relative h-full min-h-0 md:grid md:grid-cols-[minmax(0,1fr)_var(--panel-width)] md:grid-rows-[minmax(0,1fr)]">
       <div className="absolute inset-0 md:static md:h-full md:min-h-0">
         <MapView
           initialCamera={currentCamera}

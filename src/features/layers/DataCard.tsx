@@ -6,14 +6,16 @@ interface DataCardProps {
 }
 
 /**
- * Renders any layer's data card: each claim with numbered references to its sources, a
- * visible "TODO: verify" on anything unchecked, and the numbered source list below.
+ * Renders any layer's data card: each claim with numbered references that open their
+ * source (or jump to it in the list when it has no URL), a visible "TODO: verify" on
+ * anything unchecked, and the numbered source list below.
  */
 export function DataCard({ dataCard }: DataCardProps) {
   const sourceAnchorPrefix = useId()
   const sourceNumbers = new Map(
     dataCard.sources.map((source, sourceIndex) => [source.id, sourceIndex + 1]),
   )
+  const sourcesById = new Map(dataCard.sources.map((source) => [source.id, source]))
 
   return (
     <div className="space-y-3 text-xs">
@@ -30,15 +32,29 @@ export function DataCard({ dataCard }: DataCardProps) {
                 )
                 .map((sourceId) => {
                   const sourceNumber = sourceNumbers.get(sourceId)
+                  const source = sourcesById.get(sourceId)
+                  // Opens the evidence directly when it has a URL; otherwise jumps to the list.
                   return (
                     <sup key={sourceId} className="ml-0.5">
-                      <a
-                        href={`#${sourceAnchorPrefix}-${sourceId}`}
-                        aria-label={`Source ${sourceNumber}`}
-                        className="text-primary underline-offset-2 hover:underline"
-                      >
-                        [{sourceNumber}]
-                      </a>
+                      {source?.url ? (
+                        <a
+                          href={source.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          aria-label={`Source ${sourceNumber}: ${source.label} (opens in a new tab)`}
+                          className="text-primary underline-offset-2 hover:underline"
+                        >
+                          [{sourceNumber}]
+                        </a>
+                      ) : (
+                        <a
+                          href={`#${sourceAnchorPrefix}-${sourceId}`}
+                          aria-label={`Source ${sourceNumber}: ${source?.label ?? sourceId} (listed below)`}
+                          className="text-primary underline-offset-2 hover:underline"
+                        >
+                          [{sourceNumber}]
+                        </a>
+                      )}
                     </sup>
                   )
                 })}

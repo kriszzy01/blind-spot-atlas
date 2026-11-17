@@ -130,8 +130,9 @@ export function SidePanel({ children }: SidePanelProps) {
       style={isDragging ? { translate: `0 ${dragTranslate}px` } : undefined}
       className={cn(
         'flex flex-col border-border bg-background',
-        // Desktop / tablet: scrolling column beside the map.
-        'md:overflow-y-auto md:border-l md:p-[var(--space-panel)]',
+        // Desktop / tablet: scrolling column beside the map. `relative` keeps absolutely
+        // positioned children (e.g. sr-only labels) inside the scroller, not the page.
+        'md:relative md:overflow-y-auto md:border-l md:p-[var(--space-panel)]',
         // Small screens: floating sheet over the full-screen map.
         'max-md:fixed max-md:inset-x-3 max-md:top-20 max-md:bottom-3 max-md:z-20 max-md:overflow-hidden max-md:rounded-2xl max-md:border max-md:shadow-xl',
         // Animate snaps, but follow the finger exactly while dragging.

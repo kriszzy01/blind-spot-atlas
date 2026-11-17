@@ -49,10 +49,16 @@ describe('Imagery controls', () => {
     expect(screen.getByText('Cannot see')).toBeInTheDocument()
     expect(screen.getByText(/Copernicus Sentinel-2 Collection 1 Level-2A/)).toBeInTheDocument()
     expect(screen.queryByText('TODO: verify')).not.toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /STAC item/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^STAC item/ })).toHaveAttribute(
       'href',
       expect.stringContaining('earth-search'),
     )
+    // A numbered reference opens its source directly, in a new tab.
+    const [stacItemReference] = screen.getAllByRole('link', {
+      name: /^Source 2: STAC item .* \(opens in a new tab\)$/,
+    })
+    expect(stacItemReference).toHaveAttribute('href', expect.stringContaining('earth-search'))
+    expect(stacItemReference).toHaveAttribute('target', '_blank')
     expect(screen.getByText(/curated, not random/)).toBeInTheDocument()
   })
 
