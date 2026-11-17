@@ -5,7 +5,7 @@
 An experimental planetary observatory for one area of Berlin. It shows what satellites and sensors see, where they can't see, and how sure anyone can be.
 
 - **Live demo:** _coming in Step 10_
-- **Screenshot:** _added once the map UI exists_
+- **Screenshots:** [map + legend + coverage outline](docs/screenshots/map-desktop.jpg) · [ResolutionGhost pixel grid](docs/screenshots/pixel-grid.jpg) · [mobile bottom sheet](docs/screenshots/mobile-bottom-sheet.jpg) · [dark mode](docs/screenshots/dark-mode.jpg)
 
 ---
 
@@ -154,8 +154,9 @@ pnpm dev                          # http://localhost:5173
 - [x] **Step 1:** Starter repo: configs, skills, CLAUDE.md, README, app shell
 - [x] **Step 2:** Basemap (OpenFreeMap Positron) + lazy deck.gl interleaved overlay + camera in URL (`lng`, `lat`, `zoom`), panning limited to the demo area; Netlify preview at https://blind-spot-atlas.netlify.app. Dark basemap waits for the Step 5 design pass.
 - [x] **Step 3:** `pnpm data:fetch` picks 3 Sentinel-2 scenes into `data/scenes.json` (Zod-validated); Sentinel-2 true-colour COG layer under the labels; layer switch and scene cards in the panel, both in the URL (`sentinel2`, `scene`). OpenAQ fetch moved to Step 6.
+- [x] **UI/UX pass 1 (16 Nov 2026):** Map chrome and honesty overlays, all token-driven: a collapsible legend control; the demo-area CoverageEdge outline (dashed); the Sentinel-2 ResolutionGhost pixel grid, shown exactly when the panel says you're past finest detail; a metric scale bar, a compact attribution control and a locator chip. Identity: satellite-teal brand tokens wired into `--primary`/`--ring`, hatched mark in a compact h-12 header, manual light/dark theme toggle (stored choice overrides the OS; map chrome re-themes with it). Layout: full-screen map with a draggable, snap-to-three bottom-sheet layer panel on phones (tablet and desktop keep the aside); About page drafted; Review hidden from nav until Step 8. Playwright gains mobile (`Pixel 7`) and tablet (`iPad Mini`) projects running the smoke and axe tests. Screenshots in `docs/screenshots/`.
 - [ ] Step 4: Landsat layer + data-card schema and UI; hard-edged pixels for both imagery layers once their pixels are visibly enlarged (one pixel ≥ 3 CSS pixels: about zoom 13.8 for Sentinel-2 at 10 m, about zoom 12.2 for Landsat at 30 m). Use `isSensorPixelVisiblyEnlarged` from `src/features/layers/sensor-resolution.ts`, the same check as the panel's "past finest detail" note, so the note and the squares appear together, using our own `COGLayer` tile drawing because the library hard-codes linear smoothing for RGB, so 10 m and 30 m pixels compare honestly
-- [ ] Step 5: Uncertainty grammar, legend, Blind spots toggle, resolution ghost (pixel-grid outline, building on Step 4's hard-edged pixels); responsive layout (phone: full-screen map + bottom-sheet panel, compact header and attribution; tablet: collapsible or narrower panel; reflow at 320 px), with Playwright phone and tablet projects running the smoke and axe tests; design review #1
+- [ ] Step 5: Rest of the uncertainty grammar (NoData hatch over cloud-masked pixels, LowConfidence, StaleData) with legend entries; Blind spots toggle; ResolutionGhost grid aligned to each scene's real pixel boundaries (today it shows pixel size on a Web Mercator grid); tablet panel (iPad portrait gives the map only half the width: narrower or collapsible); reflow check at 320 px; design review #1. Legend, outline, bottom sheet and the phone/tablet test projects shipped in UI/UX pass 1.
 - [ ] Step 6: GBIF density + OpenAQ stations with coverage radii + data cards
 - [ ] Step 7: Typed annotations, AnnotationStore, seed data
 - [ ] Step 8: Review queue, About/methodology page, attribution control
