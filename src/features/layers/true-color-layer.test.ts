@@ -2,21 +2,21 @@ import type { MultiCOGLayer } from '@developmentseed/deck.gl-geotiff'
 import { describe, expect, it } from 'vitest'
 import {
   type BuiltLayer,
-  initialSentinel2LayerStack,
+  initialTrueColorLayerStack,
   reflectanceToShaderValue,
-  SENTINEL2_DISPLAY_MAX_REFLECTANCE,
-  type Sentinel2LayerAction,
-  sentinel2LayerStackReducer,
-} from '@/features/layers/sentinel2-layer'
+  TRUE_COLOR_DISPLAY_MAX_REFLECTANCE,
+  type TrueColorLayerAction,
+  trueColorLayerStackReducer,
+} from '@/features/layers/true-color-layer'
 
 function makeBuiltLayer(sceneId: string, buildNumber: number): BuiltLayer {
   // The reducer never touches the layer object, so a placeholder stands in for deck.gl.
   const placeholderLayer = { id: `${sceneId}-${buildNumber}` } as unknown as MultiCOGLayer
-  return { sentinel2Layer: placeholderLayer, sceneId, buildNumber }
+  return { layer: placeholderLayer, sourceKey: sceneId, buildNumber }
 }
 
-function applyActions(actions: Sentinel2LayerAction[]) {
-  return actions.reduce(sentinel2LayerStackReducer, initialSentinel2LayerStack)
+function applyActions(actions: TrueColorLayerAction[]) {
+  return actions.reduce(trueColorLayerStackReducer, initialTrueColorLayerStack)
 }
 
 const sceneA = makeBuiltLayer('scene-a', 1)
@@ -31,12 +31,12 @@ describe('reflectanceToShaderValue', () => {
     // Reflectance 0 is stored as 1000; 0.2 as 3000.
     expect(reflectanceToShaderValue(0, sentinel2Encoding)).toBeCloseTo(1000 / 65_535, 8)
     expect(
-      reflectanceToShaderValue(SENTINEL2_DISPLAY_MAX_REFLECTANCE, sentinel2Encoding),
+      reflectanceToShaderValue(TRUE_COLOR_DISPLAY_MAX_REFLECTANCE, sentinel2Encoding),
     ).toBeCloseTo(3000 / 65_535, 8)
   })
 })
 
-describe('sentinel2LayerStackReducer', () => {
+describe('trueColorLayerStackReducer', () => {
   it('keeps the loaded scene underneath while the next one loads', () => {
     const layerStack = applyActions([
       { type: 'layer-built', builtLayer: sceneA },

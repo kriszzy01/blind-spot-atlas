@@ -3,6 +3,9 @@ import { EARTH_CIRCUMFERENCE_METERS } from '@/lib/geo'
 /** Sentinel-2's finest true-colour pixel size (bands B02, B03, B04). */
 export const SENTINEL2_PIXEL_METERS = 10
 
+/** Landsat 8/9's true-colour pixel size (OLI bands 2, 3, 4). */
+export const LANDSAT_PIXEL_METERS = 30
+
 /**
  * How many CSS pixels one sensor pixel must cover before the enlargement is plainly visible.
  * Measured in CSS pixels, not device pixels, so the threshold is the same on every screen.

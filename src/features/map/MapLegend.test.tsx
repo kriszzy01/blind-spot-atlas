@@ -1,6 +1,12 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MapLegend } from '@/features/map/MapLegend'
+import { type LegendImagery, MapLegend } from '@/features/map/MapLegend'
+
+const sentinel2: LegendImagery = {
+  sensorName: 'Sentinel-2',
+  sourceName: 'Copernicus',
+  pixelMeters: 10,
+}
 
 describe('MapLegend', () => {
   afterEach(() => {
@@ -12,7 +18,7 @@ describe('MapLegend', () => {
       'matchMedia',
       vi.fn((query: string) => ({ matches: true, media: query })),
     )
-    render(<MapLegend isSentinel2Active arePixelsEnlarged />)
+    render(<MapLegend activeImagery={sentinel2} arePixelsEnlarged />)
 
     expect(screen.queryByRole('region', { name: 'Map legend' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Map legend' })).toHaveAttribute(
@@ -22,7 +28,7 @@ describe('MapLegend', () => {
   })
 
   it('starts open and collapses on button press', () => {
-    render(<MapLegend isSentinel2Active arePixelsEnlarged />)
+    render(<MapLegend activeImagery={sentinel2} arePixelsEnlarged />)
 
     expect(screen.getByRole('region', { name: 'Map legend' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Map legend' }))
@@ -30,12 +36,12 @@ describe('MapLegend', () => {
   })
 
   it('lists the entries matching what is on the map', () => {
-    const { rerender } = render(<MapLegend isSentinel2Active={false} arePixelsEnlarged={false} />)
+    const { rerender } = render(<MapLegend activeImagery={null} arePixelsEnlarged={false} />)
     expect(screen.queryByText('Sentinel-2 true colour')).not.toBeInTheDocument()
     expect(screen.getByText('Atlas boundary')).toBeInTheDocument()
     expect(screen.queryByText('Enlarged pixels')).not.toBeInTheDocument()
 
-    rerender(<MapLegend isSentinel2Active arePixelsEnlarged />)
+    rerender(<MapLegend activeImagery={sentinel2} arePixelsEnlarged />)
     expect(screen.getByText('Sentinel-2 true colour')).toBeInTheDocument()
     expect(screen.getByText('Enlarged pixels')).toBeInTheDocument()
   })

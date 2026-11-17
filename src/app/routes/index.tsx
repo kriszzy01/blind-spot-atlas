@@ -1,14 +1,23 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useMemo } from 'react'
 import { SidePanel } from '@/app/shell/SidePanel'
+import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { LayerGroup } from '@/features/layers/LayerGroup'
+import { findLandsatPartner, landsatManifest } from '@/features/layers/landsat-manifest'
+import { signBlobUrl, usePlanetaryComputerToken } from '@/features/layers/planetary-computer-token'
 import { Sentinel2Controls } from '@/features/layers/Sentinel2Controls'
 import { formatSceneDate } from '@/features/layers/scene-format'
-import { findSentinel2Scene, layerSearchSchema } from '@/features/layers/scene-manifest'
+import {
+  findSentinel2Scene,
+  type ImagerySource,
+  layerSearchSchema,
+} from '@/features/layers/scene-manifest'
 import {
   isSensorPixelVisiblyEnlarged,
+  LANDSAT_PIXEL_METERS,
   SENTINEL2_PIXEL_METERS,
 } from '@/features/layers/sensor-resolution'
-import { useSentinel2Layer } from '@/features/layers/sentinel2-layer'
+import { type TrueColorSource, useTrueColorLayer } from '@/features/layers/true-color-layer'
 import { MapLegend } from '@/features/map/MapLegend'
 import { type LoadingMessage, MapLoadingOverlay } from '@/features/map/MapLoadingOverlay'
 import { MapLocatorChip } from '@/features/map/MapLocatorChip'
@@ -22,7 +31,7 @@ import {
 
 const mapRouteSearchSchema = mapSearchSchema.extend(layerSearchSchema.shape)
 
-const SLOW_SENTINEL2_LOADING_MESSAGE: LoadingMessage = {
+const SLOW_IMAGERY_LOADING_MESSAGE: LoadingMessage = {
   title: 'Still loading',
   detail: 'Full-resolution tiles are large and can be slow on some connections.',
 }
@@ -36,22 +45,89 @@ function MapRoute() {
   const mapRouteSearch = Route.useSearch()
   const navigate = Route.useNavigate()
 
-  const isSentinel2Visible = mapRouteSearch.sentinel2 !== false
+  const isImageryVisible = mapRouteSearch.sentinel2 !== false
   const activeScene = findSentinel2Scene(mapRouteSearch.scene)
+  const landsatPartner = findLandsatPartner(activeScene.sceneId)
+  const isLandsatChosen = mapRouteSearch.imagery === 'landsat' && landsatPartner !== null
+  const imagerySource: ImagerySource = isLandsatChosen ? 'landsat' : 'sentinel2'
+
+  // Fetched only while Landsat is on screen, so most visitors never contact Planetary Computer.
+  const { token: landsatToken, hasFailed: hasLandsatTokenFailed } = usePlanetaryComputerToken(
+    landsatManifest.tokenUrl,
+    isImageryVisible && isLandsatChosen,
+  )
+
+  // What the map is showing, in one place: the legend, note and loading text all read it.
+  const activeImagery =
+    isLandsatChosen && landsatPartner
+      ? {
+          sensorName: 'Landsat',
+          sourceName: 'USGS',
+          pixelMeters: LANDSAT_PIXEL_METERS,
+          acquiredAt: landsatPartner.scene.acquiredAt,
+        }
+      : {
+          sensorName: 'Sentinel-2',
+          sourceName: 'Copernicus',
+          pixelMeters: SENTINEL2_PIXEL_METERS,
+          acquiredAt: activeScene.acquiredAt,
+        }
+
   const currentCamera = cameraFromSearch(mapRouteSearch)
   // One check drives the hard-edged pixels, the legend entry and the panel note together.
-  const areSentinel2PixelsEnlarged =
+  const arePixelsEnlarged =
     currentCamera !== undefined &&
-    isSensorPixelVisiblyEnlarged(SENTINEL2_PIXEL_METERS, currentCamera.zoom, currentCamera.lat)
-  const areEnlargedPixelsShown = isSentinel2Visible && areSentinel2PixelsEnlarged
+    isSensorPixelVisiblyEnlarged(activeImagery.pixelMeters, currentCamera.zoom, currentCamera.lat)
+  const areEnlargedPixelsShown = isImageryVisible && arePixelsEnlarged
+
+  const trueColorSource = useMemo((): TrueColorSource | 'pending' | null => {
+    if (!isImageryVisible) {
+      return null
+    }
+    if (isLandsatChosen && landsatPartner) {
+      if (landsatToken === null) {
+        return hasLandsatTokenFailed ? null : 'pending'
+      }
+      const { scene } = landsatPartner
+      return {
+        // A refreshed token means new URLs, so it is part of the key.
+        sourceKey: `landsat-${scene.sceneId}-${landsatToken.expiresAt}`,
+        bandUrls: {
+          red: signBlobUrl(scene.bandUrls.red, landsatToken),
+          green: signBlobUrl(scene.bandUrls.green, landsatToken),
+          blue: signBlobUrl(scene.bandUrls.blue, landsatToken),
+        },
+        reflectanceEncoding: scene.reflectanceEncoding,
+      }
+    }
+    return {
+      sourceKey: `sentinel2-${activeScene.sceneId}`,
+      bandUrls: activeScene.bandUrls,
+      reflectanceEncoding: activeScene.reflectanceEncoding,
+    }
+  }, [
+    isImageryVisible,
+    isLandsatChosen,
+    landsatPartner,
+    landsatToken,
+    hasLandsatTokenFailed,
+    activeScene,
+  ])
 
   const {
-    sentinel2Layers: deckLayers,
+    layers: deckLayers,
     isLoading,
     hasLoadFailed,
-  } = useSentinel2Layer(isSentinel2Visible ? activeScene : null, {
-    resampling: areSentinel2PixelsEnlarged ? 'nearest' : 'linear',
+  } = useTrueColorLayer(trueColorSource, {
+    resampling: arePixelsEnlarged ? 'nearest' : 'linear',
   })
+
+  const loadFailureMessage =
+    isLandsatChosen && hasLandsatTokenFailed && landsatToken === null
+      ? 'Landsat could not load: its access token is unavailable. Reload to try again.'
+      : hasLoadFailed
+        ? `${activeImagery.sensorName} could not fully load. Reload the page to try again.`
+        : null
 
   // View state changes use replace: panning and toggling should not fill the browser history.
   const handleCameraChange = (camera: MapCamera) => {
@@ -62,7 +138,7 @@ function MapRoute() {
     })
   }
 
-  const handleSentinel2VisibilityChange = (isVisible: boolean) => {
+  const handleImageryVisibilityChange = (isVisible: boolean) => {
     navigate({
       search: (previousSearch) => ({ ...previousSearch, sentinel2: isVisible ? undefined : false }),
       replace: true,
@@ -73,6 +149,17 @@ function MapRoute() {
   const handleSceneChange = (sceneId: string) => {
     navigate({
       search: (previousSearch) => ({ ...previousSearch, scene: sceneId }),
+      replace: true,
+      resetScroll: false,
+    })
+  }
+
+  const handleImagerySourceChange = (nextImagerySource: ImagerySource) => {
+    navigate({
+      search: (previousSearch) => ({
+        ...previousSearch,
+        imagery: nextImagerySource === 'landsat' ? 'landsat' : undefined,
+      }),
       replace: true,
       resetScroll: false,
     })
@@ -93,13 +180,13 @@ function MapRoute() {
             isLoading={isLoading}
             loadingMessage={{
               title: 'Loading satellite imagery',
-              detail: `Sentinel-2 · ${formatSceneDate(activeScene.acquiredAt)} · 10 m`,
+              detail: `${activeImagery.sensorName} · ${formatSceneDate(activeImagery.acquiredAt)} · ${activeImagery.pixelMeters} m`,
             }}
-            slowLoadingMessage={SLOW_SENTINEL2_LOADING_MESSAGE}
+            slowLoadingMessage={SLOW_IMAGERY_LOADING_MESSAGE}
           />
           <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col items-end gap-2">
             <MapLegend
-              isSentinel2Active={isSentinel2Visible}
+              activeImagery={isImageryVisible ? activeImagery : null}
               arePixelsEnlarged={areEnlargedPixelsShown}
             />
             <MapLocatorChip />
@@ -109,13 +196,20 @@ function MapRoute() {
       <SidePanel>
         <LayerGroup title="Imagery">
           <Sentinel2Controls
-            isVisible={isSentinel2Visible}
-            onVisibilityChange={handleSentinel2VisibilityChange}
+            isVisible={isImageryVisible}
+            onVisibilityChange={handleImageryVisibilityChange}
             activeScene={activeScene}
+            activeImagery={imagerySource}
             onSceneChange={handleSceneChange}
-            hasLoadFailed={hasLoadFailed}
-            isPastFinestDetail={areEnlargedPixelsShown}
-          />
+            loadFailureMessage={loadFailureMessage}
+            pastFinestDetail={areEnlargedPixelsShown ? activeImagery : null}
+          >
+            <ImagerySourceControl
+              value={imagerySource}
+              onValueChange={handleImagerySourceChange}
+              isLandsatAvailable={landsatPartner !== null}
+            />
+          </Sentinel2Controls>
         </LayerGroup>
       </SidePanel>
     </div>

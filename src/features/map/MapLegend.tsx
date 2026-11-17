@@ -1,13 +1,19 @@
 import { LayersIcon, SatelliteIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Button } from '@/design-system/components/ui/button'
-import { SENTINEL2_PIXEL_METERS } from '@/features/layers/sensor-resolution'
 import { isSmallScreen } from '@/lib/small-screen'
 
+/** The imagery currently on the map. */
+export interface LegendImagery {
+  sensorName: string
+  sourceName: string
+  pixelMeters: number
+}
+
 interface MapLegendProps {
-  /** Whether the Sentinel-2 imagery layer is currently on the map. */
-  isSentinel2Active: boolean
-  /** Whether Sentinel-2 pixels are currently drawn as enlarged, hard-edged squares. */
+  /** The imagery layer on the map, or null when imagery is switched off. */
+  activeImagery: LegendImagery | null
+  /** Whether that imagery's pixels are currently drawn as enlarged, hard-edged squares. */
   arePixelsEnlarged: boolean
 }
 
@@ -16,7 +22,7 @@ interface MapLegendProps {
  * now; swatches sample the uncertainty-grammar tokens directly, so the legend can never
  * drift from the styling.
  */
-export function MapLegend({ isSentinel2Active, arePixelsEnlarged }: MapLegendProps) {
+export function MapLegend({ activeImagery, arePixelsEnlarged }: MapLegendProps) {
   const legendId = useId()
   // Phones start collapsed: open, the legend plus the sheet would cover most of the map.
   const [isOpen, setIsOpen] = useState(() => !isSmallScreen())
@@ -41,15 +47,15 @@ export function MapLegend({ isSentinel2Active, arePixelsEnlarged }: MapLegendPro
         >
           <h2 className="font-heading font-semibold tracking-wide uppercase">Legend</h2>
           <ul className="mt-2 space-y-2.5">
-            {isSentinel2Active ? (
+            {activeImagery ? (
               <li className="flex items-start gap-2.5">
                 <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-[4px] border border-border bg-muted">
                   <SatelliteIcon aria-hidden="true" className="size-3 text-brand" />
                 </span>
                 <span>
-                  <span className="block font-medium">Sentinel-2 true colour</span>
+                  <span className="block font-medium">{activeImagery.sensorName} true colour</span>
                   <span className="block text-muted-foreground">
-                    {SENTINEL2_PIXEL_METERS} m pixels · Copernicus
+                    {activeImagery.pixelMeters} m pixels · {activeImagery.sourceName}
                   </span>
                 </span>
               </li>
@@ -65,7 +71,7 @@ export function MapLegend({ isSentinel2Active, arePixelsEnlarged }: MapLegendPro
                 <span className="block text-muted-foreground">the area this demo studies</span>
               </span>
             </li>
-            {arePixelsEnlarged ? (
+            {activeImagery && arePixelsEnlarged ? (
               <li className="flex items-start gap-2.5">
                 {/* Four hard-edged blocks: the look of enlarged pixels, in neutral tones. */}
                 <span
@@ -80,7 +86,7 @@ export function MapLegend({ isSentinel2Active, arePixelsEnlarged }: MapLegendPro
                 <span>
                   <span className="block font-medium">Enlarged pixels</span>
                   <span className="block text-muted-foreground">
-                    each square is one real {SENTINEL2_PIXEL_METERS} m pixel
+                    each square is one real {activeImagery.pixelMeters} m pixel
                   </span>
                 </span>
               </li>

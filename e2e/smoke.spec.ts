@@ -101,3 +101,21 @@ test('layer panel is a bottom sheet on phones and a plain aside from tablet up',
   expect(draggedTop - restingTop).toBeGreaterThan(90)
   expect(draggedTop - restingTop).toBeLessThan(110)
 })
+
+test('imagery control flips the same view from Sentinel-2 (10 m) to Landsat (30 m)', async ({
+  page,
+}) => {
+  // Stub the token so the test never depends on Planetary Computer being reachable.
+  await page.route('**/api/sas/v1/token/**', (route) =>
+    route.fulfill({ json: { token: 'st=a&se=b&sig=c', 'msft:expiry': '2099-01-01T00:00:00Z' } }),
+  )
+  await page.goto('/?lng=13.4045&lat=52.4735&zoom=14.5')
+
+  const landsatOption = page.getByRole('radio', { name: 'Landsat, 30 m pixels' })
+  await landsatOption.click()
+
+  await expect(landsatOption).toBeChecked()
+  await expect(page).toHaveURL(/imagery=landsat/)
+  await expect(page).toHaveURL(/zoom=14\.5\b/) // same view, different sensor
+  await expect(page.getByText(/past Landsat's finest detail/)).toBeVisible()
+})

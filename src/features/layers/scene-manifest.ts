@@ -21,6 +21,8 @@ export function findSentinel2Scene(sceneId: string | undefined): Sentinel2Scene 
   return matchingScene ?? fallbackScene
 }
 
+const imagerySources = ['sentinel2', 'landsat'] as const
+
 /** Layer URL search params. Unknown scene ids and malformed values become undefined. */
 export const layerSearchSchema = z.object({
   /** Absent means visible; only `false` is written to the URL. */
@@ -30,6 +32,11 @@ export const layerSearchSchema = z.object({
     .refine((sceneId) => sentinel2SceneIds.has(sceneId))
     .optional()
     .catch(undefined),
+  /** Which sensor draws the imagery. Absent means Sentinel-2. */
+  imagery: z.enum(imagerySources).optional().catch(undefined),
 })
+
+/** The imagery sensors the two-option control switches between. */
+export type ImagerySource = (typeof imagerySources)[number]
 
 export type LayerSearch = z.infer<typeof layerSearchSchema>

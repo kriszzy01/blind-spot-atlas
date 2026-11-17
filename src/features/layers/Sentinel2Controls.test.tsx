@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLayerUiStore } from '@/features/layers/layer-ui-store'
@@ -16,7 +16,9 @@ describe('Sentinel-2 controls', () => {
   it('lists every scene as a radio, with the default scene selected', async () => {
     renderRoute('/')
 
-    const sceneRadios = await screen.findAllByRole('radio')
+    const sceneRadios = within(
+      await screen.findByRole('radiogroup', { name: 'Scene' }),
+    ).getAllByRole('radio')
     expect(sceneRadios).toHaveLength(sceneManifest.sentinel2Scenes.length)
     expect(screen.getByRole('radiogroup', { name: 'Scene' })).toBeInTheDocument()
     expect(
@@ -75,7 +77,9 @@ describe('Sentinel-2 controls', () => {
       return // A one-scene manifest has nothing to switch to.
     }
 
-    const sceneRadios = await screen.findAllByRole('radio')
+    const sceneRadios = within(
+      await screen.findByRole('radiogroup', { name: 'Scene' }),
+    ).getAllByRole('radio')
     const otherSceneIndex = sceneManifest.sentinel2Scenes.indexOf(otherScene)
     const otherSceneRadio = sceneRadios[otherSceneIndex]
     if (!otherSceneRadio) {
