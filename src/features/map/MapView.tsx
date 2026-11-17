@@ -12,6 +12,11 @@ import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&ur
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { DEMO_BBOX } from '@/app/config'
 import {
+  type AnnotationLayersHandle,
+  type AnnotationMapFeatures,
+  addAnnotationLayers,
+} from '@/features/annotations/annotation-map-layers'
+import {
   attachDeckOverlay,
   findFirstLabelLayerId,
   loadDeckOverlay,
@@ -36,6 +41,10 @@ setWorkerUrl(maplibreWorkerUrl)
 /** Keyless OpenFreeMap style. Positron is muted, so data layers stand out. */
 const BASEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
 
+/** Opening a note zooms in at least this far, so its marker and circle are clear. */
+const NOTE_FOCUS_MIN_ZOOM = 15
+const NOTE_FOCUS_DURATION_MS = 600
+
 const CANVAS_LABEL =
   'Basemap of Tempelhofer Feld, Berlin. Arrow keys pan, plus and minus keys zoom.'
 
@@ -50,6 +59,12 @@ interface MapViewProps {
   showPixelGrid: boolean
   /** Where the scene on screen doesn't show the ground (null: none to draw). */
   cloudMask: CloudMask | null
+  /** Notes to draw: markers plus their "roughly how big?" circles. */
+  annotationFeatures: AnnotationMapFeatures
+  /** Called with a note's id when its marker is clicked. */
+  onAnnotationSelect: (annotationId: string) => void
+  /** A point to move the map to (the opened note); a new object moves it again. */
+  focusPoint: { lng: number; lat: number } | null
   /** Overlays drawn over the map, such as a loading state. Hidden if the map itself fails. */
   children?: ReactNode
 }
@@ -67,6 +82,9 @@ export function MapView({
   deckLayers,
   showPixelGrid,
   cloudMask,
+  annotationFeatures,
+  onAnnotationSelect,
+  focusPoint,
   children,
 }: MapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null)
@@ -76,8 +94,14 @@ export function MapView({
   const mapChromeRef = useRef<MapChromeHandle | null>(null)
   const showPixelGridRef = useRef(showPixelGrid)
   const cloudMaskRef = useRef(cloudMask)
+  const mapRef = useRef<MaplibreMap | null>(null)
+  const annotationLayersRef = useRef<AnnotationLayersHandle | null>(null)
+  const annotationFeaturesRef = useRef(annotationFeatures)
 
   const handleCameraChange = useEffectEvent((camera: MapCamera) => onCameraChange(camera))
+  const handleAnnotationSelect = useEffectEvent((annotationId: string) =>
+    onAnnotationSelect(annotationId),
+  )
 
   useEffect(() => {
     deckOverlayState?.deckOverlay.setProps({
@@ -97,6 +121,25 @@ export function MapView({
     cloudMaskRef.current = cloudMask
     mapChromeRef.current?.setCloudMask(cloudMask)
   }, [cloudMask])
+
+  useEffect(() => {
+    // Also read by the load handler, which adds the note layers once the style is ready.
+    annotationFeaturesRef.current = annotationFeatures
+    annotationLayersRef.current?.setFeatures(annotationFeatures)
+  }, [annotationFeatures])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!focusPoint || !map) return
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    map.easeTo({
+      center: [focusPoint.lng, focusPoint.lat],
+      zoom: Math.max(map.getZoom(), NOTE_FOCUS_MIN_ZOOM),
+      duration: prefersReducedMotion ? 0 : NOTE_FOCUS_DURATION_MS,
+    })
+  }, [focusPoint])
 
   useEffect(() => {
     const mapContainer = mapContainerRef.current
@@ -132,6 +175,7 @@ export function MapView({
       return
     }
 
+    mapRef.current = map
     let isUnmounted = false
     let hasLoaded = false
 
@@ -156,6 +200,14 @@ export function MapView({
       hasLoaded = true
       // The initial fit to the demo area fires no moveend, so report the starting camera too.
       reportCamera()
+      // Notes don't wait for deck.gl: they're added on top now, and stay on top because
+      // the chrome and imagery insert themselves beneath the basemap labels.
+      try {
+        annotationLayersRef.current = addAnnotationLayers(map, handleAnnotationSelect)
+        annotationLayersRef.current.setFeatures(annotationFeaturesRef.current)
+      } catch {
+        // The list in the panel still shows every note.
+      }
       loadDeckOverlay(() => {
         if (!isUnmounted) {
           setMapErrorMessage('A data layer could not load. The basemap still works.')
@@ -189,6 +241,9 @@ export function MapView({
       isUnmounted = true
       mapChromeRef.current?.detach()
       mapChromeRef.current = null
+      annotationLayersRef.current?.detach()
+      annotationLayersRef.current = null
+      mapRef.current = null
       setDeckOverlayState(null)
       map.remove()
     }

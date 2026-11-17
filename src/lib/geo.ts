@@ -87,3 +87,29 @@ export function polygonContainsBoundingBox(
   ]
   return corners.every(([longitude, latitude]) => isPointInPolygon(longitude, latitude, rings))
 }
+
+/**
+ * A closed ring approximating a circle of this radius around a point (spherical Earth,
+ * fine for the tens to hundreds of metres a note's "roughly how big?" covers).
+ */
+export function circleRing(
+  [centerLongitude, centerLatitude]: readonly [number, number],
+  radiusMeters: number,
+  vertexCount = 48,
+): Array<[number, number]> {
+  const latitudeRadiusDegrees = radiusMeters / METERS_PER_DEGREE
+  const longitudeRadiusDegrees = latitudeRadiusDegrees / Math.cos((centerLatitude * Math.PI) / 180)
+  const ring: Array<[number, number]> = []
+  for (let vertexIndex = 0; vertexIndex < vertexCount; vertexIndex++) {
+    const angle = (vertexIndex / vertexCount) * 2 * Math.PI
+    ring.push([
+      centerLongitude + longitudeRadiusDegrees * Math.cos(angle),
+      centerLatitude + latitudeRadiusDegrees * Math.sin(angle),
+    ])
+  }
+  const [firstVertex] = ring
+  if (firstVertex) {
+    ring.push([...firstVertex])
+  }
+  return ring
+}

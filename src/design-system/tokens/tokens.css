@@ -74,6 +74,15 @@
   --grammar-stale-opacity: 0.55;
   --grammar-stale-badge-background: oklch(0.92 0.02 80);
   --grammar-stale-badge-foreground: oklch(0.3 0.03 80);
+
+  /* ---------- Notes (annotations) ---------- */
+  /* Markers use the brand hue (people's notes, not sensor data) with a light halo so they
+     read on imagery; kind is carried by shape, never by colour. */
+  --annotation-marker-color: var(--brand);
+  --annotation-marker-halo: oklch(0.99 0 0);
+  /* "Roughly how big?": a soft fill, no edge, so it reads as approximate. */
+  --annotation-extent-color: var(--brand);
+  --annotation-extent-opacity: 0.18;
 }
 
 /* NoData hatch as a utility, e.g. for cloud bars: cloud is absence, so it looks like absence. */
@@ -129,4 +138,6 @@
   --grammar-coverage-edge-color: oklch(0.9 0 0);
   --grammar-stale-badge-background: oklch(0.32 0.02 80);
   --grammar-stale-badge-foreground: oklch(0.92 0.02 80);
+
+  --annotation-marker-halo: oklch(0.2 0 0);
 }

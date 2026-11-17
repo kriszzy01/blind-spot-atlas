@@ -1,6 +1,10 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { SidePanel } from '@/app/shell/SidePanel'
+import { AnnotationList } from '@/features/annotations/AnnotationList'
+import { buildAnnotationMapFeatures } from '@/features/annotations/annotation-map-layers'
+import { useAnnotations } from '@/features/annotations/annotation-store'
+import { useAnnotationUiStore } from '@/features/annotations/annotation-ui-store'
 import { ImageryControls } from '@/features/layers/ImageryControls'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { LayerGroup } from '@/features/layers/LayerGroup'
@@ -75,14 +79,31 @@ function MapRoute() {
           acquiredAt: activeScene.acquiredAt,
         }
 
-  // The mask for exactly the image on screen: the Sentinel-2 scene or its Landsat partner.
-  const cloudMask = useCloudMask(
-    isImageryVisible
-      ? isLandsatChosen && landsatPartner
-        ? landsatPartner.scene.sceneId
-        : activeScene.sceneId
-      : null,
+  // Exactly the image on screen: the Sentinel-2 scene or its Landsat partner (null: none).
+  const imageOnScreenSceneId = isImageryVisible
+    ? isLandsatChosen && landsatPartner
+      ? landsatPartner.scene.sceneId
+      : activeScene.sceneId
+    : null
+  const cloudMask = useCloudMask(imageOnScreenSceneId)
+
+  const annotations = useAnnotations()
+  const selectedAnnotationId = useAnnotationUiStore((state) => state.selectedAnnotationId)
+  const toggleAnnotation = useAnnotationUiStore((state) => state.toggleAnnotation)
+  const selectAnnotation = useAnnotationUiStore((state) => state.selectAnnotation)
+  const annotationFeatures = useMemo(
+    () => buildAnnotationMapFeatures(annotations, imageOnScreenSceneId, selectedAnnotationId),
+    [annotations, imageOnScreenSceneId, selectedAnnotationId],
   )
+  // A new object per opened note, so opening it again after panning away moves back to it.
+  const annotationFocusPoint = useMemo(() => {
+    const selectedAnnotation = annotations.find(
+      (annotation) => annotation.id === selectedAnnotationId,
+    )
+    if (!selectedAnnotation) return null
+    const [lng, lat] = selectedAnnotation.target.point
+    return { lng, lat }
+  }, [annotations, selectedAnnotationId])
   const maskGrammar = useMemo(() => {
     const categories = new Set(cloudMask?.features.map((feature) => feature.properties.category))
     return {
@@ -194,6 +215,9 @@ function MapRoute() {
           // until Step 5 aligns it to each scene's real pixel grid.
           showPixelGrid={false}
           cloudMask={cloudMask}
+          annotationFeatures={annotationFeatures}
+          onAnnotationSelect={selectAnnotation}
+          focusPoint={annotationFocusPoint}
         >
           <MapLoadingOverlay
             isLoading={isLoading}
@@ -208,6 +232,7 @@ function MapRoute() {
               activeImagery={isImageryVisible ? activeImagery : null}
               arePixelsEnlarged={areEnlargedPixelsShown}
               maskGrammar={maskGrammar}
+              hasAnnotations={annotations.length > 0}
             />
             <MapLocatorChip />
           </div>
@@ -230,6 +255,14 @@ function MapRoute() {
               isLandsatAvailable={landsatPartner !== null}
             />
           </ImageryControls>
+        </LayerGroup>
+        <LayerGroup title="Notes">
+          <AnnotationList
+            annotations={annotations}
+            imageOnScreenSceneId={imageOnScreenSceneId}
+            selectedAnnotationId={selectedAnnotationId}
+            onToggle={toggleAnnotation}
+          />
         </LayerGroup>
       </SidePanel>
     </div>

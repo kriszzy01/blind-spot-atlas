@@ -1,6 +1,9 @@
 import { LayersIcon, SatelliteIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Button } from '@/design-system/components/ui/button'
+import { AnnotationKindSwatch } from '@/features/annotations/AnnotationKindSwatch'
+import { annotationKindLabels } from '@/features/annotations/annotation-format'
+import { annotationKinds } from '@/features/annotations/annotation-schema'
 import { isSmallScreen } from '@/lib/small-screen'
 
 /** The imagery currently on the map. */
@@ -17,6 +20,8 @@ interface MapLegendProps {
   arePixelsEnlarged: boolean
   /** Which mask grammars are on the map right now (from the scene's quality band). */
   maskGrammar: { hasNoData: boolean; hasLowConfidence: boolean }
+  /** Whether any notes are on the map. */
+  hasAnnotations: boolean
 }
 
 /**
@@ -24,7 +29,12 @@ interface MapLegendProps {
  * now; swatches sample the uncertainty-grammar tokens directly, so the legend can never
  * drift from the styling.
  */
-export function MapLegend({ activeImagery, arePixelsEnlarged, maskGrammar }: MapLegendProps) {
+export function MapLegend({
+  activeImagery,
+  arePixelsEnlarged,
+  maskGrammar,
+  hasAnnotations,
+}: MapLegendProps) {
   const legendId = useId()
   // Phones start collapsed: open, the legend plus the sheet would cover most of the map.
   const [isOpen, setIsOpen] = useState(() => !isSmallScreen())
@@ -118,6 +128,22 @@ export function MapLegend({ activeImagery, arePixelsEnlarged, maskGrammar }: Map
                   <span className="block text-muted-foreground">
                     possibly cloud or next to cloud, per the quality band
                   </span>
+                </span>
+              </li>
+            ) : null}
+            {hasAnnotations ? (
+              <li>
+                <span className="block font-medium">Notes, by kind</span>
+                <ul className="mt-1 grid grid-cols-2 gap-x-2 gap-y-1">
+                  {annotationKinds.map((kind) => (
+                    <li key={kind} className="flex items-center gap-1.5">
+                      <AnnotationKindSwatch kind={kind} />
+                      {annotationKindLabels[kind]}
+                    </li>
+                  ))}
+                </ul>
+                <span className="mt-1 block text-muted-foreground">
+                  Soft circle: roughly how big. Faded with a date: made on another image.
                 </span>
               </li>
             ) : null}

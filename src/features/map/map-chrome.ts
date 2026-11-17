@@ -130,7 +130,7 @@ export function parseDashArray(token: string): [number, number] | null {
   return [numbers[0], numbers[1]]
 }
 
-function readToken(name: string): string {
+export function readToken(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
 }
 

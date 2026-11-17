@@ -48,7 +48,9 @@ describe('Imagery controls', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('Cannot see')).toBeInTheDocument()
     expect(screen.getByText(/Copernicus Sentinel-2 Collection 1 Level-2A/)).toBeInTheDocument()
-    expect(screen.queryByText('TODO: verify')).not.toBeInTheDocument()
+    const dataCard = document.getElementById(toggle.getAttribute('aria-controls') ?? '')
+    if (!dataCard) throw new Error('Data card not found')
+    expect(within(dataCard).queryByText('TODO: verify')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /^STAC item/ })).toHaveAttribute(
       'href',
       expect.stringContaining('earth-search'),

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { DEMO_BBOX } from '@/app/config'
 import {
   boundingBoxSizeKilometers,
+  circleRing,
   isPointInPolygon,
   type PolygonRings,
   polygonContainsBoundingBox,
@@ -66,5 +67,23 @@ describe('polygonContainsBoundingBox', () => {
       ],
     ] as const satisfies PolygonRings
     expect(polygonContainsBoundingBox(footprintEndingAtLongitude12, [11, 2, 13, 4])).toBe(false)
+  })
+})
+
+describe('circleRing', () => {
+  it('returns a closed ring about the given radius from the centre', () => {
+    const center = [13.4, 52.47] as const
+    const ring = circleRing(center, 100)
+
+    expect(ring.at(0)).toEqual(ring.at(-1))
+    for (const [longitude, latitude] of ring) {
+      const { widthKilometers, heightKilometers } = boundingBoxSizeKilometers([
+        Math.min(center[0], longitude),
+        Math.min(center[1], latitude),
+        Math.max(center[0], longitude),
+        Math.max(center[1], latitude),
+      ])
+      expect(Math.hypot(widthKilometers, heightKilometers) * 1000).toBeCloseTo(100, 0)
+    }
   })
 })
