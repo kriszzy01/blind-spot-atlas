@@ -80,6 +80,17 @@
   );
 }
 
+/* LowConfidence stipple as a utility (legend swatch); the map draws the same tokens. */
+@utility grammar-lowconfidence-stipple {
+  background-image: radial-gradient(
+    circle,
+    var(--grammar-lowconfidence-stipple-color) var(--grammar-lowconfidence-stipple-dot),
+    transparent calc(var(--grammar-lowconfidence-stipple-dot) + 0.5px)
+  );
+  background-size: var(--grammar-lowconfidence-stipple-spacing)
+    var(--grammar-lowconfidence-stipple-spacing);
+}
+
 /*
  * Bottom sheet, collapsed: everything but the peek slid below the viewport edge.
  * A utility so it reads the --sheet-peek token and works with the `max-md:` variant.

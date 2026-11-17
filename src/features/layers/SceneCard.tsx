@@ -11,6 +11,7 @@ import {
 } from '@/features/layers/scene-format'
 import type { ImagerySource } from '@/features/layers/scene-manifest'
 import {
+  type AreaCover,
   MAX_LANDSAT_PARTNER_GAP_DAYS,
   type Sentinel2Scene,
 } from '@/features/layers/scene-manifest-schema'
@@ -20,8 +21,8 @@ import { cn } from '@/lib/utils'
 interface SensorRowProps {
   /** e.g. "Sentinel-2B · 10:16 UTC · 10 m" (use a non-breaking space inside "10 m"). */
   description: string
-  /** Scene-wide cloud cover, or null when there is no image. */
-  cloudPercent: number | null
+  /** Cloud and shadow over the demo area itself, or null when there is no image. */
+  areaCover: AreaCover | null
   /** This half is the sensor currently chosen (shown on the map when the card is selected). */
   isOnMap: boolean
 }
@@ -32,8 +33,9 @@ function withUnit(value: number, unit: string): string {
 }
 
 /** One half of a pair: which satellite, when, how coarse, and how cloudy. */
-function SensorRow({ description, cloudPercent, isOnMap }: SensorRowProps) {
-  const roundedCloudPercent = cloudPercent === null ? null : Math.round(cloudPercent)
+function SensorRow({ description, areaCover, isOnMap }: SensorRowProps) {
+  const roundedCloudPercent = areaCover === null ? null : Math.round(areaCover.cloudPercent)
+  const roundedShadowPercent = areaCover === null ? 0 : Math.round(areaCover.shadowPercent)
   return (
     <span
       className={cn(
@@ -61,7 +63,10 @@ function SensorRow({ description, cloudPercent, isOnMap }: SensorRowProps) {
               style={{ width: `${roundedCloudPercent}%` }}
             />
           </span>
-          <span className="w-16 shrink-0 text-right">{roundedCloudPercent}% cloud</span>
+          <span className="shrink-0 text-right whitespace-nowrap">
+            {roundedCloudPercent}% cloud
+            {roundedShadowPercent > 0 ? ` + ${roundedShadowPercent}% shadow` : ''}
+          </span>
         </>
       )}
     </span>
@@ -105,12 +110,12 @@ export function SceneCard({ scene, landsatPartner, activeImagery }: SceneCardPro
       <span className="flex flex-col gap-1">
         <SensorRow
           description={`${formatPlatform(scene.platform)} · ${formatSceneTime(scene.acquiredAt)} · ${withUnit(SENTINEL2_PIXEL_METERS, 'm')}`}
-          cloudPercent={scene.tileCloudCoverPercent}
+          areaCover={scene.areaCover}
           isOnMap={activeImagery === 'sentinel2'}
         />
         <SensorRow
           description={landsatDescription}
-          cloudPercent={landsatPartner ? landsatPartner.scene.sceneCloudCoverPercent : null}
+          areaCover={landsatPartner ? landsatPartner.scene.areaCover : null}
           isOnMap={activeImagery === 'landsat' && landsatPartner !== null}
         />
       </span>

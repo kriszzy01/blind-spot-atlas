@@ -60,7 +60,7 @@ describe('scene cards describe both halves of the pair', () => {
     }
 
     const gapText = formatTimeGap(partner.pairing.gapDays)
-    const cloudText = `${Math.round(partner.scene.sceneCloudCoverPercent)}% cloud`
+    const cloudText = `${Math.round(partner.scene.areaCover.cloudPercent)}% cloud`
     expect(selectedCard).toHaveTextContent(gapText)
     expect(selectedCard).toHaveTextContent(cloudText)
     // The "on map" label sits on the Landsat row, not the Sentinel-2 one.

@@ -57,9 +57,17 @@ export function buildSentinel2DataCard(
       },
       {
         term: 'Acquired',
-        value: `${formatSceneDate(scene.acquiredAt)} · ${formatSceneTime(scene.acquiredAt)} · tile cloud ${Math.round(scene.tileCloudCoverPercent)}%`,
-        sourceIds: ['scene-item'],
+        value: `${formatSceneDate(scene.acquiredAt)} · ${formatSceneTime(scene.acquiredAt)} · ${Math.round(scene.areaCover.cloudPercent)}% cloud and ${Math.round(scene.areaCover.shadowPercent)}% shadow over this area (${Math.round(scene.tileCloudCoverPercent)}% cloud over the whole tile)`,
+        sourceIds: ['scene-item', 'scene-classification'],
         needsVerification: false,
+      },
+      {
+        term: 'Cloud mask',
+        value:
+          'Hatched where the scene classification band (SCL, 20 m) says cloud (class 9), thin cirrus (10), cloud shadow (3) or no data (0, 1); dotted where it says only medium-probability cloud (8)',
+        sourceIds: ['scene-classification'],
+        // The class meanings come from ESA's L2A product definition, not yet checked here.
+        needsVerification: true,
       },
       {
         term: 'Licence',
@@ -77,8 +85,8 @@ export function buildSentinel2DataCard(
       },
       {
         term: 'Known biases',
-        value: `cloud % is for the whole tile ${tileName}, not this area (median ${Math.round(manifest.medianTileCloudCoverPercent)}% over the period); the scenes shown are curated, not random`,
-        sourceIds: ['scene-item', 'scene-search', 'selection-rules'],
+        value: `over an area this small, cloud is close to all or nothing: the median pass had ${Math.round(manifest.medianAreaCloudPercent)}% cloud here, against ${Math.round(manifest.medianTileCloudCoverPercent)}% for the whole tile ${tileName}; the scenes shown are curated, not random`,
+        sourceIds: ['scene-search', 'scene-classification', 'selection-rules'],
         needsVerification: false,
       },
     ],
@@ -92,6 +100,11 @@ export function buildSentinel2DataCard(
         id: 'scene-item',
         label: `STAC item ${scene.sceneId} (platform, 10 m red/green/blue bands, cloud cover)`,
         url: scene.stacItemUrl,
+      },
+      {
+        id: 'scene-classification',
+        label: `Scene classification band (SCL) of ${scene.sceneId}, read over the demo area at build time`,
+        url: scene.sceneClassificationUrl,
       },
       {
         id: 'scene-search',

@@ -15,6 +15,8 @@ interface MapLegendProps {
   activeImagery: LegendImagery | null
   /** Whether that imagery's pixels are currently drawn as enlarged, hard-edged squares. */
   arePixelsEnlarged: boolean
+  /** Which mask grammars are on the map right now (from the scene's quality band). */
+  maskGrammar: { hasNoData: boolean; hasLowConfidence: boolean }
 }
 
 /**
@@ -22,7 +24,7 @@ interface MapLegendProps {
  * now; swatches sample the uncertainty-grammar tokens directly, so the legend can never
  * drift from the styling.
  */
-export function MapLegend({ activeImagery, arePixelsEnlarged }: MapLegendProps) {
+export function MapLegend({ activeImagery, arePixelsEnlarged, maskGrammar }: MapLegendProps) {
   const legendId = useId()
   // Phones start collapsed: open, the legend plus the sheet would cover most of the map.
   const [isOpen, setIsOpen] = useState(() => !isSmallScreen())
@@ -91,9 +93,37 @@ export function MapLegend({ activeImagery, arePixelsEnlarged }: MapLegendProps) 
                 </span>
               </li>
             ) : null}
+            {maskGrammar.hasNoData ? (
+              <li className="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="grammar-nodata-hatch mt-px size-5 shrink-0 rounded-[4px] border border-border bg-muted"
+                />
+                <span>
+                  <span className="block font-medium">Not observed</span>
+                  <span className="block text-muted-foreground">
+                    cloud, cirrus, shadow or no data, per the scene&apos;s own quality band
+                  </span>
+                </span>
+              </li>
+            ) : null}
+            {maskGrammar.hasLowConfidence ? (
+              <li className="flex items-start gap-2.5">
+                <span
+                  aria-hidden="true"
+                  className="grammar-lowconfidence-stipple mt-px size-5 shrink-0 rounded-[4px] border border-border bg-muted"
+                />
+                <span>
+                  <span className="block font-medium">Possibly cloud</span>
+                  <span className="block text-muted-foreground">
+                    the quality band itself is unsure here
+                  </span>
+                </span>
+              </li>
+            ) : null}
           </ul>
           <p className="mt-2.5 border-t border-border pt-2 text-muted-foreground">
-            Hatch means “no data”. A Blind spots toggle is on the way.
+            Hatch means “not observed”; dots mean “low confidence”. Masks cover the study area only.
           </p>
         </section>
       ) : null}

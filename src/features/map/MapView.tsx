@@ -23,7 +23,12 @@ import {
   MAP_MIN_ZOOM,
   type MapCamera,
 } from '@/features/map/map-camera'
-import { addMapChrome, COVERAGE_LAYER_ID, type MapChromeHandle } from '@/features/map/map-chrome'
+import {
+  addMapChrome,
+  CHROME_ANCHOR_LAYER_ID,
+  type MapChromeHandle,
+} from '@/features/map/map-chrome'
+import type { CloudMask } from '@/features/uncertainty/cloud-mask-schema'
 
 // MapLibre v6 inside a bundler needs the worker URL set once, before any map is created.
 setWorkerUrl(maplibreWorkerUrl)
@@ -43,6 +48,8 @@ interface MapViewProps {
   deckLayers: readonly Layer[]
   /** Shows the ResolutionGhost pixel grid over the demo area (past the sensor's finest detail). */
   showPixelGrid: boolean
+  /** Where the scene on screen doesn't show the ground (null: none to draw). */
+  cloudMask: CloudMask | null
   /** Overlays drawn over the map, such as a loading state. Hidden if the map itself fails. */
   children?: ReactNode
 }
@@ -59,6 +66,7 @@ export function MapView({
   onCameraChange,
   deckLayers,
   showPixelGrid,
+  cloudMask,
   children,
 }: MapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null)
@@ -67,6 +75,7 @@ export function MapView({
   const [deckOverlayState, setDeckOverlayState] = useState<DeckOverlayState | null>(null)
   const mapChromeRef = useRef<MapChromeHandle | null>(null)
   const showPixelGridRef = useRef(showPixelGrid)
+  const cloudMaskRef = useRef(cloudMask)
 
   const handleCameraChange = useEffectEvent((camera: MapCamera) => onCameraChange(camera))
 
@@ -82,6 +91,12 @@ export function MapView({
     showPixelGridRef.current = showPixelGrid
     mapChromeRef.current?.setGridVisible(showPixelGrid)
   }, [showPixelGrid])
+
+  useEffect(() => {
+    // Also read by the async load handler, which adds the chrome after the map is ready.
+    cloudMaskRef.current = cloudMask
+    mapChromeRef.current?.setCloudMask(cloudMask)
+  }, [cloudMask])
 
   useEffect(() => {
     const mapContainer = mapContainerRef.current
@@ -155,7 +170,8 @@ export function MapView({
             try {
               mapChromeRef.current = addMapChrome(map)
               mapChromeRef.current.setGridVisible(showPixelGridRef.current)
-              anchorLayerId = COVERAGE_LAYER_ID
+              mapChromeRef.current.setCloudMask(cloudMaskRef.current)
+              anchorLayerId = CHROME_ANCHOR_LAYER_ID
             } catch {
               anchorLayerId = findFirstLabelLayerId(map)
             }

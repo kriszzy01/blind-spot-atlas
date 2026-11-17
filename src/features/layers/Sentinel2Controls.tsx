@@ -43,8 +43,7 @@ export function Sentinel2Controls({
 }: Sentinel2ControlsProps) {
   const sceneHeadingId = useId()
   const sceneNoteId = useId()
-  const { sentinel2Scenes, scenesCoveringArea, medianTileCloudCoverPercent, mgrsTile } =
-    sceneManifest
+  const { sentinel2Scenes, scenesCoveringArea, medianAreaCloudPercent, mgrsTile } = sceneManifest
   const tileName = mgrsTile.replace(/^MGRS-/, 'T')
 
   return (
@@ -110,8 +109,9 @@ export function Sentinel2Controls({
             <p id={sceneNoteId} className="mt-3 text-xs text-pretty text-muted-foreground">
               We picked {sentinel2Scenes.length} of {scenesCoveringArea} Sentinel-2 passes from the
               last {MONTHS_PER_YEAR} months, each paired with the nearest Landsat pass; the reason
-              is on each card. Cloud % covers each satellite&apos;s whole scene, not just this area
-              (Sentinel-2 median: {Math.round(medianTileCloudCoverPercent)}%).
+              is on each card. Cloud % is measured over this area from each scene&apos;s own quality
+              band. Over an area this small, cloud is close to all or nothing: the median pass had{' '}
+              {Math.round(medianAreaCloudPercent)}% cloud here.
             </p>
           </div>
         </div>

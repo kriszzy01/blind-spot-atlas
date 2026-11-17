@@ -28,6 +28,8 @@ import {
   mapSearchSchema,
   roundCameraForUrl,
 } from '@/features/map/map-camera'
+import { useCloudMask } from '@/features/uncertainty/cloud-mask'
+import { NO_DATA_GRAMMAR_CATEGORIES } from '@/features/uncertainty/cloud-mask-schema'
 
 const mapRouteSearchSchema = mapSearchSchema.extend(layerSearchSchema.shape)
 
@@ -72,6 +74,22 @@ function MapRoute() {
           pixelMeters: SENTINEL2_PIXEL_METERS,
           acquiredAt: activeScene.acquiredAt,
         }
+
+  // The mask for exactly the image on screen: the Sentinel-2 scene or its Landsat partner.
+  const cloudMask = useCloudMask(
+    isImageryVisible
+      ? isLandsatChosen && landsatPartner
+        ? landsatPartner.scene.sceneId
+        : activeScene.sceneId
+      : null,
+  )
+  const maskGrammar = useMemo(() => {
+    const categories = new Set(cloudMask?.features.map((feature) => feature.properties.category))
+    return {
+      hasNoData: NO_DATA_GRAMMAR_CATEGORIES.some((category) => categories.has(category)),
+      hasLowConfidence: categories.has('cloud-uncertain'),
+    }
+  }, [cloudMask])
 
   const currentCamera = cameraFromSearch(mapRouteSearch)
   // One check drives the hard-edged pixels, the legend entry and the panel note together.
@@ -175,6 +193,7 @@ function MapRoute() {
           // The Web Mercator grid no longer matches the hard-edged squares, so it stays off
           // until Step 5 aligns it to each scene's real pixel grid.
           showPixelGrid={false}
+          cloudMask={cloudMask}
         >
           <MapLoadingOverlay
             isLoading={isLoading}
@@ -188,6 +207,7 @@ function MapRoute() {
             <MapLegend
               activeImagery={isImageryVisible ? activeImagery : null}
               arePixelsEnlarged={areEnlargedPixelsShown}
+              maskGrammar={maskGrammar}
             />
             <MapLocatorChip />
           </div>

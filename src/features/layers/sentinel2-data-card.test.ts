@@ -20,12 +20,12 @@ describe('describeSentinel2Passes', () => {
 describe('buildSentinel2DataCard', () => {
   const dataCard = buildSentinel2DataCard(findSentinel2Scene(undefined))
 
-  it('cites a source for every claim except the unverified licence wording', () => {
+  it('cites a source for every claim, and marks the licence and class meanings unverified', () => {
     const unverifiedTerms = dataCard.fields
       .filter((field) => field.needsVerification)
       .map((field) => field.term)
 
-    expect(unverifiedTerms).toEqual(['Licence'])
+    expect(unverifiedTerms).toEqual(['Cloud mask', 'Licence'])
     for (const field of dataCard.fields.filter((each) => !each.needsVerification)) {
       expect(field.sourceIds.length).toBeGreaterThan(0)
     }
