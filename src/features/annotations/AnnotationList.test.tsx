@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AnnotationList } from '@/features/annotations/AnnotationList'
 import { seedAnnotations } from '@/features/annotations/annotation-store'
 
@@ -10,15 +10,21 @@ const novemberSceneId = 'S2A_T33UUU_20261115T101213_L2A'
 /** The list with real toggle state, as the route wires it. */
 function AnnotationListHarness({ imageOnScreenSceneId }: { imageOnScreenSceneId: string | null }) {
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null)
+  const [locatedId, setLocatedId] = useState<string | null>(null)
   return (
-    <AnnotationList
-      annotations={seedAnnotations}
-      imageOnScreenSceneId={imageOnScreenSceneId}
-      selectedAnnotationId={selectedAnnotationId}
-      onToggle={(annotationId) =>
-        setSelectedAnnotationId((current) => (current === annotationId ? null : annotationId))
-      }
-    />
+    <>
+      <AnnotationList
+        annotations={seedAnnotations}
+        imageOnScreenSceneId={imageOnScreenSceneId}
+        selectedAnnotationId={selectedAnnotationId}
+        onToggle={(annotationId) =>
+          setSelectedAnnotationId((current) => (current === annotationId ? null : annotationId))
+        }
+        onLocate={setLocatedId}
+        revealRequest={null}
+      />
+      <output data-testid="located">{locatedId ?? 'none'}</output>
+    </>
   )
 }
 
@@ -62,5 +68,55 @@ describe('AnnotationList', () => {
 
     await user.click(gardenNote)
     expect(gardenNote).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('locates a note only when asked, so reading never moves the map', async () => {
+    const user = userEvent.setup()
+    render(<AnnotationListHarness imageOnScreenSceneId={novemberSceneId} />)
+
+    const gardenNote = screen.getByRole('button', { name: /Allmende-Kontor community garden/ })
+    await user.click(gardenNote)
+    expect(screen.getByTestId('located')).toHaveTextContent('none')
+
+    await user.click(screen.getByRole('button', { name: 'Show on map' }))
+    const garden = seedAnnotations.find((annotation) =>
+      annotation.title.includes('Allmende-Kontor'),
+    )
+    expect(garden).toBeDefined()
+    expect(screen.getByTestId('located')).toHaveTextContent(garden?.id ?? '')
+  })
+
+  describe('"More in panel"', () => {
+    afterEach(() => {
+      vi.restoreAllMocks()
+    })
+
+    it('highlights the note, keeps it open and scrolls it to the middle of the panel', () => {
+      const scrollIntoView = vi.fn()
+      Element.prototype.scrollIntoView = scrollIntoView
+      const [revealedNote] = seedAnnotations
+      if (!revealedNote) throw new Error('No seeds')
+      const listProps = {
+        annotations: seedAnnotations,
+        imageOnScreenSceneId: novemberSceneId,
+        selectedAnnotationId: revealedNote.id,
+        onToggle: () => {},
+        onLocate: () => {},
+      }
+      const { rerender } = render(<AnnotationList {...listProps} revealRequest={null} />)
+      expect(scrollIntoView).not.toHaveBeenCalled()
+
+      rerender(
+        <AnnotationList
+          {...listProps}
+          revealRequest={{ annotationId: revealedNote.id, nonce: 1 }}
+        />,
+      )
+
+      const revealedRow = screen.getByRole('button', { name: new RegExp(revealedNote.title) })
+      expect(revealedRow).toHaveAttribute('aria-expanded', 'true')
+      expect(revealedRow).toHaveAttribute('aria-current', 'true')
+      expect(scrollIntoView).toHaveBeenCalledWith(expect.objectContaining({ block: 'center' }))
+    })
   })
 })

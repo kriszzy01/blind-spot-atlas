@@ -6,7 +6,7 @@ test('app shell loads, navigates and has no axe violations', async ({ page }) =>
 
   await expect(page.getByRole('region', { name: 'Map', exact: true })).toBeVisible()
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
-  await expect(page.getByRole('complementary', { name: 'Layers' })).toBeVisible()
+  await expect(page.getByRole('complementary', { name: 'Map panel' })).toBeVisible()
   await expectNoAccessibilityViolations(page)
 
   await page.getByRole('link', { name: 'About' }).click()
@@ -56,10 +56,10 @@ test('layer panel is a bottom sheet on phones and a plain aside from tablet up',
   page,
 }) => {
   await page.goto('/')
-  const panel = page.getByRole('complementary', { name: 'Layers' })
+  const panel = page.getByRole('complementary', { name: 'Map panel' })
   await expect(panel).toBeVisible()
 
-  const handle = page.getByRole('button', { name: 'Layers panel' })
+  const handle = page.getByRole('button', { name: 'Map panel' })
   const isPhone = (page.viewportSize()?.width ?? 1024) < 768
   if (!isPhone) {
     await expect(handle).toBeHidden()
@@ -118,4 +118,22 @@ test('imagery control flips the same view from Sentinel-2 (10 m) to Landsat (30 
   await expect(page).toHaveURL(/imagery=landsat/)
   await expect(page).toHaveURL(/zoom=14\.5\b/) // same view, different sensor
   await expect(page.getByText(/past Landsat's finest detail/)).toBeVisible()
+})
+
+test('notes read in place and fly only when asked', async ({ page }) => {
+  await page.goto('/?lng=13.4&lat=52.475&zoom=12')
+
+  await page.getByRole('tab', { name: /Notes/ }).click()
+  const noteRow = page
+    .getByRole('button', { name: /Example: a low-cost air sensor at the field/ })
+    .first()
+  await noteRow.click()
+
+  // Reading expands in place: the camera and URL do not move.
+  await expect(noteRow).toHaveAttribute('aria-expanded', 'true')
+  await expect(page).toHaveURL(/zoom=12\b/)
+
+  // "Show on map" flies to the note's stored view.
+  await page.getByRole('button', { name: 'Show on map' }).click()
+  await expect.poll(() => new URL(page.url()).searchParams.get('zoom')).not.toBe('12')
 })

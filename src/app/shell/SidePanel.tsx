@@ -143,7 +143,7 @@ export function SidePanel({ children }: SidePanelProps) {
     >
       <button
         type="button"
-        aria-label="Layers panel"
+        aria-label="Map panel"
         aria-expanded={snap !== 'collapsed'}
         aria-controls={bodyId}
         onClick={handleClick}
@@ -169,8 +169,8 @@ export function SidePanel({ children }: SidePanelProps) {
         inert={isCollapsedSheet}
         className="flex min-h-0 flex-1 flex-col overflow-y-auto max-md:px-[var(--space-panel)] max-md:pb-[var(--space-panel)] md:contents"
       >
-        <h1 id={headingId} className="font-heading text-xl font-semibold tracking-tight">
-          Layers
+        <h1 id={headingId} className="sr-only">
+          Map panel
         </h1>
         {children}
       </div>

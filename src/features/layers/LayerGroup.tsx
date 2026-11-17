@@ -14,7 +14,7 @@ interface LayerGroupProps {
 export function LayerGroup({ title, children }: LayerGroupProps) {
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId} className="mt-5 space-y-3">
+    <section aria-labelledby={headingId} className="mt-5 space-y-3 first:mt-0">
       <h2
         id={headingId}
         className="text-xs font-medium tracking-wide text-muted-foreground uppercase"

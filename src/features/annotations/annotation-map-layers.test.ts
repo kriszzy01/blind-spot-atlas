@@ -25,31 +25,52 @@ describe('isAnnotationStale', () => {
 })
 
 describe('buildAnnotationMapFeatures', () => {
-  const { markers, extents } = buildAnnotationMapFeatures(
-    seedAnnotations,
-    novemberSceneId,
-    augustNote.id,
+  const freshNote = seedAnnotations.find(
+    (annotation) =>
+      !isAnnotationStale(annotation, novemberSceneId) && annotation.target.roughSize !== 'spot',
   )
+  if (!freshNote) throw new Error('No fresh seed with a rough size')
 
-  it('draws one marker per note with its kind icon, labelling only stale ones', () => {
+  it('draws one badge per note: solid when selected, with a clock when stale', () => {
+    const { markers } = buildAnnotationMapFeatures(seedAnnotations, novemberSceneId, null, null)
     expect(markers.features).toHaveLength(seedAnnotations.length)
-    const augustMarker = markers.features.find(
-      (feature) => feature.properties?.annotationId === augustNote.id,
-    )
-    expect(augustMarker?.properties).toMatchObject({
-      iconId: markerIconId(augustNote.kind),
+    const markerFor = (annotationId: string) =>
+      markers.features.find((feature) => feature.properties?.annotationId === annotationId)
+
+    expect(markerFor(augustNote.id)?.properties).toMatchObject({
+      iconId: markerIconId(augustNote.kind, 'stale'),
       isStale: true,
-      isSelected: true,
-      staleLabel: 'made on the 08 Aug 2026 image',
     })
-    const freshMarkers = markers.features.filter((feature) => !feature.properties?.isStale)
-    expect(freshMarkers.every((feature) => feature.properties?.staleLabel === '')).toBe(true)
+    expect(markerFor(freshNote.id)?.properties?.iconId).toBe(
+      markerIconId(freshNote.kind, 'default'),
+    )
+
+    const selected = buildAnnotationMapFeatures(
+      seedAnnotations,
+      novemberSceneId,
+      augustNote.id,
+      null,
+    )
+    expect(
+      selected.markers.features.find(
+        (feature) => feature.properties?.annotationId === augustNote.id,
+      )?.properties?.iconId,
+    ).toBe(markerIconId(augustNote.kind, 'selected'))
   })
 
-  it('draws a soft circle for every note except spots', () => {
-    const notesWithExtent = seedAnnotations.filter(
-      (annotation) => annotation.target.roughSize !== 'spot',
+  it('shows the "roughly how big?" ring only for the hovered or selected note', () => {
+    expect(
+      buildAnnotationMapFeatures(seedAnnotations, novemberSceneId, null, null).extents.features,
+    ).toHaveLength(0)
+
+    const { extents } = buildAnnotationMapFeatures(
+      seedAnnotations,
+      novemberSceneId,
+      augustNote.id,
+      freshNote.id,
     )
-    expect(extents.features).toHaveLength(notesWithExtent.length)
+    expect(extents.features.map((feature) => feature.properties?.annotationId).sort()).toEqual(
+      [augustNote.id, freshNote.id].sort(),
+    )
   })
 })

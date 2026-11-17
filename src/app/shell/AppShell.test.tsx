@@ -28,7 +28,7 @@ describe('App shell', () => {
     renderRoute('/')
 
     expect(await screen.findByRole('region', { name: 'Map' })).toBeInTheDocument()
-    expect(screen.getByRole('complementary', { name: 'Layers' })).toBeInTheDocument()
+    expect(screen.getByRole('complementary', { name: 'Map panel' })).toBeInTheDocument()
   })
 
   it.each([

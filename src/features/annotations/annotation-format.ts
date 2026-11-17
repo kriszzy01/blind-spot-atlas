@@ -12,12 +12,27 @@ export const annotationKindLabels: Record<AnnotationKind, string> = {
   speculation: 'Speculation',
 }
 
-/** What each kind's marker shape is, said in words for the legend and screen readers. */
-export const annotationKindShapes: Record<AnnotationKind, string> = {
-  measurement: 'square',
-  interpretation: 'diamond',
-  'situated-knowledge': 'circle',
-  speculation: 'open triangle',
+/**
+ * The CSS variable holding each kind's hue (tokens.css). The map icons, list swatches and
+ * legend all read these, so a kind's colour can never drift between surfaces.
+ */
+export const annotationKindColorVars: Record<AnnotationKind, string> = {
+  measurement: '--annotation-kind-measurement',
+  interpretation: '--annotation-kind-interpretation',
+  'situated-knowledge': '--annotation-kind-situated-knowledge',
+  speculation: '--annotation-kind-speculation',
+}
+
+/** A short preview for the map popup: the first sentence, cut at a word boundary. */
+export function annotationExcerpt(text: string, maxLength = 140): string {
+  const sentenceEnd = text.search(/[.!?](\s|$)/)
+  const cut = sentenceEnd > 0 ? sentenceEnd + 1 : text.length
+  const capped = text.slice(0, Math.min(cut, maxLength)).trim()
+  if (capped.length >= text.length) {
+    return capped
+  }
+  const lastSpace = capped.lastIndexOf(' ')
+  return `${(lastSpace > 40 ? capped.slice(0, lastSpace) : capped).trim()}…`
 }
 
 export const roughSizeLabels: Record<RoughSize, string> = {

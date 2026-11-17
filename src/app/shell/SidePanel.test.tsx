@@ -29,7 +29,7 @@ describe('SidePanel bottom sheet', () => {
   it('cycles the snap from the keyboard (Enter and Space)', async () => {
     const user = userEvent.setup()
     render(<SidePanel>panel body</SidePanel>)
-    const handle = screen.getByRole('button', { name: 'Layers panel' })
+    const handle = screen.getByRole('button', { name: 'Map panel' })
 
     handle.focus()
     await user.keyboard('{Enter}')

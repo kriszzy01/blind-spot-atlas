@@ -1,7 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useMemo } from 'react'
+import { PanelTabs } from '@/app/shell/PanelTabs'
+import { usePanelTabsStore } from '@/app/shell/panel-tabs-store'
 import { SidePanel } from '@/app/shell/SidePanel'
+import { useSheetStore } from '@/app/shell/sheet-store'
 import { AnnotationList } from '@/features/annotations/AnnotationList'
+import { isAnnotationStale } from '@/features/annotations/annotation-format'
 import { buildAnnotationMapFeatures } from '@/features/annotations/annotation-map-layers'
 import { useAnnotations } from '@/features/annotations/annotation-store'
 import { useAnnotationUiStore } from '@/features/annotations/annotation-ui-store'
@@ -34,6 +38,7 @@ import {
 } from '@/features/map/map-camera'
 import { useCloudMask } from '@/features/uncertainty/cloud-mask'
 import { NO_DATA_GRAMMAR_CATEGORIES } from '@/features/uncertainty/cloud-mask-schema'
+import { useIsSmallScreen } from '@/lib/small-screen'
 
 const mapRouteSearchSchema = mapSearchSchema.extend(layerSearchSchema.shape)
 
@@ -91,19 +96,40 @@ function MapRoute() {
   const selectedAnnotationId = useAnnotationUiStore((state) => state.selectedAnnotationId)
   const toggleAnnotation = useAnnotationUiStore((state) => state.toggleAnnotation)
   const selectAnnotation = useAnnotationUiStore((state) => state.selectAnnotation)
+  const popupAnnotationId = useAnnotationUiStore((state) => state.popupAnnotationId)
+  const hoveredAnnotationId = useAnnotationUiStore((state) => state.hoveredAnnotationId)
+  const setHoveredAnnotation = useAnnotationUiStore((state) => state.setHoveredAnnotation)
+  const closePopup = useAnnotationUiStore((state) => state.closePopup)
+  const requestLocate = useAnnotationUiStore((state) => state.requestLocate)
+  const requestReveal = useAnnotationUiStore((state) => state.requestReveal)
+  const revealRequest = useAnnotationUiStore((state) => state.revealRequest)
+  const locateRequest = useAnnotationUiStore((state) => state.locateRequest)
+  const setSheetSnap = useSheetStore((state) => state.setSnap)
+  const setActivePanelTab = usePanelTabsStore((state) => state.setActiveTab)
+  const isSmallScreen = useIsSmallScreen()
   const annotationFeatures = useMemo(
-    () => buildAnnotationMapFeatures(annotations, imageOnScreenSceneId, selectedAnnotationId),
-    [annotations, imageOnScreenSceneId, selectedAnnotationId],
+    () =>
+      buildAnnotationMapFeatures(
+        annotations,
+        imageOnScreenSceneId,
+        selectedAnnotationId,
+        hoveredAnnotationId,
+      ),
+    [annotations, imageOnScreenSceneId, selectedAnnotationId, hoveredAnnotationId],
   )
-  // A new object per opened note, so opening it again after panning away moves back to it.
-  const annotationFocusPoint = useMemo(() => {
-    const selectedAnnotation = annotations.find(
-      (annotation) => annotation.id === selectedAnnotationId,
-    )
-    if (!selectedAnnotation) return null
-    const [lng, lat] = selectedAnnotation.target.point
-    return { lng, lat }
-  }, [annotations, selectedAnnotationId])
+  // Flying to a note is its own gesture ("Show on map"), never a side effect of reading it.
+  const popupAnnotation = useMemo(() => {
+    const popupNote = annotations.find((annotation) => annotation.id === popupAnnotationId)
+    return popupNote
+      ? { annotation: popupNote, isStale: isAnnotationStale(popupNote, imageOnScreenSceneId) }
+      : null
+  }, [popupAnnotationId, annotations, imageOnScreenSceneId])
+  const hoveredAnnotation = useMemo(() => {
+    const hoveredNote = annotations.find((annotation) => annotation.id === hoveredAnnotationId)
+    return hoveredNote
+      ? { annotation: hoveredNote, isStale: isAnnotationStale(hoveredNote, imageOnScreenSceneId) }
+      : null
+  }, [hoveredAnnotationId, annotations, imageOnScreenSceneId])
   const maskGrammar = useMemo(() => {
     const categories = new Set(cloudMask?.features.map((feature) => feature.properties.category))
     return {
@@ -204,6 +230,41 @@ function MapRoute() {
     })
   }
 
+  // A popup or a fly-to means the person wants the map: on phones, lower the sheet.
+  const handleMarkerSelect = (annotationId: string) => {
+    selectAnnotation(annotationId)
+    if (isSmallScreen) {
+      setSheetSnap('collapsed')
+    }
+  }
+
+  const handleLocate = (annotationId: string) => {
+    const annotationToLocate = annotations.find((annotation) => annotation.id === annotationId)
+    if (!annotationToLocate) return
+    requestLocate(annotationToLocate.view.camera)
+    if (isSmallScreen) {
+      setSheetSnap('collapsed')
+    }
+  }
+
+  const handlePopupLocate = () => {
+    if (popupAnnotationId) {
+      handleLocate(popupAnnotationId)
+    }
+  }
+
+  // The marker click already selected the note, so the Notes tab opens with it expanded.
+  const handlePopupMoreInPanel = () => {
+    if (popupAnnotationId) {
+      requestReveal(popupAnnotationId)
+    }
+    closePopup()
+    setActivePanelTab('notes')
+    if (isSmallScreen) {
+      setSheetSnap('half')
+    }
+  }
+
   return (
     <div className="relative h-full min-h-0 md:grid md:grid-cols-[minmax(0,1fr)_var(--panel-width)] md:grid-rows-[minmax(0,1fr)]">
       <div className="absolute inset-0 md:static md:h-full md:min-h-0">
@@ -216,8 +277,14 @@ function MapRoute() {
           showPixelGrid={false}
           cloudMask={cloudMask}
           annotationFeatures={annotationFeatures}
-          onAnnotationSelect={selectAnnotation}
-          focusPoint={annotationFocusPoint}
+          onAnnotationSelect={handleMarkerSelect}
+          onAnnotationHover={setHoveredAnnotation}
+          hoveredAnnotation={hoveredAnnotation}
+          focusTarget={locateRequest}
+          popupAnnotation={popupAnnotation}
+          onPopupClose={closePopup}
+          onPopupLocate={handlePopupLocate}
+          onPopupMoreInPanel={handlePopupMoreInPanel}
         >
           <MapLoadingOverlay
             isLoading={isLoading}
@@ -239,31 +306,37 @@ function MapRoute() {
         </MapView>
       </div>
       <SidePanel>
-        <LayerGroup title="Imagery">
-          <ImageryControls
-            isVisible={isImageryVisible}
-            onVisibilityChange={handleImageryVisibilityChange}
-            activeScene={activeScene}
-            activeImagery={imagerySource}
-            onSceneChange={handleSceneChange}
-            loadFailureMessage={loadFailureMessage}
-            pastFinestDetail={areEnlargedPixelsShown ? activeImagery : null}
-          >
-            <ImagerySourceControl
-              value={imagerySource}
-              onValueChange={handleImagerySourceChange}
-              isLandsatAvailable={landsatPartner !== null}
+        <PanelTabs notesCount={annotations.length}>
+          <PanelTabs.Layers>
+            <LayerGroup title="Imagery">
+              <ImageryControls
+                isVisible={isImageryVisible}
+                onVisibilityChange={handleImageryVisibilityChange}
+                activeScene={activeScene}
+                activeImagery={imagerySource}
+                onSceneChange={handleSceneChange}
+                loadFailureMessage={loadFailureMessage}
+                pastFinestDetail={areEnlargedPixelsShown ? activeImagery : null}
+              >
+                <ImagerySourceControl
+                  value={imagerySource}
+                  onValueChange={handleImagerySourceChange}
+                  isLandsatAvailable={landsatPartner !== null}
+                />
+              </ImageryControls>
+            </LayerGroup>
+          </PanelTabs.Layers>
+          <PanelTabs.Notes>
+            <AnnotationList
+              annotations={annotations}
+              imageOnScreenSceneId={imageOnScreenSceneId}
+              selectedAnnotationId={selectedAnnotationId}
+              onToggle={toggleAnnotation}
+              onLocate={handleLocate}
+              revealRequest={revealRequest}
             />
-          </ImageryControls>
-        </LayerGroup>
-        <LayerGroup title="Notes">
-          <AnnotationList
-            annotations={annotations}
-            imageOnScreenSceneId={imageOnScreenSceneId}
-            selectedAnnotationId={selectedAnnotationId}
-            onToggle={toggleAnnotation}
-          />
-        </LayerGroup>
+          </PanelTabs.Notes>
+        </PanelTabs>
       </SidePanel>
     </div>
   )

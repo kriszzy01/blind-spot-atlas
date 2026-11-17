@@ -1,7 +1,9 @@
-import { ChevronDownIcon } from 'lucide-react'
+import { ChevronDownIcon, CrosshairIcon } from 'lucide-react'
 import { useEffect, useId, useRef } from 'react'
+import { Button } from '@/design-system/components/ui/button'
 import { AnnotationKindSwatch } from '@/features/annotations/AnnotationKindSwatch'
 import {
+  annotationKindColorVars,
   annotationKindLabels,
   describeSourceImage,
   isAnnotationStale,
@@ -17,7 +19,12 @@ interface AnnotationListProps {
   /** The image on the map (Sentinel-2 or Landsat scene id), or null when imagery is off. */
   imageOnScreenSceneId: string | null
   selectedAnnotationId: string | null
+  /** Expands or collapses a note in place. Reading never moves the map. */
   onToggle: (annotationId: string) => void
+  /** Flies the map to the note's stored view. */
+  onLocate: (annotationId: string) => void
+  /** "More in panel": scroll this note to the middle of the panel (a new nonce scrolls again). */
+  revealRequest: { annotationId: string; nonce: number } | null
 }
 
 /** The kind's required field, labelled. */
@@ -49,19 +56,27 @@ export function AnnotationList({
   imageOnScreenSceneId,
   selectedAnnotationId,
   onToggle,
+  onLocate,
+  revealRequest,
 }: AnnotationListProps) {
   const listId = useId()
   const listRef = useRef<HTMLUListElement>(null)
   const hasIllustrativeNotes = annotations.some((annotation) => annotation.isIllustrative)
 
-  // A marker click opens its note here; bring it into view inside the panel.
+  // Only "More in panel" scrolls the list: reading or clicking a marker never moves it.
   useEffect(() => {
-    if (!selectedAnnotationId) return
-    const selectedItem = listRef.current?.querySelector<HTMLElement>(
-      `[data-annotation-id="${CSS.escape(selectedAnnotationId)}"]`,
+    if (!revealRequest) return
+    const revealedItem = listRef.current?.querySelector<HTMLElement>(
+      `[data-annotation-id="${CSS.escape(revealRequest.annotationId)}"]`,
     )
-    selectedItem?.scrollIntoView?.({ block: 'nearest' })
-  }, [selectedAnnotationId])
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    revealedItem?.scrollIntoView?.({
+      block: 'center',
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    })
+  }, [revealRequest])
 
   if (annotations.length === 0) {
     return <p className="text-xs text-muted-foreground">No notes yet.</p>
@@ -87,10 +102,23 @@ export function AnnotationList({
           const kindDetail = kindSpecificDetail(annotation)
           const [longitude, latitude] = annotation.target.point
           return (
-            <li key={annotation.id} data-annotation-id={annotation.id}>
+            <li
+              key={annotation.id}
+              data-annotation-id={annotation.id}
+              // The open note is highlighted in its kind's hue: a bar on the left and a faint
+              // outline. No fill: any tint drops the grey secondary text below AA contrast.
+              style={
+                isOpen
+                  ? {
+                      boxShadow: `inset 3px 0 0 var(${annotationKindColorVars[annotation.kind]}), inset 0 0 0 1px color-mix(in oklch, var(${annotationKindColorVars[annotation.kind]}) 45%, transparent)`,
+                    }
+                  : undefined
+              }
+            >
               <button
                 type="button"
                 aria-expanded={isOpen}
+                aria-current={isOpen ? 'true' : undefined}
                 aria-controls={detailsId}
                 onClick={() => onToggle(annotation.id)}
                 className="flex w-full items-start gap-2.5 px-3 py-2.5 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
@@ -174,11 +202,12 @@ export function AnnotationList({
                     ))}
                   </ul>
                 ) : null}
-                {annotation.isIllustrative ? (
-                  <p className="mt-2 font-medium text-muted-foreground">
-                    Illustrative example, not a real observation.
-                  </p>
-                ) : null}
+                <div className="mt-2.5">
+                  <Button variant="outline" size="xs" onClick={() => onLocate(annotation.id)}>
+                    <CrosshairIcon aria-hidden="true" />
+                    Show on map
+                  </Button>
+                </div>
               </div>
             </li>
           )

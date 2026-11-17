@@ -9,13 +9,16 @@ import {
   setWorkerUrl,
 } from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { type ReactNode, type RefObject, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { DEMO_BBOX } from '@/app/config'
+import { AnnotationHoverTooltip } from '@/features/annotations/AnnotationHoverTooltip'
+import { AnnotationPopup, type PopupAnchor } from '@/features/annotations/AnnotationPopup'
 import {
   type AnnotationLayersHandle,
   type AnnotationMapFeatures,
   addAnnotationLayers,
 } from '@/features/annotations/annotation-map-layers'
+import type { Annotation } from '@/features/annotations/annotation-schema'
 import {
   attachDeckOverlay,
   findFirstLabelLayerId,
@@ -41,8 +44,8 @@ setWorkerUrl(maplibreWorkerUrl)
 /** Keyless OpenFreeMap style. Positron is muted, so data layers stand out. */
 const BASEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
 
-/** Opening a note zooms in at least this far, so its marker and circle are clear. */
-const NOTE_FOCUS_MIN_ZOOM = 15
+/** Opening a note zooms in at least this far, so its marker and ring are clear. */
+const NOTE_FOCUS_MIN_ZOOM = 14
 const NOTE_FOCUS_DURATION_MS = 600
 
 const CANVAS_LABEL =
@@ -63,8 +66,19 @@ interface MapViewProps {
   annotationFeatures: AnnotationMapFeatures
   /** Called with a note's id when its marker is clicked. */
   onAnnotationSelect: (annotationId: string) => void
-  /** A point to move the map to (the opened note); a new object moves it again. */
-  focusPoint: { lng: number; lat: number } | null
+  /** Called with the hovered marker's note id, or null when the pointer leaves it. */
+  onAnnotationHover: (annotationId: string | null) => void
+  /** The note whose marker is hovered (for its tooltip), and whether it is stale; or null. */
+  hoveredAnnotation: { annotation: Annotation; isStale: boolean } | null
+  /** A request to fly to a note's stored view; a new nonce flies again. */
+  focusTarget: { camera: MapCamera; nonce: number } | null
+  /** The note whose popup is anchored to its marker, and whether it is stale; or null. */
+  popupAnnotation: { annotation: Annotation; isStale: boolean } | null
+  onPopupClose: () => void
+  /** Flies the map to the popup note's stored view. */
+  onPopupLocate: () => void
+  /** Hands the popup note to the panel list. */
+  onPopupMoreInPanel: () => void
   /** Overlays drawn over the map, such as a loading state. Hidden if the map itself fails. */
   children?: ReactNode
 }
@@ -84,7 +98,13 @@ export function MapView({
   cloudMask,
   annotationFeatures,
   onAnnotationSelect,
-  focusPoint,
+  onAnnotationHover,
+  hoveredAnnotation,
+  focusTarget,
+  popupAnnotation,
+  onPopupClose,
+  onPopupLocate,
+  onPopupMoreInPanel,
   children,
 }: MapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null)
@@ -102,6 +122,10 @@ export function MapView({
   const handleAnnotationSelect = useEffectEvent((annotationId: string) =>
     onAnnotationSelect(annotationId),
   )
+  const handleAnnotationHover = useEffectEvent((annotationId: string | null) =>
+    onAnnotationHover(annotationId),
+  )
+  const mapCanvasRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     deckOverlayState?.deckOverlay.setProps({
@@ -130,16 +154,29 @@ export function MapView({
 
   useEffect(() => {
     const map = mapRef.current
-    if (!focusPoint || !map) return
+    if (!focusTarget || !map) return
     const prefersReducedMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     map.easeTo({
-      center: [focusPoint.lng, focusPoint.lat],
-      zoom: Math.max(map.getZoom(), NOTE_FOCUS_MIN_ZOOM),
+      center: [focusTarget.camera.lng, focusTarget.camera.lat],
+      zoom: Math.max(focusTarget.camera.zoom, NOTE_FOCUS_MIN_ZOOM),
       duration: prefersReducedMotion ? 0 : NOTE_FOCUS_DURATION_MS,
     })
-  }, [focusPoint])
+  }, [focusTarget])
+
+  // The popup closes when its marker is panned out of the map; the tooltip just hides.
+  const popupAnchor = useMarkerAnchor(
+    mapRef,
+    mapContainerRef,
+    popupAnnotation?.annotation.target.point,
+    onPopupClose,
+  )
+  const hoverAnchor = useMarkerAnchor(
+    mapRef,
+    mapContainerRef,
+    hoveredAnnotation?.annotation.target.point,
+  )
 
   useEffect(() => {
     const mapContainer = mapContainerRef.current
@@ -176,6 +213,7 @@ export function MapView({
     }
 
     mapRef.current = map
+    mapCanvasRef.current = map.getCanvas()
     let isUnmounted = false
     let hasLoaded = false
 
@@ -203,7 +241,10 @@ export function MapView({
       // Notes don't wait for deck.gl: they're added on top now, and stay on top because
       // the chrome and imagery insert themselves beneath the basemap labels.
       try {
-        annotationLayersRef.current = addAnnotationLayers(map, handleAnnotationSelect)
+        annotationLayersRef.current = addAnnotationLayers(map, {
+          onSelect: handleAnnotationSelect,
+          onHover: handleAnnotationHover,
+        })
         annotationLayersRef.current.setFeatures(annotationFeaturesRef.current)
       } catch {
         // The list in the panel still shows every note.
@@ -244,6 +285,7 @@ export function MapView({
       annotationLayersRef.current?.detach()
       annotationLayersRef.current = null
       mapRef.current = null
+      mapCanvasRef.current = null
       setDeckOverlayState(null)
       map.remove()
     }
@@ -256,6 +298,28 @@ export function MapView({
         <div ref={mapContainerRef} className="h-full w-full" />
       </div>
       {mapErrorMessage ? null : children}
+      {mapErrorMessage || !popupAnnotation || !popupAnchor ? null : (
+        // Effect events are for effects only, so the buttons get the props directly.
+        <AnnotationPopup
+          annotation={popupAnnotation.annotation}
+          isStale={popupAnnotation.isStale}
+          anchor={popupAnchor}
+          finalFocus={mapCanvasRef}
+          onClose={onPopupClose}
+          onLocate={onPopupLocate}
+          onMoreInPanel={onPopupMoreInPanel}
+        />
+      )}
+      {mapErrorMessage ||
+      !hoveredAnnotation ||
+      !hoverAnchor ||
+      hoveredAnnotation.annotation.id === popupAnnotation?.annotation.id ? null : (
+        <AnnotationHoverTooltip
+          annotation={hoveredAnnotation.annotation}
+          isStale={hoveredAnnotation.isStale}
+          anchor={hoverAnchor}
+        />
+      )}
       {mapErrorMessage ? (
         <p
           role="alert"
@@ -266,4 +330,59 @@ export function MapView({
       ) : null}
     </section>
   )
+}
+
+/**
+ * Follows a map point on screen as a Base UI anchor for a popup or tooltip. A new anchor
+ * object on every map move makes the floating card reposition. When the point leaves the
+ * map the anchor clears and `onLeaveMap` (if given) is called.
+ */
+function useMarkerAnchor(
+  mapRef: RefObject<MaplibreMap | null>,
+  containerRef: RefObject<HTMLDivElement | null>,
+  point: readonly [number, number] | undefined,
+  onLeaveMap?: () => void,
+): PopupAnchor | null {
+  const [anchor, setAnchor] = useState<PopupAnchor | null>(null)
+  const handleLeaveMap = useEffectEvent(() => onLeaveMap?.())
+  const longitude = point?.[0]
+  const latitude = point?.[1]
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (longitude === undefined || latitude === undefined || !map) {
+      setAnchor(null)
+      return
+    }
+    const updateAnchor = () => {
+      const container = containerRef.current
+      if (!container) return
+      const containerRect = container.getBoundingClientRect()
+      const markerPixel = map.project([longitude, latitude])
+      const isInsideMap =
+        markerPixel.x >= 0 &&
+        markerPixel.y >= 0 &&
+        markerPixel.x <= containerRect.width &&
+        markerPixel.y <= containerRect.height
+      if (!isInsideMap) {
+        setAnchor(null)
+        handleLeaveMap()
+        return
+      }
+      const markerRect = DOMRect.fromRect({
+        x: containerRect.left + markerPixel.x,
+        y: containerRect.top + markerPixel.y,
+        width: 0,
+        height: 0,
+      })
+      setAnchor({ getBoundingClientRect: () => markerRect })
+    }
+    updateAnchor()
+    map.on('move', updateAnchor)
+    return () => {
+      map.off('move', updateAnchor)
+    }
+  }, [mapRef, containerRef, longitude, latitude])
+
+  return anchor
 }
