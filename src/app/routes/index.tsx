@@ -1,5 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { SidePanel } from '@/app/shell/SidePanel'
+import { LayerGroup } from '@/features/layers/LayerGroup'
 import { Sentinel2Controls } from '@/features/layers/Sentinel2Controls'
 import { formatSceneDate } from '@/features/layers/scene-format'
 import { findSentinel2Scene, layerSearchSchema } from '@/features/layers/scene-manifest'
@@ -101,14 +102,16 @@ function MapRoute() {
         </MapView>
       </div>
       <SidePanel>
-        <Sentinel2Controls
-          isVisible={isSentinel2Visible}
-          onVisibilityChange={handleSentinel2VisibilityChange}
-          activeSceneId={activeScene.sceneId}
-          onSceneChange={handleSceneChange}
-          hasLoadFailed={hasLoadFailed}
-          isPastFinestDetail={isPixelGridVisible}
-        />
+        <LayerGroup title="Imagery">
+          <Sentinel2Controls
+            isVisible={isSentinel2Visible}
+            onVisibilityChange={handleSentinel2VisibilityChange}
+            activeScene={activeScene}
+            onSceneChange={handleSceneChange}
+            hasLoadFailed={hasLoadFailed}
+            isPastFinestDetail={isPixelGridVisible}
+          />
+        </LayerGroup>
       </SidePanel>
     </div>
   )

@@ -1,12 +1,18 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useLayerUiStore } from '@/features/layers/layer-ui-store'
+import { selectionReasonExplanations, selectionReasonLabels } from '@/features/layers/scene-format'
 import { sceneManifest } from '@/features/layers/scene-manifest'
 import { renderRoute } from '@/test/render-route'
 
 vi.mock('@/features/map/MapView', () => import('@/test/fake-map-view'))
 
 describe('Sentinel-2 controls', () => {
+  beforeEach(() => {
+    useLayerUiStore.setState({ openLayerDetails: {} })
+  })
+
   it('lists every scene as a radio, with the default scene selected', async () => {
     renderRoute('/')
 
@@ -16,6 +22,47 @@ describe('Sentinel-2 controls', () => {
     expect(
       sceneRadios.filter((sceneRadio) => sceneRadio.getAttribute('aria-checked') === 'true'),
     ).toHaveLength(1)
+  })
+
+  it('explains on each card why that scene was picked', async () => {
+    renderRoute('/')
+
+    for (const scene of sceneManifest.sentinel2Scenes) {
+      expect(
+        await screen.findByText(selectionReasonExplanations[scene.selectionReason]),
+      ).toBeInTheDocument()
+      expect(screen.getByText(selectionReasonLabels[scene.selectionReason])).toBeInTheDocument()
+    }
+  })
+
+  it('expands the data card from the layer row', async () => {
+    const user = userEvent.setup()
+    renderRoute('/')
+
+    const toggle = await screen.findByRole('button', { name: 'Sentinel-2 true colour data card' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await user.click(toggle)
+
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Cannot see')).toBeInTheDocument()
+    expect(screen.getByText(/Copernicus Sentinel-2 Collection 1 Level-2A/)).toBeInTheDocument()
+    expect(screen.getByText('TODO: verify')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /STAC item/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('earth-search'),
+    )
+    expect(screen.getByText(/curated, not random/)).toBeInTheDocument()
+  })
+
+  it('keeps the data card available when the layer is switched off', async () => {
+    const user = userEvent.setup()
+    renderRoute('/')
+
+    await user.click(await screen.findByRole('switch', { name: 'Sentinel-2 true colour' }))
+    const toggle = screen.getByRole('button', { name: 'Sentinel-2 true colour data card' })
+    await user.click(toggle)
+
+    expect(screen.getByText('Cannot see')).toBeInTheDocument()
   })
 
   it('writes the chosen scene to the URL', async () => {
