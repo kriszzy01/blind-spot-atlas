@@ -75,16 +75,20 @@ function AboutRoute() {
           ODbL).
         </li>
         <li>
-          Landsat surface reflectance (USGS), GBIF biodiversity records and OpenAQ air-quality
-          stations are planned; each will arrive with its own data card and limitations.
+          USGS Landsat 8/9 Collection 2 Level-2 surface reflectance (30 m), streamed from Microsoft
+          Planetary Computer, as the coarser comparison for each Sentinel-2 scene.
+        </li>
+        <li>
+          GBIF biodiversity records and OpenAQ air-quality stations are planned; each will arrive
+          with its own data card and limitations.
         </li>
       </ul>
 
       <h2 className="mt-10 font-heading text-xl font-semibold tracking-tight">Status</h2>
       <p className="mt-3 text-pretty text-muted-foreground">
-        This is an early prototype. The Sentinel-2 layer, scene picker, map legend and mobile layout
-        exist today; Landsat, GBIF and OpenAQ layers, typed annotations and the review queue arrive
-        in later steps. The{' '}
+        This is an early prototype. Sentinel-2 and Landsat imagery (flip between 10 m and 30 m over
+        the same spot), the scene picker, map legend and mobile layout exist today; GBIF and OpenAQ
+        layers, typed annotations and the review queue arrive in later steps. The{' '}
         <Link to="/" className="text-primary underline underline-offset-4">
           map
         </Link>{' '}
