@@ -1,5 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { isPointInPolygon, type PolygonRings, polygonContainsBoundingBox } from '@/lib/geo'
+import { DEMO_BBOX } from '@/app/config'
+import {
+  boundingBoxSizeKilometers,
+  isPointInPolygon,
+  type PolygonRings,
+  polygonContainsBoundingBox,
+} from '@/lib/geo'
+
+describe('boundingBoxSizeKilometers', () => {
+  it('measures the demo area as about 4.1 × 3.3 km', () => {
+    const { widthKilometers, heightKilometers } = boundingBoxSizeKilometers(DEMO_BBOX)
+
+    expect(widthKilometers).toBeCloseTo(4.07, 1)
+    expect(heightKilometers).toBeCloseTo(3.34, 1)
+  })
+})
 
 const unitSquare: PolygonRings = [
   [

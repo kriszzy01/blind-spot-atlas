@@ -49,43 +49,50 @@ export function MapLoadingOverlay({
   const visibleMessage = isSlow ? slowLoadingMessage : loadingMessage
 
   return (
-    <div
-      className={cn(
-        'pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden bg-background/15 backdrop-blur-xs transition-opacity duration-200 ease-out',
-        isShown ? 'opacity-100' : 'opacity-0',
-      )}
-    >
-      {/* The sweep: compositor-only (transform), and hidden for reduced motion. */}
+    <>
+      {/* The blur sweep: a sibling of the card, so the card's ancestor chain stays free of
+          backdrop-filter (axe's contrast checks cannot reason through it). */}
       <div
         aria-hidden="true"
         className={cn(
-          'absolute inset-y-0 left-0 w-1/3 bg-linear-to-r from-transparent via-background/35 to-transparent motion-reduce:hidden',
-          isShown && 'animate-map-loading-sweep',
+          'pointer-events-none absolute inset-0 overflow-hidden bg-background/15 backdrop-blur-xs transition-opacity duration-200 ease-out',
+          isShown ? 'opacity-100' : 'opacity-0',
         )}
-      />
-      {/* Always mounted, so screen readers announce the message when it changes. */}
+      >
+        <div
+          className={cn(
+            'absolute inset-y-0 left-0 w-1/3 bg-linear-to-r from-transparent via-background/35 to-transparent motion-reduce:hidden',
+            isShown && 'animate-map-loading-sweep',
+          )}
+        />
+      </div>
+      {/* Always mounted, so screen readers announce the message when it changes. Toggled
+          with visibility, not a fade: mid-transition opacity makes axe's contrast check
+          sample blended colors and flake. */}
       <div
         role="status"
         className={cn(
-          'relative flex w-72 max-w-[calc(100%-2rem)] items-start gap-3 rounded-lg border border-border bg-background px-3.5 py-3 text-foreground shadow-sm',
-          !isShown && 'sr-only',
+          'pointer-events-none absolute inset-0 flex items-center justify-center',
+          isShown ? 'visible' : 'invisible',
         )}
       >
-        {isShown ? (
-          <>
-            <span
-              aria-hidden="true"
-              className="mt-1.5 size-2 shrink-0 rounded-full bg-foreground ring-4 ring-foreground/10"
-            />
-            <span className="min-w-0">
-              <span className="block text-sm font-medium">{visibleMessage.title}</span>
-              <span className="mt-0.5 block text-xs text-pretty text-muted-foreground tabular-nums">
-                {visibleMessage.detail}
+        <div className="relative flex w-72 max-w-[calc(100%-2rem)] items-start gap-3 rounded-lg border border-border bg-background px-3.5 py-3 text-foreground shadow-sm">
+          {isShown ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="mt-1.5 size-2 shrink-0 rounded-full bg-foreground ring-4 ring-foreground/10"
+              />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium">{visibleMessage.title}</span>
+                <span className="mt-0.5 block text-xs text-pretty text-muted-foreground tabular-nums">
+                  {visibleMessage.detail}
+                </span>
               </span>
-            </span>
-          </>
-        ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
-    </div>
+    </>
   )
 }

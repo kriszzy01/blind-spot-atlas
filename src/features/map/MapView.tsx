@@ -1,7 +1,13 @@
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { Layer } from '@deck.gl/core'
 import type { MapboxOverlay } from '@deck.gl/mapbox'
-import { Map as MaplibreMap, NavigationControl, setWorkerUrl } from 'maplibre-gl'
+import {
+  AttributionControl,
+  Map as MaplibreMap,
+  NavigationControl,
+  ScaleControl,
+  setWorkerUrl,
+} from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { DEMO_BBOX } from '@/app/config'
@@ -17,6 +23,7 @@ import {
   MAP_MIN_ZOOM,
   type MapCamera,
 } from '@/features/map/map-camera'
+import { addMapChrome, COVERAGE_LAYER_ID, type MapChromeHandle } from '@/features/map/map-chrome'
 
 // MapLibre v6 inside a bundler needs the worker URL set once, before any map is created.
 setWorkerUrl(maplibreWorkerUrl)
@@ -34,29 +41,47 @@ interface MapViewProps {
   onCameraChange: (camera: MapCamera) => void
   /** deck.gl data layers, drawn beneath the basemap labels. Memoise to avoid needless updates. */
   deckLayers: readonly Layer[]
+  /** Shows the ResolutionGhost pixel grid over the demo area (past the sensor's finest detail). */
+  showPixelGrid: boolean
   /** Overlays drawn over the map, such as a loading state. Hidden if the map itself fails. */
   children?: ReactNode
 }
 
 interface DeckOverlayState {
   deckOverlay: MapboxOverlay
-  labelLayerId: string | undefined
+  /** Chrome layers are added first; deck.gl inserts its layers before this anchor, staying beneath them. */
+  anchorLayerId: string | undefined
 }
 
 /** MapLibre basemap framed on the demo area, with a lazily loaded deck.gl overlay. */
-export function MapView({ initialCamera, onCameraChange, deckLayers, children }: MapViewProps) {
+export function MapView({
+  initialCamera,
+  onCameraChange,
+  deckLayers,
+  showPixelGrid,
+  children,
+}: MapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const initialCameraRef = useRef(initialCamera)
   const [mapErrorMessage, setMapErrorMessage] = useState<string | null>(null)
   const [deckOverlayState, setDeckOverlayState] = useState<DeckOverlayState | null>(null)
+  const mapChromeRef = useRef<MapChromeHandle | null>(null)
+  const showPixelGridRef = useRef(showPixelGrid)
 
   const handleCameraChange = useEffectEvent((camera: MapCamera) => onCameraChange(camera))
 
   useEffect(() => {
     deckOverlayState?.deckOverlay.setProps({
-      layers: placeBeneathLabels(deckLayers, deckOverlayState.labelLayerId),
+      layers: placeBeneathLabels(deckLayers, deckOverlayState.anchorLayerId),
     })
   }, [deckOverlayState, deckLayers])
+
+  useEffect(() => {
+    // The ref lets the map's async load handler read the latest value; written here, not
+    // during render.
+    showPixelGridRef.current = showPixelGrid
+    mapChromeRef.current?.setGridVisible(showPixelGrid)
+  }, [showPixelGrid])
 
   useEffect(() => {
     const mapContainer = mapContainerRef.current
@@ -77,9 +102,15 @@ export function MapView({ initialCamera, onCameraChange, deckLayers, children }:
         minZoom: MAP_MIN_ZOOM,
         maxZoom: MAP_MAX_ZOOM,
         locale: { 'Map.Title': CANVAS_LABEL },
+        attributionControl: false,
         ...(startingCamera
           ? { center: [startingCamera.lng, startingCamera.lat], zoom: startingCamera.zoom }
-          : { bounds: [demoWest, demoSouth, demoEast, demoNorth] }),
+          : {
+              bounds: [demoWest, demoSouth, demoEast, demoNorth],
+              // Inset the demo area so its CoverageEdge outline reads as a frame,
+              // instead of landing exactly on the viewport edges.
+              fitBoundsOptions: { padding: { top: 40, bottom: 40, left: 40, right: 40 } },
+            }),
       })
     } catch {
       setMapErrorMessage('The map could not start. Your browser may not support WebGL.')
@@ -90,6 +121,8 @@ export function MapView({ initialCamera, onCameraChange, deckLayers, children }:
     let hasLoaded = false
 
     map.addControl(new NavigationControl({ showCompass: false }), 'top-left')
+    map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left')
+    map.addControl(new AttributionControl({ compact: true }), 'bottom-right')
 
     const reportCamera = () => {
       const center = map.getCenter()
@@ -116,7 +149,17 @@ export function MapView({ initialCamera, onCameraChange, deckLayers, children }:
         .then((deckOverlay) => {
           if (!isUnmounted) {
             attachDeckOverlay(map, deckOverlay)
-            setDeckOverlayState({ deckOverlay, labelLayerId: findFirstLabelLayerId(map) })
+            // Chrome first: deck.gl's layers anchor beneath the coverage outline, so the
+            // pixel grid and outline always draw above imagery and below the basemap labels.
+            let anchorLayerId: string | undefined
+            try {
+              mapChromeRef.current = addMapChrome(map)
+              mapChromeRef.current.setGridVisible(showPixelGridRef.current)
+              anchorLayerId = COVERAGE_LAYER_ID
+            } catch {
+              anchorLayerId = findFirstLabelLayerId(map)
+            }
+            setDeckOverlayState({ deckOverlay, anchorLayerId })
           }
         })
         .catch(() => {
@@ -128,13 +171,15 @@ export function MapView({ initialCamera, onCameraChange, deckLayers, children }:
 
     return () => {
       isUnmounted = true
+      mapChromeRef.current?.detach()
+      mapChromeRef.current = null
       setDeckOverlayState(null)
       map.remove()
     }
   }, [])
 
   return (
-    <section aria-label="Map" className="relative min-h-[50vh] bg-muted md:min-h-0">
+    <section aria-label="Map" className="relative h-full min-h-0 bg-muted">
       {/* MapLibre's unlayered CSS sets position: relative on the container, so position the wrapper. */}
       <div className="absolute inset-0">
         <div ref={mapContainerRef} className="h-full w-full" />
@@ -143,7 +188,7 @@ export function MapView({ initialCamera, onCameraChange, deckLayers, children }:
       {mapErrorMessage ? (
         <p
           role="alert"
-          className="absolute inset-x-4 top-4 rounded-md border border-border bg-background p-3 text-sm text-foreground"
+          className="absolute inset-x-4 top-4 z-10 rounded-md border border-border bg-background p-3 text-sm text-foreground"
         >
           {mapErrorMessage}
         </p>

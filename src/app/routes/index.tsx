@@ -8,7 +8,9 @@ import {
   SENTINEL2_PIXEL_METERS,
 } from '@/features/layers/sensor-resolution'
 import { useSentinel2Layer } from '@/features/layers/sentinel2-layer'
+import { MapLegend } from '@/features/map/MapLegend'
 import { type LoadingMessage, MapLoadingOverlay } from '@/features/map/MapLoadingOverlay'
+import { MapLocatorChip } from '@/features/map/MapLocatorChip'
 import { MapView } from '@/features/map/MapView'
 import {
   cameraFromSearch,
@@ -42,7 +44,8 @@ function MapRoute() {
   } = useSentinel2Layer(isSentinel2Visible ? activeScene : null)
 
   const currentCamera = cameraFromSearch(mapRouteSearch)
-  const isPastSentinel2FinestDetail =
+  const isPixelGridVisible =
+    isSentinel2Visible &&
     currentCamera !== undefined &&
     isSensorPixelVisiblyEnlarged(SENTINEL2_PIXEL_METERS, currentCamera.zoom, currentCamera.lat)
 
@@ -72,21 +75,31 @@ function MapRoute() {
   }
 
   return (
-    <div className="grid h-full min-h-0 grid-cols-1 md:grid-cols-[minmax(0,1fr)_var(--panel-width)]">
-      <MapView
-        initialCamera={currentCamera}
-        onCameraChange={handleCameraChange}
-        deckLayers={deckLayers}
-      >
-        <MapLoadingOverlay
-          isLoading={isLoading}
-          loadingMessage={{
-            title: 'Loading satellite imagery',
-            detail: `Sentinel-2 · ${formatSceneDate(activeScene.acquiredAt)} · 10 m`,
-          }}
-          slowLoadingMessage={SLOW_SENTINEL2_LOADING_MESSAGE}
-        />
-      </MapView>
+    <div className="relative h-full min-h-0 md:grid md:grid-cols-[minmax(0,1fr)_var(--panel-width)]">
+      <div className="absolute inset-0 md:static md:h-full md:min-h-0">
+        <MapView
+          initialCamera={currentCamera}
+          onCameraChange={handleCameraChange}
+          deckLayers={deckLayers}
+          showPixelGrid={isPixelGridVisible}
+        >
+          <MapLoadingOverlay
+            isLoading={isLoading}
+            loadingMessage={{
+              title: 'Loading satellite imagery',
+              detail: `Sentinel-2 · ${formatSceneDate(activeScene.acquiredAt)} · 10 m`,
+            }}
+            slowLoadingMessage={SLOW_SENTINEL2_LOADING_MESSAGE}
+          />
+          <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col items-end gap-2">
+            <MapLegend
+              isSentinel2Active={isSentinel2Visible}
+              isPixelGridVisible={isPixelGridVisible}
+            />
+            <MapLocatorChip />
+          </div>
+        </MapView>
+      </div>
       <SidePanel>
         <Sentinel2Controls
           isVisible={isSentinel2Visible}
@@ -94,7 +107,7 @@ function MapRoute() {
           activeSceneId={activeScene.sceneId}
           onSceneChange={handleSceneChange}
           hasLoadFailed={hasLoadFailed}
-          isPastFinestDetail={isPastSentinel2FinestDetail}
+          isPastFinestDetail={isPixelGridVisible}
         />
       </SidePanel>
     </div>

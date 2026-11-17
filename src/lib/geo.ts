@@ -3,6 +3,27 @@ export type PolygonRings = ReadonlyArray<ReadonlyArray<readonly [number, number]
 
 type BoundingBoxTuple = readonly [west: number, south: number, east: number, north: number]
 
+/** WGS84 equatorial circumference, as used by Web Mercator. */
+export const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
+
+const METERS_PER_DEGREE = EARTH_CIRCUMFERENCE_METERS / 360
+
+/**
+ * Approximate width and height of a small bounding box in kilometres (spherical Earth,
+ * width measured at the box's middle latitude). Good to a few percent for city-sized boxes.
+ */
+export function boundingBoxSizeKilometers(boundingBox: BoundingBoxTuple): {
+  widthKilometers: number
+  heightKilometers: number
+} {
+  const [west, south, east, north] = boundingBox
+  const middleLatitudeRadians = (((south + north) / 2) * Math.PI) / 180
+  return {
+    widthKilometers: ((east - west) * METERS_PER_DEGREE * Math.cos(middleLatitudeRadians)) / 1000,
+    heightKilometers: ((north - south) * METERS_PER_DEGREE) / 1000,
+  }
+}
+
 /** Ray-casting test: is the point inside the ring? Points exactly on an edge may go either way. */
 function isPointInRing(
   longitude: number,

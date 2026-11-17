@@ -1,0 +1,42 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { MapLegend } from '@/features/map/MapLegend'
+
+describe('MapLegend', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('starts collapsed on small screens, so the map stays visible', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({ matches: true, media: query })),
+    )
+    render(<MapLegend isSentinel2Active isPixelGridVisible />)
+
+    expect(screen.queryByRole('region', { name: 'Map legend' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Map legend' })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    )
+  })
+
+  it('starts open and collapses on button press', () => {
+    render(<MapLegend isSentinel2Active isPixelGridVisible />)
+
+    expect(screen.getByRole('region', { name: 'Map legend' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Map legend' }))
+    expect(screen.queryByRole('region', { name: 'Map legend' })).not.toBeInTheDocument()
+  })
+
+  it('lists the entries matching what is on the map', () => {
+    const { rerender } = render(<MapLegend isSentinel2Active={false} isPixelGridVisible={false} />)
+    expect(screen.queryByText('Sentinel-2 true colour')).not.toBeInTheDocument()
+    expect(screen.getByText('Atlas boundary')).toBeInTheDocument()
+    expect(screen.queryByText('Pixel grid')).not.toBeInTheDocument()
+
+    rerender(<MapLegend isSentinel2Active isPixelGridVisible />)
+    expect(screen.getByText('Sentinel-2 true colour')).toBeInTheDocument()
+    expect(screen.getByText('Pixel grid')).toBeInTheDocument()
+  })
+})

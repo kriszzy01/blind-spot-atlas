@@ -1,3 +1,5 @@
+import { EARTH_CIRCUMFERENCE_METERS } from '@/lib/geo'
+
 /** Sentinel-2's finest true-colour pixel size (bands B02, B03, B04). */
 export const SENTINEL2_PIXEL_METERS = 10
 
@@ -9,7 +11,6 @@ export const SENTINEL2_PIXEL_METERS = 10
  */
 export const VISIBLE_ENLARGEMENT_CSS_PIXELS = 3
 
-const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
 /** MapLibre's zoom levels are defined for 512-pixel tiles. */
 const MAPLIBRE_TILE_SIZE_PIXELS = 512
 
