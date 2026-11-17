@@ -1,17 +1,22 @@
-import { InfoIcon } from 'lucide-react'
+import { ChevronRightIcon, InfoIcon } from 'lucide-react'
 import { type ReactNode, useId } from 'react'
+import { Button } from '@/design-system/components/ui/button'
 import { RadioGroup } from '@/design-system/components/ui/radio-group'
 import { DataCard } from '@/features/layers/DataCard'
 import { LayerRow } from '@/features/layers/LayerRow'
 import { buildLandsatDataCard } from '@/features/layers/landsat-data-card'
 import { findLandsatPartner } from '@/features/layers/landsat-manifest'
+import { useLayerUiStore } from '@/features/layers/layer-ui-store'
 import { SceneCard } from '@/features/layers/SceneCard'
 import { type ImagerySource, sceneManifest } from '@/features/layers/scene-manifest'
 import type { Sentinel2Scene } from '@/features/layers/scene-manifest-schema'
 import { LANDSAT_PIXEL_METERS, SENTINEL2_PIXEL_METERS } from '@/features/layers/sensor-resolution'
 import { buildSentinel2DataCard } from '@/features/layers/sentinel2-data-card'
+import { cn } from '@/lib/utils'
 
 const MONTHS_PER_YEAR = 12
+/** Disclosure id in layer-ui-store for the "how these were picked" note. */
+const CURATION_NOTE_ID = 'scene-curation-note'
 
 interface ImageryControlsProps {
   isVisible: boolean
@@ -49,6 +54,10 @@ export function ImageryControls({
   const tileName = mgrsTile.replace(/^MGRS-/, 'T')
   const landsatPartner = findLandsatPartner(activeScene.sceneId)
   const isLandsatOnScreen = activeImagery === 'landsat' && landsatPartner !== null
+  const isCurationNoteOpen = useLayerUiStore(
+    (state) => state.openLayerDetails[CURATION_NOTE_ID] ?? false,
+  )
+  const toggleLayerDetails = useLayerUiStore((state) => state.toggleLayerDetails)
 
   return (
     <>
@@ -80,7 +89,8 @@ export function ImageryControls({
           {/* Always mounted, so screen readers hear the note when it appears. */}
           <div aria-live="polite">
             {pastFinestDetail ? (
-              <p className="flex gap-2 rounded-md border border-border bg-muted px-3 py-2 text-xs text-pretty text-foreground">
+              // A quiet line, not a boxed callout: it's a note about the view, not a control.
+              <p className="flex gap-1.5 text-xs text-pretty text-muted-foreground">
                 <InfoIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
                 You're past {pastFinestDetail.sensorName}'s finest detail. Zooming in only enlarges
                 its {pastFinestDetail.pixelMeters} m pixels.
@@ -120,7 +130,30 @@ export function ImageryControls({
                 />
               ))}
             </RadioGroup>
-            <p id={sceneNoteId} className="mt-3 text-xs text-pretty text-muted-foreground">
+            {/* How the scenes were curated: one click away, closed by default. Still the
+                radio group's description, so screen readers hear it either way. */}
+            <Button
+              variant="ghost"
+              size="xs"
+              aria-expanded={isCurationNoteOpen}
+              aria-controls={sceneNoteId}
+              onClick={() => toggleLayerDetails(CURATION_NOTE_ID)}
+              className="mt-2 -ml-2 text-muted-foreground"
+            >
+              <ChevronRightIcon
+                aria-hidden="true"
+                className={cn(
+                  'transition-transform motion-reduce:transition-none',
+                  isCurationNoteOpen && 'rotate-90',
+                )}
+              />
+              How these {sentinel2Scenes.length} of {scenesCoveringArea} passes were picked
+            </Button>
+            <p
+              id={sceneNoteId}
+              hidden={!isCurationNoteOpen}
+              className="mt-1 text-xs text-pretty text-muted-foreground"
+            >
               We picked {sentinel2Scenes.length} of {scenesCoveringArea} Sentinel-2 passes from the
               last {MONTHS_PER_YEAR} months, each paired with the nearest Landsat pass; the reason
               is on each card. Cloud % is measured over this area from each scene&apos;s own quality

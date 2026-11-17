@@ -37,6 +37,19 @@ describe('Imagery controls', () => {
     }
   })
 
+  it('keeps how the scenes were picked one click away', async () => {
+    const user = userEvent.setup()
+    renderRoute('/')
+
+    const curationToggle = await screen.findByRole('button', { name: /passes were picked/ })
+    expect(curationToggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByText(/the median pass had/)).not.toBeVisible()
+
+    await user.click(curationToggle)
+    expect(curationToggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText(/the median pass had/)).toBeVisible()
+  })
+
   it('expands the data card from the layer row', async () => {
     const user = userEvent.setup()
     renderRoute('/')

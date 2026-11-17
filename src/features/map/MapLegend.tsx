@@ -1,15 +1,15 @@
-import { LayersIcon, SatelliteIcon } from 'lucide-react'
-import { useId, useState } from 'react'
+import { LayersIcon } from 'lucide-react'
+import { type ReactNode, useId, useState } from 'react'
 import { Button } from '@/design-system/components/ui/button'
 import { AnnotationKindSwatch } from '@/features/annotations/AnnotationKindSwatch'
 import { annotationKindLabels } from '@/features/annotations/annotation-format'
 import { annotationKinds } from '@/features/annotations/annotation-schema'
 import { isSmallScreen } from '@/lib/small-screen'
+import { cn } from '@/lib/utils'
 
 /** The imagery currently on the map. */
 export interface LegendImagery {
   sensorName: string
-  sourceName: string
   pixelMeters: number
 }
 
@@ -55,104 +55,129 @@ export function MapLegend({
         <section
           id={legendId}
           aria-label="Map legend"
-          className="w-64 rounded-xl border border-border bg-background/95 p-3 text-xs shadow-md backdrop-blur-sm"
+          className="w-54 rounded-xl border border-border bg-background/95 px-3 pt-3 pb-2.5 text-xs shadow-md backdrop-blur-sm"
         >
-          <h2 className="font-heading font-semibold tracking-wide uppercase">Legend</h2>
-          <ul className="mt-2 space-y-2.5">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 className="font-heading text-[13px] font-semibold">Legend</h2>
             {activeImagery ? (
-              <li className="flex items-start gap-2.5">
-                <span className="mt-px flex size-5 shrink-0 items-center justify-center rounded-[4px] border border-border bg-muted">
-                  <SatelliteIcon aria-hidden="true" className="size-3 text-brand" />
-                </span>
-                <span>
-                  <span className="block font-medium">{activeImagery.sensorName} true colour</span>
-                  <span className="block text-muted-foreground">
-                    {activeImagery.pixelMeters} m pixels · {activeImagery.sourceName}
-                  </span>
-                </span>
-              </li>
+              <p className="text-[11px] text-muted-foreground">
+                {activeImagery.sensorName} · {activeImagery.pixelMeters} m
+              </p>
             ) : null}
-            <li className="flex items-start gap-2.5">
-              <span
-                aria-hidden="true"
-                className="mt-1.5 h-0 w-6 shrink-0 border-t-2 border-dashed"
-                style={{ borderColor: 'var(--grammar-coverage-edge-color)' }}
-              />
-              <span>
-                <span className="block font-medium">Atlas boundary</span>
-                <span className="block text-muted-foreground">the area this demo studies</span>
-              </span>
-            </li>
-            {activeImagery && arePixelsEnlarged ? (
-              <li className="flex items-start gap-2.5">
-                {/* Four hard-edged blocks: the look of enlarged pixels, in neutral tones. */}
-                <span
-                  aria-hidden="true"
-                  className="mt-px grid size-5 shrink-0 grid-cols-2 overflow-hidden rounded-[4px] border border-border"
-                >
-                  <span className="bg-foreground/15" />
-                  <span className="bg-foreground/45" />
-                  <span className="bg-foreground/35" />
-                  <span className="bg-foreground/20" />
-                </span>
-                <span>
-                  <span className="block font-medium">Enlarged pixels</span>
-                  <span className="block text-muted-foreground">
-                    each square is one real {activeImagery.pixelMeters} m pixel
-                  </span>
-                </span>
-              </li>
-            ) : null}
-            {maskGrammar.hasNoData ? (
-              <li className="flex items-start gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="grammar-nodata-hatch mt-px size-5 shrink-0 rounded-[4px] border border-border bg-muted"
-                />
-                <span>
-                  <span className="block font-medium">Not observed</span>
-                  <span className="block text-muted-foreground">
-                    cloud, cirrus, shadow or no data, per the scene&apos;s own quality band
-                  </span>
-                </span>
-              </li>
-            ) : null}
-            {maskGrammar.hasLowConfidence ? (
-              <li className="flex items-start gap-2.5">
-                <span
-                  aria-hidden="true"
-                  className="grammar-lowconfidence-stipple mt-px size-5 shrink-0 rounded-[4px] border border-border bg-muted"
-                />
-                <span>
-                  <span className="block font-medium">Possibly cloud</span>
-                  <span className="block text-muted-foreground">
-                    possibly cloud or next to cloud, per the quality band
-                  </span>
-                </span>
-              </li>
-            ) : null}
-            {hasAnnotations ? (
-              <li>
-                <span className="block font-medium">Notes, by kind</span>
-                <ul className="mt-1 grid grid-cols-2 gap-x-2 gap-y-1">
-                  {annotationKinds.map((kind) => (
-                    <li key={kind} className="flex items-center gap-1.5">
-                      <AnnotationKindSwatch kind={kind} />
-                      {annotationKindLabels[kind]}
-                    </li>
-                  ))}
+          </div>
+          <div className="divide-y divide-border/60">
+            {maskGrammar.hasNoData || maskGrammar.hasLowConfidence ? (
+              <LegendSection title="Gaps in this image">
+                <ul className="space-y-1.25">
+                  {maskGrammar.hasNoData ? (
+                    <LegendEntry
+                      swatch={<span className={cn(SWATCH_CLASS_NAME, 'grammar-nodata-hatch')} />}
+                    >
+                      Not observed <span className="text-muted-foreground">· cloud, shadow</span>
+                    </LegendEntry>
+                  ) : null}
+                  {maskGrammar.hasLowConfidence ? (
+                    <LegendEntry
+                      swatch={
+                        <span className={cn(SWATCH_CLASS_NAME, 'grammar-lowconfidence-stipple')} />
+                      }
+                    >
+                      Possibly cloud
+                    </LegendEntry>
+                  ) : null}
                 </ul>
-                <span className="mt-1 block text-muted-foreground">
-                  Soft circle: roughly how big. Faded with a date: made on another image.
-                </span>
-              </li>
+                <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+                  From the scene&apos;s quality band, study area only.
+                </p>
+              </LegendSection>
             ) : null}
-          </ul>
-          <p className="mt-2.5 border-t border-border pt-2 text-muted-foreground">
-            Hatch means “not observed”; dots mean “low confidence”. Masks cover the study area only.
-          </p>
+            <LegendSection title="Map">
+              <ul className="space-y-1.25">
+                <LegendEntry
+                  swatch={
+                    <span
+                      className="h-0 w-4 border-t-2 border-dashed"
+                      style={{ borderColor: 'var(--grammar-coverage-edge-color)' }}
+                    />
+                  }
+                >
+                  Study area
+                </LegendEntry>
+                {activeImagery && arePixelsEnlarged ? (
+                  <LegendEntry
+                    swatch={
+                      // Four hard-edged blocks: the look of enlarged pixels, in neutral tones.
+                      <span className={cn(SWATCH_CLASS_NAME, 'grid grid-cols-2 overflow-hidden')}>
+                        <span className="bg-foreground/15" />
+                        <span className="bg-foreground/45" />
+                        <span className="bg-foreground/35" />
+                        <span className="bg-foreground/20" />
+                      </span>
+                    }
+                  >
+                    One square = one {activeImagery.pixelMeters} m pixel
+                  </LegendEntry>
+                ) : null}
+              </ul>
+            </LegendSection>
+            {hasAnnotations ? (
+              <LegendSection title="Notes">
+                <ul className="space-y-1.25">
+                  {annotationKinds.map((kind) => (
+                    <LegendEntry key={kind} swatch={<AnnotationKindSwatch kind={kind} size="sm" />}>
+                      {annotationKindLabels[kind]}
+                    </LegendEntry>
+                  ))}
+                  <LegendEntry
+                    swatch={
+                      <AnnotationKindSwatch kind="situated-knowledge" size="sm" isStale isNeutral />
+                    }
+                  >
+                    Made on another image
+                  </LegendEntry>
+                  <LegendEntry
+                    swatch={
+                      <span className="size-3.5 rounded-full border-[1.5px] border-dashed border-muted-foreground" />
+                    }
+                  >
+                    Roughly how big
+                  </LegendEntry>
+                </ul>
+              </LegendSection>
+            ) : null}
+          </div>
         </section>
       ) : null}
     </div>
+  )
+}
+
+/** Swatch box for the gap grammars and pixels: fits the 16 px swatch column. */
+const SWATCH_CLASS_NAME = 'h-3 w-4 rounded-[2px] border border-border bg-muted'
+
+/**
+ * A legend group. The heading matches the panel's group headings (small, uppercase); the
+ * list of groups draws the lines between them.
+ */
+function LegendSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="py-2 first:pt-2.5 last:pb-0">
+      <h3 className="mb-1.5 text-[10.5px] font-medium tracking-wide text-muted-foreground uppercase">
+        {title}
+      </h3>
+      {children}
+    </div>
+  )
+}
+
+/** One legend line: a 16 px swatch column, then the label. */
+function LegendEntry({ swatch, children }: { swatch: ReactNode; children: ReactNode }) {
+  return (
+    <li className="flex items-center gap-2 leading-4">
+      <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center">
+        {swatch}
+      </span>
+      <span>{children}</span>
+    </li>
   )
 }

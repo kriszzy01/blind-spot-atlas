@@ -63,9 +63,9 @@ describe('scene cards describe both halves of the pair', () => {
     const cloudText = `${Math.round(partner.scene.areaCover.cloudPercent)}% cloud`
     expect(selectedCard).toHaveTextContent(gapText)
     expect(selectedCard).toHaveTextContent(cloudText)
-    // The "on map" label sits on the Landsat row, not the Sentinel-2 one.
-    const onMapLabel = within(selectedCard).getByText('on map')
-    expect(onMapLabel.parentElement).toHaveTextContent(gapText)
+    // Landsat gets the full line; Sentinel-2 drops to the quiet "Paired:" line.
+    expect(within(selectedCard).getByText(/^Paired: Sentinel-2/)).toBeInTheDocument()
+    expect(within(selectedCard).queryByText(/^Paired: Landsat/)).not.toBeInTheDocument()
   })
 })
 
@@ -85,12 +85,11 @@ describe('switching to Landsat on the map route', () => {
     await user.click(await screen.findByRole('radio', { name: /Landsat, 30 m pixels/ }))
 
     await waitFor(() => expect(router.state.location.search).toMatchObject({ imagery: 'landsat' }))
-    // Both the legend entry and the layer row now name the active sensor.
-    expect(await screen.findAllByText('Landsat true colour')).toHaveLength(2)
+    // The layer row and the legend header both name the active sensor.
     expect(
-      screen.getByRole('button', { name: 'Landsat true colour data card' }),
+      await screen.findByRole('button', { name: 'Landsat true colour data card' }),
     ).toBeInTheDocument()
-    expect(screen.getByText('30 m pixels · USGS')).toBeInTheDocument()
+    expect(screen.getByText('Landsat · 30 m')).toBeInTheDocument()
     await waitFor(() =>
       expect(fetchToken).toHaveBeenCalledWith(
         expect.stringContaining('/api/sas/v1/token/landsat-c2-l2'),

@@ -5,7 +5,6 @@ import { type LegendImagery, MapLegend } from '@/features/map/MapLegend'
 const noMask = { hasNoData: false, hasLowConfidence: false }
 const sentinel2: LegendImagery = {
   sensorName: 'Sentinel-2',
-  sourceName: 'Copernicus',
   pixelMeters: 10,
 }
 
@@ -59,9 +58,9 @@ describe('MapLegend', () => {
         hasAnnotations={false}
       />,
     )
-    expect(screen.queryByText('Sentinel-2 true colour')).not.toBeInTheDocument()
-    expect(screen.getByText('Atlas boundary')).toBeInTheDocument()
-    expect(screen.queryByText('Enlarged pixels')).not.toBeInTheDocument()
+    expect(screen.queryByText('Sentinel-2 · 10 m')).not.toBeInTheDocument()
+    expect(screen.getByText('Study area')).toBeInTheDocument()
+    expect(screen.queryByText('One square = one 10 m pixel')).not.toBeInTheDocument()
 
     rerender(
       <MapLegend
@@ -71,8 +70,8 @@ describe('MapLegend', () => {
         hasAnnotations={false}
       />,
     )
-    expect(screen.getByText('Sentinel-2 true colour')).toBeInTheDocument()
-    expect(screen.getByText('Enlarged pixels')).toBeInTheDocument()
+    expect(screen.getByText('Sentinel-2 · 10 m')).toBeInTheDocument()
+    expect(screen.getByText('One square = one 10 m pixel')).toBeInTheDocument()
   })
 
   it('explains the mask grammars only when they are on the map', () => {
@@ -84,8 +83,7 @@ describe('MapLegend', () => {
         hasAnnotations={false}
       />,
     )
-    expect(screen.queryByText('Not observed')).not.toBeInTheDocument()
-    expect(screen.queryByText('Possibly cloud')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Gaps in this image' })).not.toBeInTheDocument()
 
     rerender(
       <MapLegend
@@ -95,11 +93,12 @@ describe('MapLegend', () => {
         hasAnnotations={false}
       />,
     )
-    expect(screen.getByText('Not observed')).toBeInTheDocument()
-    expect(screen.getByText('Possibly cloud')).toBeInTheDocument()
+    const gaps = screen.getByRole('heading', { name: 'Gaps in this image' }).parentElement
+    expect(gaps).toHaveTextContent('Not observed · cloud, shadow')
+    expect(gaps).toHaveTextContent('Possibly cloud')
   })
 
-  it('names every note kind next to its shape only when notes are on the map', () => {
+  it('names every note kind next to its badge only when notes are on the map', () => {
     const { rerender } = render(
       <MapLegend
         activeImagery={null}
@@ -108,7 +107,7 @@ describe('MapLegend', () => {
         hasAnnotations={false}
       />,
     )
-    expect(screen.queryByText('Notes, by kind')).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Notes' })).not.toBeInTheDocument()
 
     rerender(
       <MapLegend
