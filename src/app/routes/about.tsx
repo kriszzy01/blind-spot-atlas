@@ -52,9 +52,10 @@ function AboutRoute() {
         </li>
         <li>
           <strong className="font-medium text-foreground">A visible uncertainty grammar.</strong> A
-          dashed outline marks the area this demo studies, a grid appears when you zoom past a
-          sensor&apos;s finest detail, and absence is always hatched — never blank. A legend on the
-          map explains each mark.
+          dashed outline marks the area this demo studies, pixels turn into hard-edged squares once
+          you zoom past a sensor&apos;s finest detail (so you see the real pixels, not a smoothed
+          guess), and absence is always hatched — never blank. A legend on the map explains each
+          mark.
         </li>
         <li>
           <strong className="font-medium text-foreground">Curated scenes, shown as curated.</strong>{' '}
