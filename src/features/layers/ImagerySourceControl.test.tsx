@@ -85,7 +85,11 @@ describe('switching to Landsat on the map route', () => {
     await user.click(await screen.findByRole('radio', { name: /Landsat, 30 m pixels/ }))
 
     await waitFor(() => expect(router.state.location.search).toMatchObject({ imagery: 'landsat' }))
-    expect(await screen.findByText('Landsat true colour')).toBeInTheDocument()
+    // Both the legend entry and the layer row now name the active sensor.
+    expect(await screen.findAllByText('Landsat true colour')).toHaveLength(2)
+    expect(
+      screen.getByRole('button', { name: 'Landsat true colour data card' }),
+    ).toBeInTheDocument()
     expect(screen.getByText('30 m pixels · USGS')).toBeInTheDocument()
     await waitFor(() =>
       expect(fetchToken).toHaveBeenCalledWith(

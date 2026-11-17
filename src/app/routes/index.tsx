@@ -1,11 +1,11 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useMemo } from 'react'
 import { SidePanel } from '@/app/shell/SidePanel'
+import { ImageryControls } from '@/features/layers/ImageryControls'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { LayerGroup } from '@/features/layers/LayerGroup'
 import { findLandsatPartner, landsatManifest } from '@/features/layers/landsat-manifest'
 import { signBlobUrl, usePlanetaryComputerToken } from '@/features/layers/planetary-computer-token'
-import { Sentinel2Controls } from '@/features/layers/Sentinel2Controls'
 import { formatSceneDate } from '@/features/layers/scene-format'
 import {
   findSentinel2Scene,
@@ -215,7 +215,7 @@ function MapRoute() {
       </div>
       <SidePanel>
         <LayerGroup title="Imagery">
-          <Sentinel2Controls
+          <ImageryControls
             isVisible={isImageryVisible}
             onVisibilityChange={handleImageryVisibilityChange}
             activeScene={activeScene}
@@ -229,7 +229,7 @@ function MapRoute() {
               onValueChange={handleImagerySourceChange}
               isLandsatAvailable={landsatPartner !== null}
             />
-          </Sentinel2Controls>
+          </ImageryControls>
         </LayerGroup>
       </SidePanel>
     </div>

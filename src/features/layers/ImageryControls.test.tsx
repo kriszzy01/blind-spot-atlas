@@ -8,7 +8,7 @@ import { renderRoute } from '@/test/render-route'
 
 vi.mock('@/features/map/MapView', () => import('@/test/fake-map-view'))
 
-describe('Sentinel-2 controls', () => {
+describe('Imagery controls', () => {
   beforeEach(() => {
     useLayerUiStore.setState({ openLayerDetails: {} })
   })

@@ -15,11 +15,10 @@ import {
   MAX_LANDSAT_PARTNER_GAP_DAYS,
   type Sentinel2Scene,
 } from '@/features/layers/scene-manifest-schema'
-import { LANDSAT_PIXEL_METERS, SENTINEL2_PIXEL_METERS } from '@/features/layers/sensor-resolution'
 import { cn } from '@/lib/utils'
 
 interface SensorRowProps {
-  /** e.g. "Sentinel-2B · 10:16 UTC · 10 m" (use a non-breaking space inside "10 m"). */
+  /** e.g. "Sentinel-2B · 10:16 UTC" (pixel size is on the sensor control above). */
   description: string
   /** Cloud and shadow over the demo area itself, or null when there is no image. */
   areaCover: AreaCover | null
@@ -39,7 +38,7 @@ function SensorRow({ description, areaCover, isOnMap }: SensorRowProps) {
   return (
     <span
       className={cn(
-        'flex items-center gap-2 text-xs tabular-nums',
+        'flex items-start gap-2 text-xs tabular-nums',
         isOnMap ? 'font-medium text-foreground' : 'text-muted-foreground',
       )}
     >
@@ -56,16 +55,21 @@ function SensorRow({ description, areaCover, isOnMap }: SensorRowProps) {
         <>
           <span
             aria-hidden="true"
-            className="h-2 w-10 shrink-0 overflow-hidden rounded-full border border-border bg-background"
+            className="mt-1 h-2 w-10 shrink-0 overflow-hidden rounded-full border border-border bg-background"
           >
             <span
               className="grammar-nodata-hatch block h-full"
               style={{ width: `${roundedCloudPercent}%` }}
             />
           </span>
-          <span className="shrink-0 text-right whitespace-nowrap">
-            {roundedCloudPercent}% cloud
-            {roundedShadowPercent > 0 ? ` + ${roundedShadowPercent}% shadow` : ''}
+          {/* Cloud on one line, shadow (when any) on a smaller line below: no wrapping. */}
+          <span className="flex shrink-0 flex-col items-end whitespace-nowrap">
+            <span>{roundedCloudPercent}% cloud</span>
+            {roundedShadowPercent > 0 ? (
+              <span className="font-normal text-muted-foreground">
+                + {roundedShadowPercent}% shadow
+              </span>
+            ) : null}
           </span>
         </>
       )}
@@ -88,7 +92,7 @@ interface SceneCardProps {
  */
 export function SceneCard({ scene, landsatPartner, activeImagery }: SceneCardProps) {
   const landsatDescription = landsatPartner
-    ? `${formatPlatform(landsatPartner.scene.platform)} · ${formatTimeGap(landsatPartner.pairing.gapDays)} · ${withUnit(LANDSAT_PIXEL_METERS, 'm')}`
+    ? `${formatPlatform(landsatPartner.scene.platform)} · ${formatTimeGap(landsatPartner.pairing.gapDays)}`
     : `Landsat · none within ${withUnit(MAX_LANDSAT_PARTNER_GAP_DAYS, 'days')}`
 
   return (
@@ -109,7 +113,7 @@ export function SceneCard({ scene, landsatPartner, activeImagery }: SceneCardPro
       </span>
       <span className="flex flex-col gap-1">
         <SensorRow
-          description={`${formatPlatform(scene.platform)} · ${formatSceneTime(scene.acquiredAt)} · ${withUnit(SENTINEL2_PIXEL_METERS, 'm')}`}
+          description={`${formatPlatform(scene.platform)} · ${formatSceneTime(scene.acquiredAt)}`}
           areaCover={scene.areaCover}
           isOnMap={activeImagery === 'sentinel2'}
         />

@@ -3,16 +3,17 @@ import { type ReactNode, useId } from 'react'
 import { RadioGroup } from '@/design-system/components/ui/radio-group'
 import { DataCard } from '@/features/layers/DataCard'
 import { LayerRow } from '@/features/layers/LayerRow'
+import { buildLandsatDataCard } from '@/features/layers/landsat-data-card'
 import { findLandsatPartner } from '@/features/layers/landsat-manifest'
 import { SceneCard } from '@/features/layers/SceneCard'
 import { type ImagerySource, sceneManifest } from '@/features/layers/scene-manifest'
 import type { Sentinel2Scene } from '@/features/layers/scene-manifest-schema'
-import { SENTINEL2_PIXEL_METERS } from '@/features/layers/sensor-resolution'
+import { LANDSAT_PIXEL_METERS, SENTINEL2_PIXEL_METERS } from '@/features/layers/sensor-resolution'
 import { buildSentinel2DataCard } from '@/features/layers/sentinel2-data-card'
 
 const MONTHS_PER_YEAR = 12
 
-interface Sentinel2ControlsProps {
+interface ImageryControlsProps {
   isVisible: boolean
   onVisibilityChange: (isVisible: boolean) => void
   activeScene: Sentinel2Scene
@@ -28,10 +29,11 @@ interface Sentinel2ControlsProps {
 }
 
 /**
- * Sentinel-2 as a standard layer row (name, source badge, switch, expandable data card).
- * The scene picker — the layer's own curation, shown as curation — sits below the row.
+ * The imagery layer as a standard row whose title, source badge, description and data card
+ * all describe the sensor on screen (Sentinel-2 or its Landsat partner), so the panel never
+ * describes a different image from the map. The scene picker sits below the row.
  */
-export function Sentinel2Controls({
+export function ImageryControls({
   isVisible,
   onVisibilityChange,
   activeScene,
@@ -40,23 +42,35 @@ export function Sentinel2Controls({
   loadFailureMessage,
   pastFinestDetail,
   children,
-}: Sentinel2ControlsProps) {
+}: ImageryControlsProps) {
   const sceneHeadingId = useId()
   const sceneNoteId = useId()
   const { sentinel2Scenes, scenesCoveringArea, medianAreaCloudPercent, mgrsTile } = sceneManifest
   const tileName = mgrsTile.replace(/^MGRS-/, 'T')
+  const landsatPartner = findLandsatPartner(activeScene.sceneId)
+  const isLandsatOnScreen = activeImagery === 'landsat' && landsatPartner !== null
 
   return (
     <>
       <LayerRow
-        layerId="sentinel-2"
-        title="Sentinel-2 true colour"
-        description={`Finest detail: ${SENTINEL2_PIXEL_METERS} m · tile ${tileName}`}
-        sourceName="Copernicus"
+        layerId="imagery"
+        title={isLandsatOnScreen ? 'Landsat true colour' : 'Sentinel-2 true colour'}
+        description={
+          isLandsatOnScreen && landsatPartner
+            ? `Finest detail: ${LANDSAT_PIXEL_METERS} m · path ${landsatPartner.scene.wrsPath}, row ${landsatPartner.scene.wrsRow}`
+            : `Finest detail: ${SENTINEL2_PIXEL_METERS} m · tile ${tileName}`
+        }
+        sourceName={isLandsatOnScreen ? 'USGS' : 'Copernicus'}
         isVisible={isVisible}
         onVisibilityChange={onVisibilityChange}
       >
-        <DataCard dataCard={buildSentinel2DataCard(activeScene)} />
+        <DataCard
+          dataCard={
+            isLandsatOnScreen && landsatPartner
+              ? buildLandsatDataCard(landsatPartner)
+              : buildSentinel2DataCard(activeScene)
+          }
+        />
       </LayerRow>
 
       {isVisible ? (
