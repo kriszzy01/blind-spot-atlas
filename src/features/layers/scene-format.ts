@@ -1,4 +1,5 @@
 import {
+  MAX_CLEAR_PAIR_GAP_DAYS,
   MAX_USABLE_TILE_CLOUD_PERCENT,
   PARTLY_CLOUDY_TILE_CLOUD_PERCENT,
   type SceneSelectionReason,
@@ -27,17 +28,39 @@ export function formatSceneTime(acquiredAt: string): string {
   return `${sceneTimeFormatter.format(new Date(acquiredAt))} UTC`
 }
 
-/** "sentinel-2a" → "Sentinel-2A". */
+/** "sentinel-2a" → "Sentinel-2A"; "landsat-9" → "Landsat 9". */
 export function formatPlatform(platform: string): string {
-  return platform.replace(/^sentinel-(\d)([a-z])$/i, (_match, satelliteNumber, unitLetter) => {
-    return `Sentinel-${satelliteNumber}${String(unitLetter).toUpperCase()}`
-  })
+  return platform
+    .replace(/^sentinel-(\d)([a-z])$/i, (_match, satelliteNumber, unitLetter) => {
+      return `Sentinel-${satelliteNumber}${String(unitLetter).toUpperCase()}`
+    })
+    .replace(/^landsat-(\d+)$/i, (_match, satelliteNumber) => `Landsat ${satelliteNumber}`)
+}
+
+const MINUTES_PER_DAY = 24 * 60
+
+/**
+ * A signed gap in days, in words: -0.01 → "14 min earlier", -12.01 → "12 days earlier",
+ * 2.99 → "3 days later". Negative means the second image was taken earlier.
+ */
+export function formatTimeGap(gapDays: number): string {
+  const direction = gapDays < 0 ? 'earlier' : 'later'
+  const gapMinutes = Math.round(Math.abs(gapDays) * MINUTES_PER_DAY)
+  if (gapMinutes < 60) {
+    return `${gapMinutes} min ${direction}`
+  }
+  if (gapMinutes < MINUTES_PER_DAY) {
+    return `${Math.round(gapMinutes / 60)} h ${direction}`
+  }
+  const gapWholeDays = Math.round(Math.abs(gapDays))
+  return `${gapWholeDays} ${gapWholeDays === 1 ? 'day' : 'days'} ${direction}`
 }
 
 export const selectionReasonLabels: Record<SceneSelectionReason, string> = {
   'most-recent': 'Most recent',
   clearest: 'Clearest',
   'partly-cloudy': 'Partly cloudy',
+  'clear-pair': 'Clear pair with Landsat',
 }
 
 /**
@@ -49,4 +72,5 @@ export const selectionReasonExplanations: Record<SceneSelectionReason, string> =
   'most-recent': `Newest pass at or below ${MAX_USABLE_TILE_CLOUD_PERCENT}% tile cloud — freshness first.`,
   clearest: 'Lowest tile cloud in the last 12 months — clarity first.',
   'partly-cloudy': `Kept for its clouds (${PARTLY_CLOUDY_TILE_CLOUD_PERCENT.min}–${PARTLY_CLOUDY_TILE_CLOUD_PERCENT.max}% tile cloud): they show what a gap looks like.`,
+  'clear-pair': `Clearest Sentinel-2 + Landsat pair taken within ${MAX_CLEAR_PAIR_GAP_DAYS} day — for comparing 10 m and 30 m.`,
 }

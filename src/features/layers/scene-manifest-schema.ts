@@ -10,9 +10,18 @@ import { z } from 'zod'
  */
 export const MAX_USABLE_TILE_CLOUD_PERCENT = 80
 export const PARTLY_CLOUDY_TILE_CLOUD_PERCENT = { min: 20, max: 60 } as const
+/** The "clear pair" is the clearest Sentinel-2 + Landsat pair taken at most this far apart. */
+export const MAX_CLEAR_PAIR_GAP_DAYS = 1
+/** Other Sentinel-2 scenes get their nearest Landsat scene as a partner, up to this gap. */
+export const MAX_LANDSAT_PARTNER_GAP_DAYS = 30
 
 /** Why a scene was picked. Shown to people, so the curation is visible. */
-export const sceneSelectionReasons = ['most-recent', 'clearest', 'partly-cloudy'] as const
+export const sceneSelectionReasons = [
+  'most-recent',
+  'clearest',
+  'partly-cloudy',
+  'clear-pair',
+] as const
 
 export const sceneSelectionReasonSchema = z.enum(sceneSelectionReasons)
 

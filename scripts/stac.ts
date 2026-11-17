@@ -10,13 +10,17 @@ const reflectanceBandAssetSchema = z.object({
 
 export type ReflectanceBandAsset = z.infer<typeof reflectanceBandAssetSchema>
 
+const polygonGeometrySchema = z.object({
+  type: z.literal('Polygon'),
+  coordinates: z.array(z.array(z.tuple([z.number(), z.number()]))),
+})
+
+const stacLinksSchema = z.array(z.object({ rel: z.string(), href: z.url() }))
+
 /** The subset of a Sentinel-2 L2A STAC item we rely on. Anything missing fails loudly. */
-const stacItemSchema = z.object({
+export const sentinel2StacItemSchema = z.object({
   id: z.string().min(1),
-  geometry: z.object({
-    type: z.literal('Polygon'),
-    coordinates: z.array(z.array(z.tuple([z.number(), z.number()]))),
-  }),
+  geometry: polygonGeometrySchema,
   properties: z.object({
     datetime: z.iso.datetime(),
     platform: z.string().min(1),
@@ -28,10 +32,37 @@ const stacItemSchema = z.object({
     blue: reflectanceBandAssetSchema,
     scl: z.object({ href: z.url() }),
   }),
-  links: z.array(z.object({ rel: z.string(), href: z.url() })),
+  links: stacLinksSchema,
 })
 
-export type StacItem = z.infer<typeof stacItemSchema>
+export type Sentinel2StacItem = z.infer<typeof sentinel2StacItemSchema>
+
+/** The subset of a Landsat Collection 2 Level-2 STAC item (Planetary Computer) we rely on. */
+export const landsatStacItemSchema = z.object({
+  id: z.string().min(1),
+  geometry: polygonGeometrySchema,
+  properties: z.object({
+    datetime: z.iso.datetime(),
+    platform: z.string().min(1),
+    'eo:cloud_cover': z.number().min(0).max(100),
+    'landsat:wrs_path': z.string().min(1),
+    'landsat:wrs_row': z.string().min(1),
+    /** "T1" (Tier 1, best geolocation), "T2" or "RT". */
+    'landsat:collection_category': z.string().min(1),
+  }),
+  assets: z.object({
+    red: reflectanceBandAssetSchema,
+    green: reflectanceBandAssetSchema,
+    blue: reflectanceBandAssetSchema,
+    qa_pixel: z.object({ href: z.url() }),
+  }),
+  links: stacLinksSchema,
+})
+
+export type LandsatStacItem = z.infer<typeof landsatStacItemSchema>
+
+/** What every STAC item we use has in common. */
+type StacItemWithBands = Sentinel2StacItem | LandsatStacItem
 
 const nextPageLinkSchema = z.object({
   rel: z.literal('next'),
@@ -41,20 +72,23 @@ const nextPageLinkSchema = z.object({
 })
 
 const searchPageSchema = z.object({
-  features: z.array(stacItemSchema),
-  numberMatched: z.number().int().optional(),
+  features: z.array(z.unknown()),
   links: z.array(z.object({ rel: z.string() }).loose()),
 })
 
 /** Stops runaway paging if the API keeps returning `next` links. */
 const MAX_SEARCH_PAGES = 10
 
-/** POSTs a STAC search and follows `next` links until every page is read. */
-export async function searchAllStacItems(
+/**
+ * POSTs a STAC search, follows `next` links until every page is read, and validates every
+ * item against the given schema.
+ */
+export async function searchAllStacItems<ItemSchema extends z.ZodType>(
   searchUrl: string,
   searchBody: Record<string, unknown>,
-): Promise<StacItem[]> {
-  const items: StacItem[] = []
+  itemSchema: ItemSchema,
+): Promise<z.infer<ItemSchema>[]> {
+  const items: z.infer<ItemSchema>[] = []
   let pageUrl: string | undefined = searchUrl
   let pageBody: Record<string, unknown> = searchBody
 
@@ -68,7 +102,7 @@ export async function searchAllStacItems(
       throw new Error(`STAC search failed: ${response.status} ${response.statusText} (${pageUrl})`)
     }
     const searchPage = searchPageSchema.parse(await response.json())
-    items.push(...searchPage.features)
+    items.push(...searchPage.features.map((feature) => itemSchema.parse(feature)))
 
     const nextLink = searchPage.links
       .map((link) => nextPageLinkSchema.safeParse(link))
@@ -84,7 +118,7 @@ export async function searchAllStacItems(
  * The reflectance encoding shared by the red, green and blue bands. Throws if they differ,
  * because one colour stretch is applied to all three.
  */
-export function getSharedReflectanceEncoding(item: StacItem): {
+export function getSharedReflectanceEncoding(item: StacItemWithBands): {
   scale: number
   offset: number
   nodata: number
@@ -108,7 +142,7 @@ export function getSharedReflectanceEncoding(item: StacItem): {
 }
 
 /** The item's own URL (its `self` link), used to cite the exact record. */
-export function getStacItemSelfUrl(item: StacItem): string {
+export function getStacItemSelfUrl(item: StacItemWithBands): string {
   const selfLink = item.links.find((link) => link.rel === 'self')
   if (!selfLink) {
     throw new Error(`STAC item ${item.id} has no self link`)
