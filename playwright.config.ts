@@ -12,7 +12,11 @@ export default defineConfig({
     baseURL: `http://localhost:${PREVIEW_PORT}`,
     trace: 'on-first-retry',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'mobile-chromium', use: { ...devices['Pixel 7'] } },
+    { name: 'tablet-chromium', use: { ...devices['iPad Mini'], defaultBrowserType: 'chromium' } },
+  ],
   webServer: {
     // Test the production build, not the dev server.
     command: `pnpm build && pnpm preview --port ${PREVIEW_PORT} --strictPort`,

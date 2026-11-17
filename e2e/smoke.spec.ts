@@ -51,3 +51,53 @@ test('Sentinel-2 scene picker and switch update the URL, keyboard included', asy
 
   expect(pageErrors).toEqual([])
 })
+
+test('layer panel is a bottom sheet on phones and a plain aside from tablet up', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const panel = page.getByRole('complementary', { name: 'Layers' })
+  await expect(panel).toBeVisible()
+
+  const handle = page.getByRole('button', { name: 'Layers panel' })
+  const isPhone = (page.viewportSize()?.width ?? 1024) < 768
+  if (!isPhone) {
+    await expect(handle).toBeHidden()
+    return
+  }
+
+  await expect(handle).toBeVisible()
+  const boxBefore = await panel.boundingBox()
+  expect(boxBefore).not.toBeNull()
+  await handle.click() // half → full; the sheet animates, so poll instead of reading once
+  await expect
+    .poll(async () => (await panel.boundingBox())?.y ?? Number.POSITIVE_INFINITY)
+    .toBeLessThan(boxBefore?.y ?? 0)
+
+  // Keyboard: Enter on the handle cycles too (full → collapsed), and the hidden body
+  // leaves the tab order.
+  await handle.focus()
+  await page.keyboard.press('Enter')
+  await expect(handle).toHaveAttribute('aria-expanded', 'false')
+  await page.keyboard.press('Tab')
+  await expect(page.locator('aside button[role="switch"], aside [role="switch"]')).not.toBeFocused()
+  await handle.focus()
+
+  // Dragging: the sheet follows the finger 1:1 (it used to move about 3×).
+  await page.keyboard.press('Enter') // collapsed → half
+  await page.waitForTimeout(400)
+  const restingTop = (await panel.boundingBox())?.y ?? 0
+  const handleBox = await handle.boundingBox()
+  if (!handleBox) {
+    throw new Error('Handle has no box')
+  }
+  const handleCenterX = handleBox.x + handleBox.width / 2
+  const handleCenterY = handleBox.y + handleBox.height / 2
+  await page.mouse.move(handleCenterX, handleCenterY)
+  await page.mouse.down()
+  await page.mouse.move(handleCenterX, handleCenterY + 100, { steps: 5 })
+  const draggedTop = (await panel.boundingBox())?.y ?? 0
+  await page.mouse.up()
+  expect(draggedTop - restingTop).toBeGreaterThan(90)
+  expect(draggedTop - restingTop).toBeLessThan(110)
+})
