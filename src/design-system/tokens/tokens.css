@@ -44,15 +44,20 @@
   /* ---------- Uncertainty grammar (placeholders) ---------- */
 
   /* NoData: hatch pattern. Absence must never look like empty land. */
-  --grammar-nodata-hatch-color: oklch(0.45 0 0);
-  --grammar-nodata-hatch-background: oklch(0.97 0 0);
-  --grammar-nodata-hatch-spacing: 6px;
+  /* Two-tone stripes, thin and widely spaced: the dark stripe reads on bright ground (cloud),
+     the light one on dark ground (shadow), and neither fills in solid. No background wash. */
+  --grammar-nodata-hatch-color: oklch(0.4 0 0);
+  --grammar-nodata-hatch-background: oklch(0.97 0 0); /* the light companion stripe */
+  --grammar-nodata-hatch-spacing: 7px;
   --grammar-nodata-hatch-angle: 45deg;
-  --grammar-nodata-hatch-stroke: 1px;
+  --grammar-nodata-hatch-stroke: 0.75px;
 
   /* LowConfidence: desaturation + stipple, scaled by a 0–1 confidence value. */
+  /* Two-tone dots, like the hatch: a dark dot in a thin light ring reads on cloud and shadow. */
   --grammar-lowconfidence-stipple-color: oklch(0.3 0 0);
-  --grammar-lowconfidence-stipple-spacing: 4px;
+  --grammar-lowconfidence-stipple-ring: oklch(0.97 0 0);
+  --grammar-lowconfidence-stipple-ring-width: 0.75px;
+  --grammar-lowconfidence-stipple-spacing: 5px;
   --grammar-lowconfidence-stipple-dot: 1px;
   --grammar-lowconfidence-min-saturation: 0.2;
 
@@ -76,7 +81,9 @@
   background-image: repeating-linear-gradient(
     var(--grammar-nodata-hatch-angle),
     var(--grammar-nodata-hatch-color) 0 var(--grammar-nodata-hatch-stroke),
-    transparent var(--grammar-nodata-hatch-stroke) calc(var(--grammar-nodata-hatch-spacing) / 2)
+    var(--grammar-nodata-hatch-background) var(--grammar-nodata-hatch-stroke)
+      calc(var(--grammar-nodata-hatch-stroke) * 2),
+    transparent calc(var(--grammar-nodata-hatch-stroke) * 2) var(--grammar-nodata-hatch-spacing)
   );
 }
 
@@ -85,7 +92,16 @@
   background-image: radial-gradient(
     circle,
     var(--grammar-lowconfidence-stipple-color) var(--grammar-lowconfidence-stipple-dot),
-    transparent calc(var(--grammar-lowconfidence-stipple-dot) + 0.5px)
+    var(--grammar-lowconfidence-stipple-ring) var(--grammar-lowconfidence-stipple-dot)
+      calc(
+        var(--grammar-lowconfidence-stipple-dot) +
+        var(--grammar-lowconfidence-stipple-ring-width)
+      ),
+    transparent
+      calc(
+        var(--grammar-lowconfidence-stipple-dot) +
+        var(--grammar-lowconfidence-stipple-ring-width) + 0.5px
+      )
   );
   background-size: var(--grammar-lowconfidence-stipple-spacing)
     var(--grammar-lowconfidence-stipple-spacing);
@@ -108,6 +124,7 @@
   --grammar-nodata-hatch-color: oklch(0.75 0 0);
   --grammar-nodata-hatch-background: oklch(0.2 0 0);
   --grammar-lowconfidence-stipple-color: oklch(0.85 0 0);
+  --grammar-lowconfidence-stipple-ring: oklch(0.2 0 0);
   --grammar-resolution-ghost-color: oklch(0.95 0 0 / 0.35);
   --grammar-coverage-edge-color: oklch(0.9 0 0);
   --grammar-stale-badge-background: oklch(0.32 0.02 80);

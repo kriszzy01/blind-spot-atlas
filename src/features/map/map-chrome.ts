@@ -40,11 +40,10 @@ export const CHROME_ANCHOR_LAYER_ID = CLOUD_MASK_HATCH_LAYER_ID
 
 /** Patterns are drawn at 2× so they stay crisp on high-density screens. */
 const PATTERN_PIXEL_RATIO = 2
-/** Behind the hatch lines: dims the image so the lines read, without hiding it entirely. */
-const HATCH_BACKGROUND_ALPHA = 0.35
 const FALLBACK_HATCH_COLOR = '#595959'
 const FALLBACK_HATCH_BACKGROUND = '#f7f7f7'
 const FALLBACK_STIPPLE_COLOR = '#262626'
+const FALLBACK_STIPPLE_RING = '#f7f7f7'
 
 /** Fallbacks when a grammar token cannot be parsed; neutral, never raw brand colour. */
 const FALLBACK_COVERAGE_COLOR = '#404040'
@@ -142,48 +141,64 @@ function readPixelToken(name: string, fallback: number): number {
 }
 
 /**
- * The NoData hatch as an image: diagonal lines over a faint background, tiling seamlessly.
- * Built from the --grammar-nodata-* tokens, so it matches the legend swatch and re-themes.
+ * The NoData hatch as an image: thin two-tone diagonal stripes (dark, then light) on a
+ * transparent tile that joins seamlessly. Matches the grammar-nodata-hatch CSS utility used
+ * for the legend swatch, and re-themes from the --grammar-nodata-* tokens.
  */
 function drawHatchPattern(): ImageData | null {
-  const spacing = readPixelToken('--grammar-nodata-hatch-spacing', 6) * PATTERN_PIXEL_RATIO
-  const stroke = readPixelToken('--grammar-nodata-hatch-stroke', 1) * PATTERN_PIXEL_RATIO
+  const spacing = readPixelToken('--grammar-nodata-hatch-spacing', 7) * PATTERN_PIXEL_RATIO
+  const stroke = readPixelToken('--grammar-nodata-hatch-stroke', 0.75) * PATTERN_PIXEL_RATIO
+  // A 45° stripe repeats every `spacing` across the stripes, i.e. every spacing·√2 along x.
   const size = Math.round(spacing * Math.SQRT2)
   const context = document.createElement('canvas').getContext('2d')
   if (!context) return null
   context.canvas.width = size
   context.canvas.height = size
-  context.globalAlpha = HATCH_BACKGROUND_ALPHA
-  context.fillStyle =
-    oklchToHex(readToken('--grammar-nodata-hatch-background')) ?? FALLBACK_HATCH_BACKGROUND
-  context.fillRect(0, 0, size, size)
-  context.globalAlpha = 1
-  context.strokeStyle =
-    oklchToHex(readToken('--grammar-nodata-hatch-color')) ?? FALLBACK_HATCH_COLOR
   context.lineWidth = stroke
-  // Three 45° lines: the diagonal plus the two corner pieces, so tiles join without seams.
-  for (const offset of [-size, 0, size]) {
-    context.beginPath()
-    context.moveTo(offset, size)
-    context.lineTo(offset + size, 0)
-    context.stroke()
+  const darkStripe = oklchToHex(readToken('--grammar-nodata-hatch-color')) ?? FALLBACK_HATCH_COLOR
+  const lightStripe =
+    oklchToHex(readToken('--grammar-nodata-hatch-background')) ?? FALLBACK_HATCH_BACKGROUND
+  // The light stripe sits one stroke-width beside the dark one (√2 along x at 45°).
+  for (const [color, shift] of [
+    [darkStripe, 0],
+    [lightStripe, stroke * Math.SQRT2],
+  ] as const) {
+    context.strokeStyle = color
+    // The diagonal plus the two corner pieces, so tiles join without seams.
+    for (const offset of [-size, 0, size]) {
+      context.beginPath()
+      context.moveTo(offset + shift, size)
+      context.lineTo(offset + shift + size, 0)
+      context.stroke()
+    }
   }
   return context.getImageData(0, 0, size, size)
 }
 
-/** The LowConfidence stipple as an image: evenly spaced dots, from --grammar-lowconfidence-*. */
+/**
+ * The LowConfidence stipple as an image: a dark dot in a thin light ring (two-tone, like the
+ * hatch, so it reads on bright cloud and dark shadow), from the --grammar-lowconfidence-* tokens.
+ */
 function drawStipplePattern(): ImageData | null {
-  const spacing = readPixelToken('--grammar-lowconfidence-stipple-spacing', 4) * PATTERN_PIXEL_RATIO
+  const spacing = readPixelToken('--grammar-lowconfidence-stipple-spacing', 5) * PATTERN_PIXEL_RATIO
   const dot = readPixelToken('--grammar-lowconfidence-stipple-dot', 1) * PATTERN_PIXEL_RATIO
+  const ringWidth =
+    readPixelToken('--grammar-lowconfidence-stipple-ring-width', 0.75) * PATTERN_PIXEL_RATIO
   const size = Math.round(spacing)
   const context = document.createElement('canvas').getContext('2d')
   if (!context) return null
   context.canvas.width = size
   context.canvas.height = size
+  const centre = size / 2
+  context.fillStyle =
+    oklchToHex(readToken('--grammar-lowconfidence-stipple-ring')) ?? FALLBACK_STIPPLE_RING
+  context.beginPath()
+  context.arc(centre, centre, dot + ringWidth, 0, Math.PI * 2)
+  context.fill()
   context.fillStyle =
     oklchToHex(readToken('--grammar-lowconfidence-stipple-color')) ?? FALLBACK_STIPPLE_COLOR
   context.beginPath()
-  context.arc(size / 2, size / 2, dot, 0, Math.PI * 2)
+  context.arc(centre, centre, dot, 0, Math.PI * 2)
   context.fill()
   return context.getImageData(0, 0, size, size)
 }
@@ -235,7 +250,8 @@ export function addMapChrome(map: MaplibreMap): MapChromeHandle {
       type: 'fill',
       source: CLOUD_MASK_SOURCE_ID,
       filter: ['in', ['get', 'category'], ['literal', [...NO_DATA_GRAMMAR_CATEGORIES]]],
-      paint: { 'fill-pattern': HATCH_IMAGE_ID },
+      // Rectangles are pixel-aligned, so edge smoothing only adds seams where they meet.
+      paint: { 'fill-pattern': HATCH_IMAGE_ID, 'fill-antialias': false },
     },
     beforeId,
   )
@@ -245,7 +261,7 @@ export function addMapChrome(map: MaplibreMap): MapChromeHandle {
       type: 'fill',
       source: CLOUD_MASK_SOURCE_ID,
       filter: ['==', ['get', 'category'], 'cloud-uncertain'],
-      paint: { 'fill-pattern': STIPPLE_IMAGE_ID },
+      paint: { 'fill-pattern': STIPPLE_IMAGE_ID, 'fill-antialias': false },
     },
     beforeId,
   )
