@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { reflectanceEncodingSchema } from './scene-manifest-schema.ts'
+import { areaCoverSchema, reflectanceEncodingSchema } from './scene-manifest-schema.ts'
 
 // Shared by scripts/fetch-data.ts (writes data/landsat-scenes.json) and the app (reads it).
 // Keep this file free of '@/' imports so the Node script can load it.
@@ -14,6 +14,8 @@ export const landsatSceneSchema = z.object({
   acquiredAt: z.iso.datetime(),
   /** Cloud cover for the whole ~185 km scene, from the scene metadata. Not the demo area. */
   sceneCloudCoverPercent: z.number().min(0).max(100),
+  /** Cloud, shadow and no-data over the demo area, from the pixel quality band. */
+  areaCover: areaCoverSchema,
   /** Landsat's Worldwide Reference System path and row, e.g. "193" / "023". */
   wrsPath: z.string().min(1),
   wrsRow: z.string().min(1),

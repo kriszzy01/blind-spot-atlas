@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-17T08:11:57.410Z",
+  "generatedAt": "2026-11-17T16:27:38.027Z",
   "stacApiUrl": "https://earth-search.aws.element84.com/v1",
   "collection": "sentinel-2-c1-l2a",
   "mgrsTile": "MGRS-33UUU",
@@ -10,12 +10,13 @@
     52.49
   ],
   "searchPeriod": {
-    "start": "2025-11-17T08:11:57.410Z",
-    "end": "2026-11-17T08:11:57.410Z"
+    "start": "2025-11-17T16:27:38.027Z",
+    "end": "2026-11-17T16:27:38.027Z"
   },
   "scenesFound": 209,
   "scenesCoveringArea": 176,
   "medianTileCloudCoverPercent": 79.9388495,
+  "medianAreaCloudPercent": 98.3,
   "defaultSceneId": "S2A_T33UUU_20261115T101213_L2A",
   "sentinel2Scenes": [
     {
@@ -24,6 +25,12 @@
       "platform": "sentinel-2a",
       "acquiredAt": "2026-11-15T10:16:18.376000Z",
       "tileCloudCoverPercent": 17.989457,
+      "areaCover": {
+        "cloudPercent": 0,
+        "shadowPercent": 0,
+        "lowConfidencePercent": 0,
+        "noDataPercent": 0
+      },
       "bandUrls": {
         "red": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/11/S2A_T33UUU_20261115T101213_L2A/B04.tif",
         "green": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/11/S2A_T33UUU_20261115T101213_L2A/B03.tif",
@@ -38,61 +45,54 @@
       "stacItemUrl": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2A_T33UUU_20261115T101213_L2A"
     },
     {
-      "sceneId": "S2C_T33UUU_20261027T102515_L2A",
+      "sceneId": "S2C_T33UUU_20260808T101753_L2A",
       "selectionReason": "partly-cloudy",
       "platform": "sentinel-2c",
-      "acquiredAt": "2026-10-27T10:26:08.674000Z",
-      "tileCloudCoverPercent": 58.611125,
+      "acquiredAt": "2026-08-08T10:26:10.329000Z",
+      "tileCloudCoverPercent": 11.870269,
+      "areaCover": {
+        "cloudPercent": 22,
+        "shadowPercent": 36.5,
+        "lowConfidencePercent": 10.5,
+        "noDataPercent": 0
+      },
       "bandUrls": {
-        "red": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/10/S2C_T33UUU_20261027T102515_L2A/B04.tif",
-        "green": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/10/S2C_T33UUU_20261027T102515_L2A/B03.tif",
-        "blue": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/10/S2C_T33UUU_20261027T102515_L2A/B02.tif"
+        "red": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/8/S2C_T33UUU_20260808T101753_L2A/B04.tif",
+        "green": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/8/S2C_T33UUU_20260808T101753_L2A/B03.tif",
+        "blue": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/8/S2C_T33UUU_20260808T101753_L2A/B02.tif"
       },
       "reflectanceEncoding": {
         "scale": 0.0001,
         "offset": -0.1,
         "nodata": 0
       },
-      "sceneClassificationUrl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/10/S2C_T33UUU_20261027T102515_L2A/SCL.tif",
-      "stacItemUrl": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T33UUU_20261027T102515_L2A"
+      "sceneClassificationUrl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/8/S2C_T33UUU_20260808T101753_L2A/SCL.tif",
+      "stacItemUrl": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T33UUU_20260808T101753_L2A"
     },
     {
-      "sceneId": "S2A_T33UUU_20260827T101234_L2A",
-      "selectionReason": "clearest",
-      "platform": "sentinel-2a",
-      "acquiredAt": "2026-08-27T10:16:27.912000Z",
-      "tileCloudCoverPercent": 0.000606,
-      "bandUrls": {
-        "red": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/8/S2A_T33UUU_20260827T101234_L2A/B04.tif",
-        "green": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/8/S2A_T33UUU_20260827T101234_L2A/B03.tif",
-        "blue": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/8/S2A_T33UUU_20260827T101234_L2A/B02.tif"
-      },
-      "reflectanceEncoding": {
-        "scale": 0.0001,
-        "offset": -0.1,
-        "nodata": 0
-      },
-      "sceneClassificationUrl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/8/S2A_T33UUU_20260827T101234_L2A/SCL.tif",
-      "stacItemUrl": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2A_T33UUU_20260827T101234_L2A"
-    },
-    {
-      "sceneId": "S2B_T33UUU_20260502T101020_L2A",
+      "sceneId": "S2B_T33UUU_20260323T101255_L2A",
       "selectionReason": "clear-pair",
       "platform": "sentinel-2b",
-      "acquiredAt": "2026-05-02T10:16:09.837000Z",
-      "tileCloudCoverPercent": 0.000625,
+      "acquiredAt": "2026-03-23T10:16:09.775000Z",
+      "tileCloudCoverPercent": 4.032624,
+      "areaCover": {
+        "cloudPercent": 0,
+        "shadowPercent": 0,
+        "lowConfidencePercent": 0,
+        "noDataPercent": 0
+      },
       "bandUrls": {
-        "red": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/5/S2B_T33UUU_20260502T101020_L2A/B04.tif",
-        "green": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/5/S2B_T33UUU_20260502T101020_L2A/B03.tif",
-        "blue": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/5/S2B_T33UUU_20260502T101020_L2A/B02.tif"
+        "red": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/3/S2B_T33UUU_20260323T101255_L2A/B04.tif",
+        "green": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/3/S2B_T33UUU_20260323T101255_L2A/B03.tif",
+        "blue": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/3/S2B_T33UUU_20260323T101255_L2A/B02.tif"
       },
       "reflectanceEncoding": {
         "scale": 0.0001,
         "offset": -0.1,
         "nodata": 0
       },
-      "sceneClassificationUrl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/5/S2B_T33UUU_20260502T101020_L2A/SCL.tif",
-      "stacItemUrl": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2B_T33UUU_20260502T101020_L2A"
+      "sceneClassificationUrl": "https://e84-earth-search-sentinel-data.s3.us-west-2.amazonaws.com/sentinel-2-c1-l2a/33/U/UU/2026/3/S2B_T33UUU_20260323T101255_L2A/SCL.tif",
+      "stacItemUrl": "https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2B_T33UUU_20260323T101255_L2A"
     }
   ]
 }

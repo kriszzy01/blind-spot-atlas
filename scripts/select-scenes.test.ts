@@ -7,6 +7,13 @@ function makeCandidate(sceneId: string, acquiredAt: string, tileCloudCoverPercen
     platform: 'sentinel-2a',
     acquiredAt,
     tileCloudCoverPercent,
+    // Selection ranks by cloud over the demo area; tests use the same figure for both.
+    areaCover: {
+      cloudPercent: tileCloudCoverPercent,
+      shadowPercent: 0,
+      lowConfidencePercent: 0,
+      noDataPercent: 0,
+    },
     bandUrls: {
       red: `https://example.org/${sceneId}/B04.tif`,
       green: `https://example.org/${sceneId}/B03.tif`,

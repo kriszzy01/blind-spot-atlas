@@ -2,8 +2,8 @@
 // Above MAX_USABLE a scene is unlikely to show anything useful, so it can't be
 // "most recent"; PARTLY_CLOUDY is enough cloud to show gaps, not a white-out.
 import {
-  MAX_USABLE_TILE_CLOUD_PERCENT,
-  PARTLY_CLOUDY_TILE_CLOUD_PERCENT,
+  MAX_USABLE_AREA_CLOUD_PERCENT,
+  PARTLY_CLOUDY_AREA_CLOUD_PERCENT,
   type Sentinel2Scene,
 } from '../src/features/layers/scene-manifest-schema.ts'
 
@@ -25,7 +25,7 @@ export function selectScenes(candidates: readonly CandidateScene[]): Sentinel2Sc
     pickedScenes.some((pickedScene) => pickedScene.sceneId === candidate.sceneId)
 
   const mostRecentUsable = newestFirst.find(
-    (candidate) => candidate.tileCloudCoverPercent <= MAX_USABLE_TILE_CLOUD_PERCENT,
+    (candidate) => candidate.areaCover.cloudPercent <= MAX_USABLE_AREA_CLOUD_PERCENT,
   )
   if (mostRecentUsable) {
     pickedScenes.push({ ...mostRecentUsable, selectionReason: 'most-recent' })
@@ -34,7 +34,7 @@ export function selectScenes(candidates: readonly CandidateScene[]): Sentinel2Sc
   // Newest first, so ties on cloud cover go to the more recent scene.
   const clearest = newestFirst.reduce<CandidateScene | undefined>(
     (clearestSoFar, candidate) =>
-      !clearestSoFar || candidate.tileCloudCoverPercent < clearestSoFar.tileCloudCoverPercent
+      !clearestSoFar || candidate.areaCover.cloudPercent < clearestSoFar.areaCover.cloudPercent
         ? candidate
         : clearestSoFar,
     undefined,
@@ -46,8 +46,8 @@ export function selectScenes(candidates: readonly CandidateScene[]): Sentinel2Sc
   const recentPartlyCloudy = newestFirst.find(
     (candidate) =>
       !isPicked(candidate) &&
-      candidate.tileCloudCoverPercent >= PARTLY_CLOUDY_TILE_CLOUD_PERCENT.min &&
-      candidate.tileCloudCoverPercent <= PARTLY_CLOUDY_TILE_CLOUD_PERCENT.max,
+      candidate.areaCover.cloudPercent >= PARTLY_CLOUDY_AREA_CLOUD_PERCENT.min &&
+      candidate.areaCover.cloudPercent <= PARTLY_CLOUDY_AREA_CLOUD_PERCENT.max,
   )
   if (recentPartlyCloudy) {
     pickedScenes.push({ ...recentPartlyCloudy, selectionReason: 'partly-cloudy' })

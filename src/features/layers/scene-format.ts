@@ -1,7 +1,7 @@
 import {
   MAX_CLEAR_PAIR_GAP_DAYS,
-  MAX_USABLE_TILE_CLOUD_PERCENT,
-  PARTLY_CLOUDY_TILE_CLOUD_PERCENT,
+  MAX_USABLE_AREA_CLOUD_PERCENT,
+  PARTLY_CLOUDY_AREA_CLOUD_PERCENT,
   type SceneSelectionReason,
 } from '@/features/layers/scene-manifest-schema'
 
@@ -69,8 +69,8 @@ export const selectionReasonLabels: Record<SceneSelectionReason, string> = {
  * "clearest" the lowest cloud cover, "partly-cloudy" kept to show what a gap looks like.
  */
 export const selectionReasonExplanations: Record<SceneSelectionReason, string> = {
-  'most-recent': `Newest pass at or below ${MAX_USABLE_TILE_CLOUD_PERCENT}% tile cloud — freshness first.`,
-  clearest: 'Lowest tile cloud in the last 12 months — clarity first.',
-  'partly-cloudy': `Kept for its clouds (${PARTLY_CLOUDY_TILE_CLOUD_PERCENT.min}–${PARTLY_CLOUDY_TILE_CLOUD_PERCENT.max}% tile cloud): they show what a gap looks like.`,
+  'most-recent': `Newest pass with at most ${MAX_USABLE_AREA_CLOUD_PERCENT}% cloud over this area — freshness first.`,
+  clearest: 'Least cloud over this area in the last 12 months — clarity first.',
+  'partly-cloudy': `Kept for its clouds (${PARTLY_CLOUDY_AREA_CLOUD_PERCENT.min}–${PARTLY_CLOUDY_AREA_CLOUD_PERCENT.max}% over this area): they show what a gap looks like.`,
   'clear-pair': `Clearest Sentinel-2 + Landsat pair taken within ${MAX_CLEAR_PAIR_GAP_DAYS} day — for comparing 10 m and 30 m.`,
 }

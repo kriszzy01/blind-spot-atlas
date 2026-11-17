@@ -2,18 +2,21 @@
  * Build-time data fetchers. Writes static manifests into data/ (committed to git).
  *
  * Sentinel-2: searches Earth Search for one MGRS tile over the demo area for the last
- * 12 months, keeps scenes whose footprint covers the whole area (one per pass), picks a few,
- * and writes data/scenes.json.
+ * 12 months and keeps scenes whose footprint covers the whole area (one per pass).
+ * Landsat: searches Planetary Computer for Landsat 8/9 over the same period and keeps Tier 1
+ * scenes covering the whole area (one per pass).
  *
- * Landsat: searches Planetary Computer for Landsat 8/9 over the same period, keeps Tier 1
- * scenes covering the whole area (one per pass), adds the clearest Sentinel-2 + Landsat pair
- * taken within a day as an extra Sentinel-2 scene, partners every Sentinel-2 scene with its
- * nearest Landsat scene, and writes data/landsat-scenes.json.
+ * For every candidate it reads the scene's own quality band (Sentinel-2 SCL, Landsat
+ * QA_PIXEL) over the demo area only, so selection and every cloud % describe this area, not
+ * a 110-185 km scene. It then picks Sentinel-2 scenes, adds the clearest Sentinel-2 +
+ * Landsat pair taken within a day, partners every Sentinel-2 scene with its nearest Landsat
+ * pass, and writes data/scenes.json, data/landsat-scenes.json and one cloud mask per shown
+ * scene in data/cloud-masks/.
  *
- * Only metadata and COG links are saved; the browser streams pixels later. Landsat links
- * are saved unsigned: the browser adds a short-lived token. Step 6 adds OpenAQ stations.
+ * Only metadata, links and small masks are saved; the browser streams pixels later. Landsat
+ * links are saved unsigned: the browser adds its own short-lived token. Step 6 adds OpenAQ.
  */
-import { writeFile } from 'node:fs/promises'
+import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { DEMO_BBOX } from '../src/app/config.ts'
 import {
   type LandsatManifest,
@@ -21,14 +24,23 @@ import {
   landsatManifestSchema,
 } from '../src/features/layers/landsat-manifest-schema.ts'
 import {
+  type AreaCover,
   MAX_CLEAR_PAIR_GAP_DAYS,
   MAX_LANDSAT_PARTNER_GAP_DAYS,
   type SceneManifest,
   type Sentinel2Scene,
   sceneManifestSchema,
 } from '../src/features/layers/scene-manifest-schema.ts'
+import { type CloudMask, cloudMaskSchema } from '../src/features/uncertainty/cloud-mask-schema.ts'
 import { polygonContainsBoundingBox } from '../src/lib/geo.ts'
 import { findClearestPair, findNearestPartner, keepOnePerPass } from './pair-scenes.ts'
+import {
+  classifyLandsatQaPixel,
+  classifySentinel2Scl,
+  mapWithConcurrency,
+  type QualityBandReading,
+  readQualityBand,
+} from './quality-mask.ts'
 import { type CandidateScene, chooseDefaultSceneId, median, selectScenes } from './select-scenes.ts'
 import {
   getSharedReflectanceEncoding,
@@ -42,16 +54,24 @@ const EARTH_SEARCH_API_URL = 'https://earth-search.aws.element84.com/v1'
 const SENTINEL2_COLLECTION = 'sentinel-2-c1-l2a'
 /** This tile (UTM zone 33) covers the whole demo area; Berlin also sits in zone-32 tiles. */
 const SENTINEL2_MGRS_TILE = 'MGRS-33UUU'
+/** SCL value 0 is "no data": what an empty (sparse) tile means. */
+const SENTINEL2_SCL_NO_DATA = 0
 
 const PLANETARY_COMPUTER_STAC_URL = 'https://planetarycomputer.microsoft.com/api/stac/v1'
 const LANDSAT_COLLECTION = 'landsat-c2-l2'
 const LANDSAT_TOKEN_URL = `https://planetarycomputer.microsoft.com/api/sas/v1/token/${LANDSAT_COLLECTION}`
 /** Tier 1 has the best geolocation; Tier 2 scenes can be shifted, which would fake a gap. */
 const LANDSAT_TIER_1 = 'T1'
+/** QA_PIXEL bit 0 set means "fill" (no data): what an empty (sparse) tile means. */
+const LANDSAT_QA_FILL = 1
+
+/** Quality bands read at once; each read fetches a header and one to four small tiles. */
+const QUALITY_READ_CONCURRENCY = 6
 
 const SEARCH_PERIOD_DAYS = 365
 const SCENE_MANIFEST_PATH = new URL('../data/scenes.json', import.meta.url)
 const LANDSAT_MANIFEST_PATH = new URL('../data/landsat-scenes.json', import.meta.url)
+const CLOUD_MASK_DIRECTORY = new URL('../data/cloud-masks/', import.meta.url)
 
 const searchEnd = new Date()
 const searchStart = new Date(searchEnd.getTime() - SEARCH_PERIOD_DAYS * 24 * 60 * 60 * 1000)
@@ -73,6 +93,36 @@ function demoAreaPolygon() {
   }
 }
 
+/** Reads every candidate's quality band, with progress, keeping results by scene id. */
+async function readQualityBands<Candidate extends { sceneId: string }>(
+  label: string,
+  candidates: readonly Candidate[],
+  read: (candidate: Candidate) => Promise<QualityBandReading>,
+): Promise<Map<string, QualityBandReading>> {
+  let done = 0
+  const readings = await mapWithConcurrency(
+    candidates,
+    QUALITY_READ_CONCURRENCY,
+    async (candidate) => {
+      const reading = await read(candidate)
+      done++
+      if (done % 20 === 0 || done === candidates.length) {
+        console.info(`  ${label}: read ${done}/${candidates.length} quality bands`)
+      }
+      return [candidate.sceneId, reading] as const
+    },
+  )
+  return new Map(readings)
+}
+
+function requireReading(readings: Map<string, QualityBandReading>, sceneId: string) {
+  const reading = readings.get(sceneId)
+  if (!reading) {
+    throw new Error(`No quality reading for ${sceneId}`)
+  }
+  return reading
+}
+
 async function fetchSentinel2Candidates() {
   const stacItems = await searchAllStacItems(
     `${EARTH_SEARCH_API_URL}/search`,
@@ -88,7 +138,7 @@ async function fetchSentinel2Candidates() {
   )
 
   // A tile's footprint can stop partway across the area where the satellite's swath ends.
-  const coveringScenes: CandidateScene[] = stacItems
+  const coveringScenes = stacItems
     .filter((stacItem) => polygonContainsBoundingBox(stacItem.geometry.coordinates, DEMO_BBOX))
     .map((stacItem) => ({
       sceneId: stacItem.id,
@@ -105,15 +155,47 @@ async function fetchSentinel2Candidates() {
       stacItemUrl: getStacItemSelfUrl(stacItem),
     }))
 
-  // The same pass can be listed twice (e.g. a reprocessed copy); count and pick it once.
+  // The same pass can be listed twice (e.g. a reprocessed copy); count and read it once.
   const onePerPass = keepOnePerPass(
     coveringScenes.map((scene) => ({ ...scene, cloudPercent: scene.tileCloudCoverPercent })),
   ).map(({ cloudPercent: _cloudPercent, ...scene }) => scene)
-
   if (onePerPass.length === 0) {
     throw new Error(`No ${SENTINEL2_MGRS_TILE} scenes cover the demo area in the search period`)
   }
-  return { scenesFound: stacItems.length, candidates: onePerPass }
+
+  const readings = await readQualityBands('Sentinel-2 SCL', onePerPass, (scene) =>
+    readQualityBand({
+      url: scene.sceneClassificationUrl,
+      citationUrl: scene.sceneClassificationUrl,
+      boundingBox: DEMO_BBOX,
+      classify: classifySentinel2Scl,
+      emptyTileValue: SENTINEL2_SCL_NO_DATA,
+      // SCL 8 is itself a cloud class (medium probability), so it counts as cloud.
+      countUncertainAsCloud: true,
+    }),
+  )
+  const candidates: CandidateScene[] = onePerPass.map((scene) => ({
+    ...scene,
+    areaCover: requireReading(readings, scene.sceneId).areaCover,
+  }))
+  return { scenesFound: stacItems.length, candidates, readings }
+}
+
+async function fetchLandsatToken(): Promise<string> {
+  const response = await fetch(LANDSAT_TOKEN_URL)
+  if (!response.ok) {
+    throw new Error(`Planetary Computer token request failed: ${response.status}`)
+  }
+  const body: unknown = await response.json()
+  if (
+    typeof body !== 'object' ||
+    body === null ||
+    !('token' in body) ||
+    typeof body.token !== 'string'
+  ) {
+    throw new Error('Planetary Computer token response had no token')
+  }
+  return body.token
 }
 
 async function fetchLandsatCandidates() {
@@ -130,7 +212,7 @@ async function fetchLandsatCandidates() {
     landsatStacItemSchema,
   )
 
-  const coveringTier1Scenes: LandsatScene[] = stacItems
+  const coveringTier1Scenes = stacItems
     .filter(
       (stacItem) =>
         stacItem.properties['landsat:collection_category'] === LANDSAT_TIER_1 &&
@@ -158,22 +240,42 @@ async function fetchLandsatCandidates() {
     coveringTier1Scenes.map((scene) => ({ ...scene, cloudPercent: scene.sceneCloudCoverPercent })),
   ).map(({ cloudPercent: _cloudPercent, ...scene }) => scene)
 
-  return { scenesFound: stacItems.length, candidates: onePerPass }
+  // A build-time token for reading QA_PIXEL; it is never saved.
+  const token = await fetchLandsatToken()
+  const readings = await readQualityBands('Landsat QA_PIXEL', onePerPass, (scene) =>
+    readQualityBand({
+      url: `${scene.qaPixelUrl}?${token}`,
+      citationUrl: scene.qaPixelUrl,
+      boundingBox: DEMO_BBOX,
+      classify: classifyLandsatQaPixel,
+      emptyTileValue: LANDSAT_QA_FILL,
+      // Dilated cloud is a buffer drawn around clouds, not cloud itself.
+      countUncertainAsCloud: false,
+    }),
+  )
+  const candidates: LandsatScene[] = onePerPass.map((scene) => ({
+    ...scene,
+    areaCover: requireReading(readings, scene.sceneId).areaCover,
+  }))
+  return { scenesFound: stacItems.length, candidates, readings }
 }
 
-function asPairCandidate(scene: CandidateScene | Sentinel2Scene) {
-  return { ...scene, cloudPercent: scene.tileCloudCoverPercent }
-}
+const withAreaCloud = <Scene extends { areaCover: AreaCover }>(scene: Scene) => ({
+  ...scene,
+  cloudPercent: scene.areaCover.cloudPercent,
+})
 
+console.info('data:fetch: Sentinel-2')
 const sentinel2 = await fetchSentinel2Candidates()
+console.info('data:fetch: Landsat')
 const landsat = await fetchLandsatCandidates()
 
 const pickedSentinel2Scenes: Sentinel2Scene[] = selectScenes(sentinel2.candidates)
 
-// The comparison pair: the clearest Sentinel-2 + Landsat pair taken within a day.
+// The comparison pair: the clearest (over this area) Sentinel-2 + Landsat pair within a day.
 const clearPair = findClearestPair(
-  sentinel2.candidates.map(asPairCandidate),
-  landsat.candidates.map((scene) => ({ ...scene, cloudPercent: scene.sceneCloudCoverPercent })),
+  sentinel2.candidates.map(withAreaCloud),
+  landsat.candidates.map(withAreaCloud),
   MAX_CLEAR_PAIR_GAP_DAYS,
 )
 if (
@@ -197,6 +299,9 @@ const sceneManifest: SceneManifest = sceneManifestSchema.parse({
   medianTileCloudCoverPercent: median(
     sentinel2.candidates.map((candidate) => candidate.tileCloudCoverPercent),
   ),
+  medianAreaCloudPercent: median(
+    sentinel2.candidates.map((candidate) => candidate.areaCover.cloudPercent),
+  ),
   defaultSceneId: chooseDefaultSceneId(pickedSentinel2Scenes),
   sentinel2Scenes: pickedSentinel2Scenes,
 })
@@ -205,11 +310,8 @@ const sceneManifest: SceneManifest = sceneManifestSchema.parse({
 // the gap and the cloud, rather than hiding an unflattering partner.
 const pairings = pickedSentinel2Scenes.flatMap((scene) => {
   const partner = findNearestPartner(
-    asPairCandidate(scene),
-    landsat.candidates.map((landsatScene) => ({
-      ...landsatScene,
-      cloudPercent: landsatScene.sceneCloudCoverPercent,
-    })),
+    withAreaCloud(scene),
+    landsat.candidates.map(withAreaCloud),
     MAX_LANDSAT_PARTNER_GAP_DAYS,
   )
   return partner
@@ -232,19 +334,49 @@ const landsatManifest: LandsatManifest = landsatManifestSchema.parse({
   searchPeriod,
   scenesFound: landsat.scenesFound,
   scenesCoveringArea: landsat.candidates.length,
-  landsatScenes: landsat.candidates
-    .filter((scene) => partneredLandsatSceneIds.has(scene.sceneId))
-    .map(({ ...scene }) => scene),
+  landsatScenes: landsat.candidates.filter((scene) => partneredLandsatSceneIds.has(scene.sceneId)),
   pairings,
 })
+
+// One mask per scene the app can show; stale masks from earlier runs are removed.
+const shownMasks: Array<[string, CloudMask]> = [
+  ...sceneManifest.sentinel2Scenes.map(
+    (scene) =>
+      [scene.sceneId, requireReading(sentinel2.readings, scene.sceneId).mask] as [
+        string,
+        CloudMask,
+      ],
+  ),
+  ...landsatManifest.landsatScenes.map(
+    (scene) =>
+      [scene.sceneId, requireReading(landsat.readings, scene.sceneId).mask] as [string, CloudMask],
+  ),
+]
+await mkdir(CLOUD_MASK_DIRECTORY, { recursive: true })
+for (const staleFile of await readdir(CLOUD_MASK_DIRECTORY)) {
+  if (staleFile.endsWith('.json')) {
+    await rm(new URL(staleFile, CLOUD_MASK_DIRECTORY))
+  }
+}
+for (const [sceneId, mask] of shownMasks) {
+  const validMask = cloudMaskSchema.parse(mask)
+  await writeFile(
+    new URL(`${sceneId}.json`, CLOUD_MASK_DIRECTORY),
+    `${JSON.stringify(validMask)}\n`,
+  )
+}
 
 await writeFile(SCENE_MANIFEST_PATH, `${JSON.stringify(sceneManifest, null, 2)}\n`)
 await writeFile(LANDSAT_MANIFEST_PATH, `${JSON.stringify(landsatManifest, null, 2)}\n`)
 
+const describeCover = (cover: AreaCover) =>
+  `${cover.cloudPercent.toFixed(1)}% cloud + ${cover.shadowPercent.toFixed(1)}% shadow here`
+
 console.info(
   `data:fetch: wrote ${sceneManifest.sentinel2Scenes.length} Sentinel-2 scenes ` +
-    `(${sceneManifest.scenesCoveringArea} passes cover the area, ` +
-    `median tile cloud ${sceneManifest.medianTileCloudCoverPercent.toFixed(1)}%) to data/scenes.json`,
+    `(${sceneManifest.scenesCoveringArea} passes cover the area, median cloud here ` +
+    `${sceneManifest.medianAreaCloudPercent.toFixed(1)}%, median tile cloud ` +
+    `${sceneManifest.medianTileCloudCoverPercent.toFixed(1)}%) to data/scenes.json`,
 )
 for (const scene of sceneManifest.sentinel2Scenes) {
   const pairing = pairings.find((each) => each.sentinel2SceneId === scene.sceneId)
@@ -253,14 +385,15 @@ for (const scene of sceneManifest.sentinel2Scenes) {
   )
   const partnerText = partner
     ? `Landsat ${partner.acquiredAt.slice(0, 10)} (${pairing?.gapDays.toFixed(2)} d, ` +
-      `${partner.sceneCloudCoverPercent.toFixed(0)}% cloud)`
+      `${describeCover(partner.areaCover)})`
     : 'no Landsat partner'
   console.info(
     `  ${scene.acquiredAt.slice(0, 10)}  ${scene.selectionReason.padEnd(13)} ` +
-      `tile cloud ${scene.tileCloudCoverPercent.toFixed(1).padStart(5)}%  → ${partnerText}`,
+      `${describeCover(scene.areaCover)} (tile ${scene.tileCloudCoverPercent.toFixed(0)}%)  → ${partnerText}`,
   )
 }
 console.info(
   `data:fetch: wrote ${landsatManifest.landsatScenes.length} Landsat partners ` +
-    `(${landsatManifest.scenesCoveringArea} Tier 1 passes cover the area) to data/landsat-scenes.json`,
+    `(${landsatManifest.scenesCoveringArea} Tier 1 passes cover the area) and ` +
+    `${shownMasks.length} cloud masks to data/cloud-masks/`,
 )

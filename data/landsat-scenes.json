@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-17T08:11:57.410Z",
+  "generatedAt": "2026-11-17T16:27:38.027Z",
   "stacApiUrl": "https://planetarycomputer.microsoft.com/api/stac/v1",
   "collection": "landsat-c2-l2",
   "tokenUrl": "https://planetarycomputer.microsoft.com/api/sas/v1/token/landsat-c2-l2",
   "searchPeriod": {
-    "start": "2025-11-17T08:11:57.410Z",
-    "end": "2026-11-17T08:11:57.410Z"
+    "start": "2025-11-17T16:27:38.027Z",
+    "end": "2026-11-17T16:27:38.027Z"
   },
   "scenesFound": 157,
   "scenesCoveringArea": 68,
@@ -15,6 +15,12 @@
       "platform": "landsat-9",
       "acquiredAt": "2026-11-03T09:56:53.014527Z",
       "sceneCloudCoverPercent": 94.46,
+      "areaCover": {
+        "cloudPercent": 97.2,
+        "shadowPercent": 2.8,
+        "lowConfidencePercent": 0,
+        "noDataPercent": 0
+      },
       "wrsPath": "192",
       "wrsRow": "024",
       "bandUrls": {
@@ -31,64 +37,56 @@
       "stacItemUrl": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/LC09_L2SP_192024_20261103_02_T1"
     },
     {
-      "sceneId": "LC08_L2SP_192024_20261026_02_T1",
+      "sceneId": "LC08_L2SP_192024_20260807_02_T1",
       "platform": "landsat-8",
-      "acquiredAt": "2026-10-26T09:56:50.304998Z",
-      "sceneCloudCoverPercent": 24.14,
+      "acquiredAt": "2026-08-07T09:56:25.503724Z",
+      "sceneCloudCoverPercent": 31.33,
+      "areaCover": {
+        "cloudPercent": 76.2,
+        "shadowPercent": 22,
+        "lowConfidencePercent": 0.4,
+        "noDataPercent": 0
+      },
       "wrsPath": "192",
       "wrsRow": "024",
       "bandUrls": {
-        "red": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/192/024/LC08_L2SP_192024_20261026_20261030_02_T1/LC08_L2SP_192024_20261026_20261030_02_T1_SR_B4.TIF",
-        "green": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/192/024/LC08_L2SP_192024_20261026_20261030_02_T1/LC08_L2SP_192024_20261026_20261030_02_T1_SR_B3.TIF",
-        "blue": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/192/024/LC08_L2SP_192024_20261026_20261030_02_T1/LC08_L2SP_192024_20261026_20261030_02_T1_SR_B2.TIF"
+        "red": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/192/024/LC08_L2SP_192024_20260807_20260812_02_T1/LC08_L2SP_192024_20260807_20260812_02_T1_SR_B4.TIF",
+        "green": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/192/024/LC08_L2SP_192024_20260807_20260812_02_T1/LC08_L2SP_192024_20260807_20260812_02_T1_SR_B3.TIF",
+        "blue": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/192/024/LC08_L2SP_192024_20260807_20260812_02_T1/LC08_L2SP_192024_20260807_20260812_02_T1_SR_B2.TIF"
       },
       "reflectanceEncoding": {
         "scale": 0.0000275,
         "offset": -0.2,
         "nodata": 0
       },
-      "qaPixelUrl": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/192/024/LC08_L2SP_192024_20261026_20261030_02_T1/LC08_L2SP_192024_20261026_20261030_02_T1_QA_PIXEL.TIF",
-      "stacItemUrl": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/LC08_L2SP_192024_20261026_02_T1"
+      "qaPixelUrl": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/192/024/LC08_L2SP_192024_20260807_20260812_02_T1/LC08_L2SP_192024_20260807_20260812_02_T1_QA_PIXEL.TIF",
+      "stacItemUrl": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/LC08_L2SP_192024_20260807_02_T1"
     },
     {
-      "sceneId": "LC08_L2SP_193023_20260830_02_T1",
+      "sceneId": "LC08_L2SP_193023_20260323_02_T1",
       "platform": "landsat-8",
-      "acquiredAt": "2026-08-30T10:02:22.159251Z",
-      "sceneCloudCoverPercent": 65.81,
+      "acquiredAt": "2026-03-23T10:02:18.466391Z",
+      "sceneCloudCoverPercent": 3.74,
+      "areaCover": {
+        "cloudPercent": 0,
+        "shadowPercent": 0,
+        "lowConfidencePercent": 0,
+        "noDataPercent": 0
+      },
       "wrsPath": "193",
       "wrsRow": "023",
       "bandUrls": {
-        "red": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/193/023/LC08_L2SP_193023_20260830_20260910_02_T1/LC08_L2SP_193023_20260830_20260910_02_T1_SR_B4.TIF",
-        "green": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/193/023/LC08_L2SP_193023_20260830_20260910_02_T1/LC08_L2SP_193023_20260830_20260910_02_T1_SR_B3.TIF",
-        "blue": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/193/023/LC08_L2SP_193023_20260830_20260910_02_T1/LC08_L2SP_193023_20260830_20260910_02_T1_SR_B2.TIF"
+        "red": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/193/023/LC08_L2SP_193023_20260323_20260329_02_T1/LC08_L2SP_193023_20260323_20260329_02_T1_SR_B4.TIF",
+        "green": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/193/023/LC08_L2SP_193023_20260323_20260329_02_T1/LC08_L2SP_193023_20260323_20260329_02_T1_SR_B3.TIF",
+        "blue": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/193/023/LC08_L2SP_193023_20260323_20260329_02_T1/LC08_L2SP_193023_20260323_20260329_02_T1_SR_B2.TIF"
       },
       "reflectanceEncoding": {
         "scale": 0.0000275,
         "offset": -0.2,
         "nodata": 0
       },
-      "qaPixelUrl": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/193/023/LC08_L2SP_193023_20260830_20260910_02_T1/LC08_L2SP_193023_20260830_20260910_02_T1_QA_PIXEL.TIF",
-      "stacItemUrl": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/LC08_L2SP_193023_20260830_02_T1"
-    },
-    {
-      "sceneId": "LC09_L2SP_193023_20260502_02_T1",
-      "platform": "landsat-9",
-      "acquiredAt": "2026-05-02T10:02:13.761134Z",
-      "sceneCloudCoverPercent": 0.01,
-      "wrsPath": "193",
-      "wrsRow": "023",
-      "bandUrls": {
-        "red": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/193/023/LC09_L2SP_193023_20260502_20260503_02_T1/LC09_L2SP_193023_20260502_20260503_02_T1_SR_B4.TIF",
-        "green": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/193/023/LC09_L2SP_193023_20260502_20260503_02_T1/LC09_L2SP_193023_20260502_20260503_02_T1_SR_B3.TIF",
-        "blue": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/193/023/LC09_L2SP_193023_20260502_20260503_02_T1/LC09_L2SP_193023_20260502_20260503_02_T1_SR_B2.TIF"
-      },
-      "reflectanceEncoding": {
-        "scale": 0.0000275,
-        "offset": -0.2,
-        "nodata": 0
-      },
-      "qaPixelUrl": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/193/023/LC09_L2SP_193023_20260502_20260503_02_T1/LC09_L2SP_193023_20260502_20260503_02_T1_QA_PIXEL.TIF",
-      "stacItemUrl": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/LC09_L2SP_193023_20260502_02_T1"
+      "qaPixelUrl": "https://landsateuwest.blob.core.windows.net/landsat-c2/level-2/standard/oli-tirs/2026/193/023/LC08_L2SP_193023_20260323_20260329_02_T1/LC08_L2SP_193023_20260323_20260329_02_T1_QA_PIXEL.TIF",
+      "stacItemUrl": "https://planetarycomputer.microsoft.com/api/stac/v1/collections/landsat-c2-l2/items/LC08_L2SP_193023_20260323_02_T1"
     }
   ],
   "pairings": [
@@ -98,19 +96,14 @@
       "gapDays": -12.01348798611111
     },
     {
-      "sentinel2SceneId": "S2C_T33UUU_20261027T102515_L2A",
-      "landsatSceneId": "LC08_L2SP_192024_20261026_02_T1",
-      "gapDays": -1.0203515046296296
+      "sentinel2SceneId": "S2C_T33UUU_20260808T101753_L2A",
+      "landsatSceneId": "LC08_L2SP_192024_20260807_02_T1",
+      "gapDays": -1.0206577083333332
     },
     {
-      "sentinel2SceneId": "S2A_T33UUU_20260827T101234_L2A",
-      "landsatSceneId": "LC08_L2SP_193023_20260830_02_T1",
-      "gapDays": 2.9902111921296295
-    },
-    {
-      "sentinel2SceneId": "S2B_T33UUU_20260502T101020_L2A",
-      "landsatSceneId": "LC09_L2SP_193023_20260502_02_T1",
-      "gapDays": -0.009676805555555555
+      "sentinel2SceneId": "S2B_T33UUU_20260323T101255_L2A",
+      "landsatSceneId": "LC08_L2SP_193023_20260323_02_T1",
+      "gapDays": -0.009621631944444445
     }
   ]
 }
