@@ -12,10 +12,17 @@
   --font-display: var(--font-heading);
   --font-text: var(--font-sans);
 
+  /* Brand: the project's one hue, a satellite teal (values under :root and .dark). */
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+
   /* Spacing */
   --space-gutter: 1.5rem;
   --space-panel: 1.5rem;
   --panel-width: 24rem;
+
+  /* Bottom sheet: height of the peek kept visible when collapsed. */
+  --sheet-peek: 52px;
 
   /* Loading sweep across the map: a band moving left to right (transform only). */
   --animate-map-loading-sweep: map-loading-sweep 1.6s ease-in-out infinite;
@@ -30,6 +37,10 @@
 }
 
 :root {
+  /* ---------- Brand accent (satellite teal). --primary and --ring point here. ---------- */
+  --brand: oklch(0.5 0.12 200);
+  --brand-foreground: oklch(0.985 0 0);
+
   /* ---------- Uncertainty grammar (placeholders) ---------- */
 
   /* NoData: hatch pattern. Absence must never look like empty land. */
@@ -69,7 +80,20 @@
   );
 }
 
+/*
+ * Bottom sheet, collapsed: everything but the peek slid below the viewport edge.
+ * A utility so it reads the --sheet-peek token and works with the `max-md:` variant.
+ * Uses `translate`, like Tailwind's translate-y-* utilities and the drag offset in
+ * SidePanel.tsx, so they replace each other instead of adding up.
+ */
+@utility sheet-collapsed {
+  translate: 0 calc(100% - var(--sheet-peek));
+}
+
 .dark {
+  --brand: oklch(0.78 0.11 200);
+  --brand-foreground: oklch(0.28 0.05 215);
+
   --grammar-nodata-hatch-color: oklch(0.75 0 0);
   --grammar-nodata-hatch-background: oklch(0.2 0 0);
   --grammar-lowconfidence-stipple-color: oklch(0.85 0 0);

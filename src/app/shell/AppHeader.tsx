@@ -1,32 +1,44 @@
 import { Link } from '@tanstack/react-router'
-import { APP_NAME } from '@/app/config'
+import { APP_NAME, APP_TAGLINE } from '@/app/config'
+import { ThemeToggle } from '@/app/shell/ThemeToggle'
 
 const navigationItems = [
   { to: '/', label: 'Map' },
-  { to: '/review', label: 'Review' },
   { to: '/about', label: 'About' },
 ] as const
 
-/** Top bar: project name and primary navigation. */
+/** Top bar: hatched mark, project name and primary navigation. Review rejoins in Step 8. */
 export function AppHeader() {
   return (
-    <header className="flex items-center justify-between gap-6 border-b border-border px-[var(--space-gutter)] py-3">
-      <p className="font-heading text-lg font-semibold tracking-tight">{APP_NAME}</p>
-      <nav aria-label="Primary">
-        <ul className="flex items-center gap-1">
-          {navigationItems.map((navigationItem) => (
-            <li key={navigationItem.to}>
-              <Link
-                to={navigationItem.to}
-                className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
-                activeOptions={{ exact: true, includeSearch: false }}
-              >
-                {navigationItem.label}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
+    <header className="flex h-12 items-center justify-between gap-4 border-b border-border px-[var(--space-gutter)]">
+      <Link to="/" className="flex min-w-0 items-center gap-2.5">
+        <span className="relative" aria-hidden="true">
+          <span className="grammar-nodata-hatch block size-5 rounded-[5px] ring-1 ring-border" />
+          <span className="absolute -top-0.5 -right-0.5 size-1.5 rounded-[2px] bg-brand" />
+        </span>
+        <span className="font-heading text-base font-semibold tracking-tight whitespace-nowrap">
+          {APP_NAME}
+        </span>
+        <span className="hidden text-xs text-muted-foreground xl:inline">{APP_TAGLINE}</span>
+      </Link>
+      <div className="flex items-center gap-1">
+        <nav aria-label="Primary">
+          <ul className="flex items-center gap-1">
+            {navigationItems.map((navigationItem) => (
+              <li key={navigationItem.to}>
+                <Link
+                  to={navigationItem.to}
+                  className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[status=active]:font-medium data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
+                  activeOptions={{ exact: true, includeSearch: false }}
+                >
+                  {navigationItem.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <ThemeToggle />
+      </div>
     </header>
   )
 }
