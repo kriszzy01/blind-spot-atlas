@@ -1,14 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { findSentinel2Scene, sceneManifest } from '@/features/layers/scene-manifest'
-import {
-  buildSentinel2DataCard,
-  describeSentinel2Passes,
-} from '@/features/layers/sentinel2-data-card'
+import { describePassRate } from '@/features/layers/data-card-sources'
+import { findSentinel2Scene } from '@/features/layers/scene-manifest'
+import { buildSentinel2DataCard } from '@/features/layers/sentinel2-data-card'
 
-describe('describeSentinel2Passes', () => {
+describe('describePassRate', () => {
   it('derives the pass rate from the manifest instead of a quoted revisit time', () => {
-    const passes = describeSentinel2Passes({
-      ...sceneManifest,
+    const passes = describePassRate({
       searchPeriod: { start: '2025-11-16T00:00:00.000Z', end: '2026-11-16T00:00:00.000Z' },
       scenesCoveringArea: 209,
     })
@@ -20,15 +17,18 @@ describe('describeSentinel2Passes', () => {
 describe('buildSentinel2DataCard', () => {
   const dataCard = buildSentinel2DataCard(findSentinel2Scene(undefined))
 
-  it('cites a source for every claim, and marks the licence and class meanings unverified', () => {
-    const unverifiedTerms = dataCard.fields
-      .filter((field) => field.needsVerification)
-      .map((field) => field.term)
-
-    expect(unverifiedTerms).toEqual(['Cloud mask', 'Licence'])
-    for (const field of dataCard.fields.filter((each) => !each.needsVerification)) {
+  it('cites a source for every claim, with nothing left unverified', () => {
+    expect(dataCard.fields.filter((field) => field.needsVerification)).toEqual([])
+    for (const field of dataCard.fields) {
       expect(field.sourceIds.length).toBeGreaterThan(0)
     }
+  })
+
+  it('uses the Copernicus notice for modified data, citing the legal notice', () => {
+    const licence = dataCard.fields.find((field) => field.term === 'Licence')
+
+    expect(licence?.value).toMatch(/^Contains modified Copernicus Sentinel data \d{4}/)
+    expect(licence?.sourceIds).toEqual(['copernicus-legal-notice'])
   })
 
   it('links the exact STAC item of the scene on screen', () => {

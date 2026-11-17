@@ -1,32 +1,23 @@
 import { type DataCardContent, dataCardSchema } from '@/features/layers/data-card-schema'
+import {
+  copernicusModifiedNotice,
+  describePassRate,
+  VERIFIED_SOURCES,
+} from '@/features/layers/data-card-sources'
 import { formatPlatform, formatSceneDate, formatSceneTime } from '@/features/layers/scene-format'
 import { sceneManifest } from '@/features/layers/scene-manifest'
 import type { SceneManifest, Sentinel2Scene } from '@/features/layers/scene-manifest-schema'
 import { SENTINEL2_PIXEL_METERS } from '@/features/layers/sensor-resolution'
 
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
-const AVERAGE_DAYS_PER_MONTH = 30.44
-
-/** How often the satellites passed over the demo area, measured from the build-time search. */
-export function describeSentinel2Passes(manifest: SceneManifest): string {
-  const periodDays =
-    (Date.parse(manifest.searchPeriod.end) - Date.parse(manifest.searchPeriod.start)) /
-    MILLISECONDS_PER_DAY
-  const periodMonths = Math.round(periodDays / AVERAGE_DAYS_PER_MONTH)
-  const daysBetweenPasses = periodDays / manifest.scenesCoveringArea
-  return `${manifest.scenesCoveringArea} over this area in the last ${periodMonths} months (~every ${daysBetweenPasses.toFixed(1)} days)`
-}
-
 /**
- * The Sentinel-2 data card for one scene. Every claim cites the record it comes from;
- * anything not yet checked is marked for verification. Validated against dataCardSchema.
+ * The Sentinel-2 data card for one scene. Every claim cites the record it comes from,
+ * including the primary sources for the licence notice and the SCL class meanings.
  */
 export function buildSentinel2DataCard(
   scene: Sentinel2Scene,
   manifest: SceneManifest = sceneManifest,
 ): DataCardContent {
   const tileName = manifest.mgrsTile.replace(/^MGRS-/, '')
-  const acquisitionYear = new Date(scene.acquiredAt).getUTCFullYear()
 
   return dataCardSchema.parse({
     layerId: 'sentinel-2',
@@ -51,7 +42,7 @@ export function buildSentinel2DataCard(
       },
       {
         term: 'Passes',
-        value: describeSentinel2Passes(manifest),
+        value: describePassRate(manifest),
         sourceIds: ['scene-search'],
         needsVerification: false,
       },
@@ -65,17 +56,16 @@ export function buildSentinel2DataCard(
         term: 'Cloud mask',
         value:
           'Hatched where the scene classification band (SCL, 20 m) says cloud (class 9), thin cirrus (10), cloud shadow (3) or no data (0, 1); dotted where it says only medium-probability cloud (8)',
-        sourceIds: ['scene-classification'],
-        // The class meanings come from ESA's L2A product definition, not yet checked here.
-        needsVerification: true,
+        sourceIds: ['scene-classification', VERIFIED_SOURCES.sentinel2SclClasses.id],
+        needsVerification: false,
       },
       {
         term: 'Licence',
-        // The collection links ESA's Sentinel Data Legal Notice; its exact attribution
-        // wording hasn't been checked yet.
-        value: `Contains modified Copernicus Sentinel data ${acquisitionYear}`,
-        sourceIds: ['collection'],
-        needsVerification: true,
+        // "Modified" because we composite and rescale the bands. The notice doesn't define
+        // [Year]; we use the acquisition year, and say so.
+        value: `${copernicusModifiedNotice(scene.acquiredAt)} (modified: bands composited and rescaled; year read as the acquisition year)`,
+        sourceIds: [VERIFIED_SOURCES.copernicusLegalNotice.id],
+        needsVerification: false,
       },
       {
         term: 'Cannot see',
@@ -115,6 +105,8 @@ export function buildSentinel2DataCard(
         id: 'selection-rules',
         label: 'This project’s scene selection rules (scripts/select-scenes.ts)',
       },
+      VERIFIED_SOURCES.sentinel2SclClasses,
+      VERIFIED_SOURCES.copernicusLegalNotice,
     ],
   })
 }

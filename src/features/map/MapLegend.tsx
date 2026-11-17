@@ -116,7 +116,7 @@ export function MapLegend({ activeImagery, arePixelsEnlarged, maskGrammar }: Map
                 <span>
                   <span className="block font-medium">Possibly cloud</span>
                   <span className="block text-muted-foreground">
-                    the quality band itself is unsure here
+                    possibly cloud or next to cloud, per the quality band
                   </span>
                 </span>
               </li>

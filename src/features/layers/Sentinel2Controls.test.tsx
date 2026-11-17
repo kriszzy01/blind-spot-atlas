@@ -48,7 +48,7 @@ describe('Sentinel-2 controls', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText('Cannot see')).toBeInTheDocument()
     expect(screen.getByText(/Copernicus Sentinel-2 Collection 1 Level-2A/)).toBeInTheDocument()
-    expect(screen.getAllByText('TODO: verify').length).toBeGreaterThan(0)
+    expect(screen.queryByText('TODO: verify')).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /STAC item/ })).toHaveAttribute(
       'href',
       expect.stringContaining('earth-search'),

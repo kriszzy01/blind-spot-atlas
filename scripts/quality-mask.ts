@@ -24,8 +24,9 @@ type Position = [longitude: number, latitude: number]
 // ---------------------------------------------------------------- classification
 
 /**
- * Sentinel-2 L2A scene classification (SCL) values we mask. Class meanings follow ESA's
- * Sentinel-2 L2A product definition (TODO: verify against the current product guide).
+ * Sentinel-2 L2A scene classification (SCL) values we mask. Class meanings checked on
+ * 17 Nov 2026 against SentiWiki, Sentinel-2 processing, scene classification values
+ * (https://sentiwiki.copernicus.eu/web/s2-processing).
  */
 export function classifySentinel2Scl(sclValue: number): MaskCategory | null {
   switch (sclValue) {
@@ -46,8 +47,10 @@ export function classifySentinel2Scl(sclValue: number): MaskCategory | null {
 }
 
 /**
- * Landsat Collection 2 QA_PIXEL bits we mask (TODO: verify against the USGS Landsat 8-9
- * Collection 2 Level-2 product guide). Several bits can be set; precedence follows
+ * Landsat Collection 2 QA_PIXEL bits we mask, checked on 17 Nov 2026 against USGS,
+ * Landsat Collection 2 quality assessment bands
+ * (https://www.usgs.gov/landsat-missions/landsat-collection-2-quality-assessment-bands).
+ * Bits 2–4 are the high-confidence flags; medium-confidence cloud (bits 8–9) is not masked yet. Several bits can be set; precedence follows
  * maskCategories: no-data, cloud, cirrus, shadow, then dilated cloud (cloud-uncertain).
  */
 export const LANDSAT_QA_PIXEL_BITS = {
