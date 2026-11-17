@@ -4,6 +4,7 @@ import {
   formatPlatform,
   formatSceneDate,
   formatSceneTime,
+  selectionReasonExplanations,
   selectionReasonLabels,
 } from '@/features/layers/scene-format'
 import type { Sentinel2Scene } from '@/features/layers/scene-manifest-schema'
@@ -34,6 +35,9 @@ export function SceneCard({ scene }: SceneCardProps) {
       </span>
       <span className="text-xs text-muted-foreground tabular-nums">
         {formatPlatform(scene.platform)} · {formatSceneTime(scene.acquiredAt)}
+      </span>
+      <span className="text-xs text-pretty text-muted-foreground">
+        {selectionReasonExplanations[scene.selectionReason]}
       </span>
       <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground tabular-nums">
         Tile cloud

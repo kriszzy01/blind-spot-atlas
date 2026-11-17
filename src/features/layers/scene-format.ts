@@ -1,4 +1,8 @@
-import type { SceneSelectionReason } from '@/features/layers/scene-manifest-schema'
+import {
+  MAX_USABLE_TILE_CLOUD_PERCENT,
+  PARTLY_CLOUDY_TILE_CLOUD_PERCENT,
+  type SceneSelectionReason,
+} from '@/features/layers/scene-manifest-schema'
 
 const sceneDateFormatter = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',
@@ -34,4 +38,15 @@ export const selectionReasonLabels: Record<SceneSelectionReason, string> = {
   'most-recent': 'Most recent',
   clearest: 'Clearest',
   'partly-cloudy': 'Partly cloudy',
+}
+
+/**
+ * One line per selection reason, telling the truth about the curation (see
+ * scripts/select-scenes.ts): "most-recent" is the newest pass under the cloud threshold,
+ * "clearest" the lowest cloud cover, "partly-cloudy" kept to show what a gap looks like.
+ */
+export const selectionReasonExplanations: Record<SceneSelectionReason, string> = {
+  'most-recent': `Newest pass at or below ${MAX_USABLE_TILE_CLOUD_PERCENT}% tile cloud — freshness first.`,
+  clearest: 'Lowest tile cloud in the last 12 months — clarity first.',
+  'partly-cloudy': `Kept for its clouds (${PARTLY_CLOUDY_TILE_CLOUD_PERCENT.min}–${PARTLY_CLOUDY_TILE_CLOUD_PERCENT.max}% tile cloud): they show what a gap looks like.`,
 }

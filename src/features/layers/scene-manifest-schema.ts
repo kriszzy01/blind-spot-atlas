@@ -3,6 +3,14 @@ import { z } from 'zod'
 // Shared by scripts/fetch-data.ts (writes data/scenes.json) and the app (reads it).
 // Keep this file free of '@/' imports so the Node script can load it.
 
+/**
+ * Curatorial thresholds used by scripts/select-scenes.ts and quoted in the UI, so the
+ * explanation on each scene card can never drift from the rule that picked it.
+ * Choices, not sensor properties.
+ */
+export const MAX_USABLE_TILE_CLOUD_PERCENT = 80
+export const PARTLY_CLOUDY_TILE_CLOUD_PERCENT = { min: 20, max: 60 } as const
+
 /** Why a scene was picked. Shown to people, so the curation is visible. */
 export const sceneSelectionReasons = ['most-recent', 'clearest', 'partly-cloudy'] as const
 

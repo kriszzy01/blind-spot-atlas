@@ -1,16 +1,14 @@
-import type { Sentinel2Scene } from '../src/features/layers/scene-manifest-schema.ts'
+// The thresholds live with the manifest schema so the app can quote the same numbers.
+// Above MAX_USABLE a scene is unlikely to show anything useful, so it can't be
+// "most recent"; PARTLY_CLOUDY is enough cloud to show gaps, not a white-out.
+import {
+  MAX_USABLE_TILE_CLOUD_PERCENT,
+  PARTLY_CLOUDY_TILE_CLOUD_PERCENT,
+  type Sentinel2Scene,
+} from '../src/features/layers/scene-manifest-schema.ts'
 
 /** A scene that covers the demo area, before we decide whether to show it. */
 export type CandidateScene = Omit<Sentinel2Scene, 'selectionReason'>
-
-/**
- * Above this tile cloud cover a scene is unlikely to show anything useful, so it can't be
- * "most recent". A curatorial threshold, not a sensor property; the panel says so.
- */
-export const MAX_USABLE_TILE_CLOUD_PERCENT = 80
-
-/** Tile cloud range for the "partly cloudy" pick: enough cloud to show gaps, not a white-out. */
-export const PARTLY_CLOUDY_TILE_CLOUD_PERCENT = { min: 20, max: 60 } as const
 
 function byNewestFirst(firstScene: CandidateScene, secondScene: CandidateScene): number {
   return secondScene.acquiredAt.localeCompare(firstScene.acquiredAt)
