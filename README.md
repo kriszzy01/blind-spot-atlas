@@ -22,6 +22,8 @@ We increasingly understand and govern the planet through satellites, sensors and
 
 This demo answers 1 and 2 and sketches 3 and 4. Governance has to be co-designed with LAS's community, so the demo doesn't pretend to solve it.
 
+**In one line:** an honest map that shows what our sensors see and what they miss, at what resolution and with what assumptions, and lets people add what they know, clearly labelled. The gaps are the point: missing data must never look like empty land. The vision is the planet; this demo works one ~4 × 3 km area of Berlin (Tempelhofer Feld) in depth.
+
 It's a prototype for the **Mozilla Foundation Fellowship 2027–28, Embedded track with LAS Foundation (Berlin)**.
 
 ## What it does
@@ -30,8 +32,8 @@ Each problem below can be shown in under 30 seconds. _(Features land in Steps 2�
 
 | Problem | How the demo shows it |
 |---|---|
-| Gaps look like empty land | The **Blind spots** toggle hatches cloud-masked pixels and unmonitored areas at once. |
-| Resolution is invisible | Zoom into a tree-lined street: the Sentinel-2 10 m and Landsat 30 m pixel grids appear over the image. |
+| Gaps look like empty land | The **Blind spots** view hatches cloud and cloud shadow (read from each scene's own classification band), areas outside the study area, and places people have flagged as blind spots. |
+| Resolution is invisible | Zoom into Tempelhofer Feld past a sensor's finest detail and its pixels turn into hard-edged squares; flip the same view between Sentinel-2 (10 m) and Landsat (30 m) to watch paths disappear. |
 | Biodiversity data measures people, not nature | The GBIF density layer clusters along paths, and its data card explains observer bias. |
 | Air-quality maps imply full coverage | OpenAQ stations are drawn with coverage radii, so the unmeasured space between them is obvious. |
 | Opinion masquerades as data | Annotations are one of four types with distinct visual signatures. A speculation never looks like a measurement. |
@@ -43,10 +45,16 @@ Each problem below can be shown in under 30 seconds. _(Features land in Steps 2�
 - **An uncertainty and absence grammar.** A small, reusable visual vocabulary built as design-system components:
   - `NoData`: a hatch, never blank.
   - `LowConfidence`: desaturation plus stipple.
-  - `ResolutionGhost`: the pixel grid.
+  - `ResolutionGhost`: the real pixels, shown as hard-edged squares once they're visibly enlarged.
   - `CoverageEdge`: where a dataset stops.
   - `StaleData`: fades or is badged with its age.
-- **Four annotation types, kept apart on purpose.** Mixing them is how opinion passes as data.
+- **Kinds of blind spot, named separately**, because each is shown differently:
+  - *Not observed*: cloud and cloud shadow, masked per scene (`NoData`).
+  - *Too coarse*: smaller than a pixel (`ResolutionGhost`, the 10 m vs 30 m flip).
+  - *Out of range*: outside the study area or a dataset's footprint (`CoverageEdge`).
+  - *Too infrequent*: between passes (`StaleData`).
+  - *Not measured at all*: things no layer senses, such as brief ground-level flooding. People's flags mostly fill this kind.
+- **Four annotation types, kept apart on purpose.** Mixing them is how opinion passes as data. Adding a note: mark a point or area (or, from the keyboard, the map centre), **pick the type first**, and the form adapts to it. The note remembers the view it was made in (camera, sensor and scene from the URL) *and* the data version (scene id and the manifest's `generatedAt`), so it still points at the exact image after scenes are re-picked. A **"this is a blind spot"** flag adds the note to the Blind spots view, where it keeps its type's visual signature: a resident's "this corner floods every spring" appears as local knowledge, never as measured absence.
 
 ```mermaid
 flowchart LR
@@ -64,8 +72,8 @@ _Verified and expanded as each layer is built (Steps 3–6). Claims marked `TODO
 
 | Source | What we use | Access | Update cadence | Licence / attribution | Known limitations |
 |---|---|---|---|---|---|
-| Copernicus Sentinel-2 L2A (Collection 1), via [Earth Search](https://earth-search.aws.element84.com/v1) (Element 84, AWS Open Data) | Red, green and blue bands (B04/B03/B02, 10 m) composited into true colour, and scene classification for cloud masks | STAC at build time → COGs streamed in the browser. MGRS tile 33UUU; 4 scenes picked from the last 12 months (most recent with ≤ 80% tile cloud, clearest, recent partly cloudy, and the clearest pair with a Landsat image taken within a day) | 176 passes of this tile over the demo area in the 12 months to 17 Nov 2026 (~every 2.1 days), counted once per pass by the build-time search | Contains modified Copernicus Sentinel data [year]. TODO: verify exact wording | Clouds block the view (median tile cloud cover 81% over that year); 10 m pixels merge small features. Scene cloud % is for the whole tile, not the demo area |
-| USGS Landsat Collection 2 Level-2, via [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2) | Red, green and blue surface-reflectance bands (SR_B4/B3/B2, 30 m) composited into true colour, and the QA band for cloud masks | STAC at build time → COGs in the browser with an anonymous SAS token (~45 min, refreshed before expiry). Tier 1 only; each Sentinel-2 scene is paired with its nearest Landsat pass (≤ 30 days) | 68 Tier 1 passes over the demo area in the same 12 months (four overlapping WRS path/rows) | Landsat data courtesy of the U.S. Geological Survey. TODO: verify wording | 30 m pixels (900 m²) merge small habitats. Earth Search's copy is in a requester-pays bucket the browser can't read, hence Planetary Computer |
+| Copernicus Sentinel-2 L2A (Collection 1), via [Earth Search](https://earth-search.aws.element84.com/v1) (Element 84, AWS Open Data) | Red, green and blue bands (B04/B03/B02, 10 m) composited into true colour; the scene classification band (SCL, 20 m) read at build time for cloud and cloud-shadow masks and cloud % over the demo area (Step 5a) | STAC at build time → COGs streamed in the browser. MGRS tile 33UUU; scenes picked from the last 12 months by cloud over the demo area (most recent with ≤ 80% cloud here, clearest, recent partly cloudy, and the clearest pair with a Landsat image taken within a day; a scene can fill two roles) | 176 passes of this tile over the demo area in the 12 months to 17 Nov 2026 (~every 2.1 days), counted once per pass by the build-time search | Contains modified Copernicus Sentinel data [year]. TODO: verify exact wording | Clouds block the view. Over an area this small cloud is close to all or nothing: the median pass had 98% cloud over the demo area, against 80% for the whole tile. 10 m pixels merge small features. SCL class meanings: TODO: verify against ESA's L2A product guide |
+| USGS Landsat Collection 2 Level-2, via [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/dataset/landsat-c2-l2) | Red, green and blue surface-reflectance bands (SR_B4/B3/B2, 30 m) composited into true colour; the pixel quality band (QA_PIXEL) read at build time for cloud and cloud-shadow masks over the demo area (bits: 0 fill, 1 dilated cloud, 2 cirrus, 3 cloud, 4 shadow; TODO: verify against the USGS product guide) | STAC at build time → COGs in the browser with an anonymous SAS token (~45 min, refreshed before expiry). Tier 1 only; each Sentinel-2 scene is paired with its nearest Landsat pass (≤ 30 days) | 68 Tier 1 passes over the demo area in the same 12 months (four overlapping WRS path/rows) | Landsat data courtesy of the U.S. Geological Survey. TODO: verify wording | 30 m pixels (900 m²) merge small habitats. Earth Search's copy is in a requester-pays bucket the browser can't read, hence Planetary Computer |
 | [GBIF](https://www.gbif.org/) occurrence density | Where biodiversity records exist | Maps API v2 vector tiles (MVT), live | Continuous | Records are CC0, CC BY or CC BY-NC per dataset. TODO: verify attribution format | Shows where people looked, not where species are |
 | [OpenAQ](https://openaq.org/) v3 | Air-quality station locations and metadata | REST at build time (API key stays server-side) | Varies by provider | Varies by data provider. TODO: verify | Sparse stations. Our coverage radius is a visual assumption, not a sensor property |
 | [OpenFreeMap](https://openfreemap.org/) basemap | Streets, labels | Keyless vector style | Weekly (TODO: verify) | © OpenMapTiles, © OpenStreetMap contributors (ODbL) | Basemap only |
@@ -75,11 +83,13 @@ _Verified and expanded as each layer is built (Steps 3–6). Claims marked `TODO
 ```mermaid
 flowchart LR
   subgraph Build time
-    S1[scripts/ STAC search] --> D1[data/scenes.json]
+    S1[scripts/ STAC search + pairing] --> D1[data/scenes.json<br/>data/landsat-scenes.json]
+    S1 --> S3[scripts/ read SCL / QA_PIXEL<br/>over the demo area]
+    S3 --> D3[data/cloud-masks/*.json<br/>+ area cloud %]
     S2[scripts/ OpenAQ fetch] --> D2[data/openaq-stations.json]
   end
   subgraph Browser
-    D1 & D2 --> APP[React app<br/>URL state + Zustand]
+    D1 & D2 & D3 --> APP[React app<br/>URL state + Zustand]
     APP --> ML[MapLibre basemap]
     APP --> DG[deck.gl overlay, interleaved]
     DG --> COG[COG layers<br/>Sentinel-2 / Landsat]
@@ -104,7 +114,9 @@ e2e/                  Playwright smoke + axe checks
 **Key decisions**
 - **Client-side COGs, no tile server.** The browser reads only the bytes it needs through HTTP range requests. It's free to host and the data stays at its open source.
 - **Build-time snapshots.** STAC results and OpenAQ stations are saved as JSON. The demo doesn't depend on live APIs, the OpenAQ key never reaches the browser, and data cards match what's on the map.
-- **No backend yet.** Annotations sit behind an `AnnotationStore` interface backed by `localStorage` and seed JSON. A real backend replaces it by implementing the same interface (list, create, reply, contest, change status) over HTTP, with no UI changes.
+- **Absence derived at build time.** Cloud and cloud-shadow masks come from each scene's own quality band (Sentinel-2 SCL, Landsat QA_PIXEL), read only over the demo area by `pnpm data:fetch` and saved as small files. The browser draws them as hatch without decoding extra bands, and every cloud % describes this area, not a 110–185 km scene.
+- **No backend yet.** Annotations sit behind an `AnnotationStore` interface backed by `localStorage` and seed JSON. A real backend replaces it by implementing the same interface (list, create, reply, contest, change status) over HTTP, with no UI changes. In the demo, notes never leave the contributor's device; a pin on someone's street is personal data, so a shared backend needs a privacy policy first.
+- **GitHub-backed review: considered, deferred.** Reviewing notes as pull requests would exclude non-technical contributors, publish every note under an account, and hard-code one governance model before it is co-designed. It remains a possible backend behind `AnnotationStore`.
 - **Interleaved rendering.** deck.gl draws inside MapLibre's WebGL context, so data sits under basemap labels. `@deck.gl/mapbox@9.4.1` still reads `map.transform`, which MapLibre v6 removed, so it is patched with `pnpm patch` (`patches/@deck.gl__mapbox@9.4.1.patch`, applied by `pnpm install` everywhere, Netlify included). Remove the patch once deck.gl ships a fix; pnpm errors if the version changes and the patch no longer applies.
 - **Curated scenes, shown as curated.** The scene picker shows why each scene was chosen and how many passes it was chosen from, because picking clear days silently is itself a bias.
 - **shadcn/ui on Base UI.** Accessible primitives we own as code, themed with tokens.
@@ -117,6 +129,7 @@ e2e/                  Playwright smoke + axe checks
 | TanStack Router | 1.170 |
 | MapLibre GL JS / deck.gl | 6.18 / 9.4 (`@deck.gl/core`, `@deck.gl/mapbox`) |
 | @developmentseed/deck.gl-geotiff | 0.10 (with `@deck.gl/layers`, `geo-layers`, `mesh-layers` 9.4) |
+| Build-time raster reading | `@cogeotiff/core` 9.5 + Node `zlib` + `proj4` 2.23 (devDependencies) |
 | Tailwind CSS / shadcn / Base UI | 4.3 / 4.23 / 1.9 |
 | Zod / Zustand | 4.6 / 5.1 |
 | Biome / Vitest / Playwright / axe-core | 2.6 / 5.1 / 1.65 / 4.14 |
@@ -145,7 +158,8 @@ pnpm dev                          # http://localhost:5173
 
 ## Quality
 
-- **Accessibility:** WCAG 2.2 AA. Every panel is keyboard-usable, map features are also listed, focus is visible, reduced motion is respected, and nothing relies on colour alone. The e2e test fails on any axe violation.
+- **Accessibility:** WCAG 2.2 AA. Every panel is keyboard-usable, map features are also listed, notes can be placed from the keyboard at the map centre, focus is visible, reduced motion is respected, and nothing relies on colour alone. The e2e test fails on any axe violation.
+- **Comprehension:** the grammar only works if people read it as intended. A small test (about five people, a few minutes each) checks whether the hatch reads as "not observed" rather than as a texture or a land type; findings go in `docs/`, and a "no" is a finding to report to LAS, not a failure to hide.
 - **Testing:** Vitest + Testing Library for logic and components; Playwright for the smoke test. CI runs lint, typecheck and tests on every push.
 - **Performance budget:** first meaningful map render under 3 s on a mid-range laptop over 4G. deck.gl and raster code are lazy-loaded. Check with `pnpm analyze` and Chrome DevTools throttling.
 
@@ -158,20 +172,26 @@ pnpm dev                          # http://localhost:5173
 - [x] **UI/UX pass 2 (panel IA, 17 Nov 2026):** the reusable layer-row pattern (`LayerRow`: title, source badge, visibility switch, expandable data card) and `LayerGroup` sections (today only "Imagery" — empty groups are never rendered); Sentinel-2 ships the first real data card, validated by `dataCardSchema` (every claim cites a numbered source or shows "TODO: verify") and rendered by the generic `DataCard`; its pass rate is measured from the manifest, not quoted; each scene card now explains its selection reason in one visible line. Expansion state lives in `layer-ui-store`. Landsat and later layers plug into the same row.
 - [x] **Step 4a:** Sentinel-2 drawn from its B04/B03/B02 bands with `MultiCOGLayer` (rescale computed from each scene's STAC `raster:bands` scale/offset; display max 0.20 reflectance, matched to ESA's TCI look). Past finest detail (`isSensorPixelVisiblyEnlarged`, ~zoom 13.8) pixels switch to hard-edged squares via `resampling: "nearest"`, with no re-download; the legend entry and panel note use the same check, and the misaligned Web Mercator grid is off.
 - [x] **Step 4b-1:** Landsat 8/9 as the 30 m comparison for Sentinel-2. `pnpm data:fetch` keeps Tier 1 passes covering the demo area (one per pass), pairs every Sentinel-2 scene with its nearest Landsat pass and adds the clearest same-day pair (2 May 2026, 14 min apart, both cloud-free) as a fourth scene; writes `data/landsat-scenes.json`. The browser fetches a Planetary Computer SAS token only when Landsat is chosen and refreshes it before expiry. One shared `useTrueColorLayer` draws either sensor, keeps the previous image until the next loads, and switches to hard-edged pixels via the same check (Landsat ~zoom 12.2). A two-option control "Sentinel-2 · 10 m | Landsat · 30 m" (URL `imagery`) flips the same view; legend, note and loading text follow the active sensor. Each scene card describes both halves of its pair (satellite, time or gap, pixel size, cloud) and marks the one on the map. Deduplicating passes corrected the Sentinel-2 count from 209 to 176.
+- [x] **Step 5a: absence before polish.** `pnpm data:fetch` reads each Sentinel-2 scene's SCL band (and each Landsat partner's QA_PIXEL) over the demo area only; saves cloud and cloud-shadow masks plus **cloud % for the demo area**, which replaces the tile-level figure on cards and in scene selection. The map draws masked pixels as the `NoData` hatch, the legend's "Hatch means no data" becomes true on the map, and selection rules ("clearest", "partly cloudy") describe Tempelhof rather than the whole tile. Medium-probability cloud (SCL 8, Landsat dilated cloud) is drawn with the `LowConfidence` stipple; cloud, cirrus, shadow and no data (SCL 0, 1, 3, 9, 10) with the `NoData` hatch. Masks are rectangles on the bands' real pixel edges, loaded lazily per scene (`data/cloud-masks/`). Reads 244 quality bands in ~70 s with `@cogeotiff/core` + Node's `zlib` + `proj4` (`@developmentseed/geotiff` needs the browser's `DOMParser`). Judging by the area changed the picks: 15 Nov is now both most recent and clearest (0% cloud here, 18% for the tile).
 - [ ] Step 4b-2: panel polish for the comparison (row title that names the active sensor), `buildLandsatDataCard`, and the Copernicus/USGS attribution wording verified to clear both licence "TODO: verify" badges.
-- [ ] Step 5: Rest of the uncertainty grammar (NoData hatch over cloud-masked pixels, LowConfidence, StaleData) with legend entries; Blind spots toggle; ResolutionGhost grid aligned to each scene's real pixel boundaries (today it shows pixel size on a Web Mercator grid); tablet panel (iPad portrait gives the map only half the width: narrower or collapsible); reflow check at 320 px; design review #1. Legend, outline, bottom sheet and the phone/tablet test projects shipped in UI/UX pass 1.
+- [ ] Step 5: Rest of the uncertainty grammar (StaleData; LowConfidence beyond cloud masks) with legend entries; the Blind spots view (cloud masks from 5a, out-of-range areas, and flagged notes once Step 7 lands); ResolutionGhost grid aligned to each scene's real pixel boundaries (today it shows pixel size on a Web Mercator grid); tablet panel (iPad portrait gives the map only half the width: narrower or collapsible); reflow check at 320 px; design review #1. Legend, outline, bottom sheet and the phone/tablet test projects shipped in UI/UX pass 1.
 - [ ] Step 6: GBIF density + OpenAQ stations with coverage radii + data cards
-- [ ] Step 7: Typed annotations, AnnotationStore, seed data
+- [ ] Step 7: Typed annotations (type first, form adapts; view + data version stored; "this is a blind spot" flag; keyboard placement at map centre), AnnotationStore, seed data labelled illustrative. Shape the annotation schema so it maps onto the W3C Web Annotation model (see Related work)
 - [ ] Step 8: Review queue, About/methodology page, attribution control
-- [ ] Step 9: Accessibility, performance and final design review
+- [ ] Step 9: Accessibility, performance, the hatch comprehension test (see Quality) and final design review
 - [ ] Step 10: Production deploy; live URL; final README pass
 
-**Next:** Step 4.
+**Next:** Step 4b-2.
+
+## Related work
+
+- **[Recogito](https://github.com/recogito)** ([Pelagios Network](https://pelagios.org/)): collaborative annotation of texts, images and maps, from the digital humanities. Not adopted here, since this demo needs typed, sensor-aware notes on a live map, but close in spirit. Its open-source annotation libraries use the W3C Web Annotation data model.
+- **[W3C Web Annotation Data Model](https://www.w3.org/TR/annotation-model/)**: an open standard for annotations. Designing our annotation schema to map onto it means notes could later be exported to Recogito and similar tools, a cheap step towards LAS's question 4 (sustaining the shared space).
 
 ## Roadmap (fellowship year)
 
 - Co-design review and governance rules with LAS's community.
-- A real backend and accounts behind `AnnotationStore`.
+- A real backend and accounts behind `AnnotationStore`, with a privacy policy for location-based notes (a GitHub-backed store is one option, see Key decisions).
 - More datasets and places, chosen with the community.
 - Publish the uncertainty and absence components as a reusable package.
 
