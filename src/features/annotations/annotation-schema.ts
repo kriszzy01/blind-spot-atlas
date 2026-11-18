@@ -5,7 +5,8 @@ import { z } from 'zod'
  * as data, so each kind requires its own field and gets its own marker shape.
  *
  * Field names lean on the W3C Web Annotation model so notes can be exported later:
- * `text` is the body, `target` is what the note points at, `createdAt` is `created`.
+ * `text` is the body, `target` is what the note points at, `creator` is the author and
+ * `createdAt` is `created`.
  */
 export const annotationKinds = [
   'measurement',
@@ -33,12 +34,53 @@ const pointSchema = z.tuple([z.number().min(-180).max(180), z.number().min(-90).
 
 const referenceSchema = z.object({ label: z.string().min(1), url: z.url() })
 
+/** Speculation framings: an open question, or a what-if. */
+export const speculationFramings = ['question', 'what-if'] as const
+
+/**
+ * The rules for the fields people type, with messages written for them. Shared by stored
+ * notes (below) and the add-note form, so the form can never accept a note the store rejects.
+ */
+export const annotationFieldSchemas = {
+  title: z
+    .string()
+    .trim()
+    .min(1, 'Give the note a short title.')
+    .max(80, 'Keep the title under 80 characters.'),
+  text: z
+    .string()
+    .trim()
+    .min(1, 'Write the note.')
+    .max(1000, 'Keep the note under 1000 characters.'),
+  creatorName: z
+    .string()
+    .trim()
+    .min(1, 'Add your name.')
+    .max(60, 'Keep the name under 60 characters.'),
+  methodOrSource: z
+    .string()
+    .trim()
+    .min(1, 'Say how it was measured, or where the figure comes from.')
+    .max(300, 'Keep this under 300 characters.'),
+  layersRead: z
+    .array(z.enum(readableLayerIds))
+    .min(1, 'Choose at least one layer this reading is based on.'),
+  relationshipToPlace: z
+    .string()
+    .trim()
+    .min(1, 'Say how you know this place, e.g. you live or work nearby.')
+    .max(300, 'Keep this under 300 characters.'),
+  framing: z.enum(speculationFramings, {
+    error: 'Choose whether this is a question or a what-if.',
+  }),
+}
+
 const baseAnnotationSchema = z.object({
   id: z.string().min(1),
   /** Short heading for lists. */
-  title: z.string().trim().min(1).max(80),
+  title: annotationFieldSchemas.title,
   /** The note itself (W3C body). */
-  text: z.string().trim().min(1).max(1000),
+  text: annotationFieldSchemas.text,
   /** Where it points (W3C target): a point plus a rough extent. */
   target: z.object({
     point: pointSchema,
@@ -60,6 +102,8 @@ const baseAnnotationSchema = z.object({
     acquiredAt: z.iso.datetime(),
     manifestGeneratedAt: z.iso.datetime(),
   }),
+  /** Who wrote it (W3C creator). Required: every note is someone's, never anonymous data. */
+  creator: z.object({ name: annotationFieldSchemas.creatorName }),
   /** Adds the note to the Blind spots view, keeping its kind's look. */
   isBlindSpot: z.boolean(),
   status: z.enum(annotationStatuses),
@@ -76,19 +120,19 @@ const baseAnnotationSchema = z.object({
 export const annotationSchema = z.discriminatedUnion('kind', [
   baseAnnotationSchema.extend({
     kind: z.literal('measurement'),
-    methodOrSource: z.string().trim().min(1).max(300),
+    methodOrSource: annotationFieldSchemas.methodOrSource,
   }),
   baseAnnotationSchema.extend({
     kind: z.literal('interpretation'),
-    layersRead: z.array(z.enum(readableLayerIds)).min(1),
+    layersRead: annotationFieldSchemas.layersRead,
   }),
   baseAnnotationSchema.extend({
     kind: z.literal('situated-knowledge'),
-    relationshipToPlace: z.string().trim().min(1).max(300),
+    relationshipToPlace: annotationFieldSchemas.relationshipToPlace,
   }),
   baseAnnotationSchema.extend({
     kind: z.literal('speculation'),
-    framing: z.enum(['question', 'what-if']),
+    framing: annotationFieldSchemas.framing,
   }),
 ])
 

@@ -5,9 +5,16 @@
     "title": "Example: soil moisture after rain",
     "text": "Example of a measurement note: a soil-moisture reading taken here after rain. A measurement always says how it was taken, so others can judge it.",
     "methodOrSource": "Example: hand-held soil-moisture probe, with the depth and time of the reading",
-    "target": { "point": [13.401, 52.472], "roughSize": "about-50-m" },
+    "target": {
+      "point": [13.401, 52.472],
+      "roughSize": "about-50-m"
+    },
     "view": {
-      "camera": { "lng": 13.401, "lat": 52.472, "zoom": 15 },
+      "camera": {
+        "lng": 13.401,
+        "lat": 52.472,
+        "zoom": 15
+      },
       "imagery": "sentinel2",
       "sceneId": "S2A_T33UUU_20261115T101213_L2A"
     },
@@ -16,6 +23,9 @@
       "sceneId": "S2A_T33UUU_20261115T101213_L2A",
       "acquiredAt": "2026-11-15T10:16:18.376000Z",
       "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
+    },
+    "creator": {
+      "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": false,
     "status": "proposed",
@@ -28,9 +38,16 @@
     "title": "Example: a low-cost air sensor at the field's edge",
     "text": "Example of a measurement note: someone running a low-cost air-quality sensor at this edge of the field logs a reading here, naming the sensor and when it was read.",
     "methodOrSource": "Example: the sensor model and logging interval would go here",
-    "target": { "point": [13.399, 52.48], "roughSize": "spot" },
+    "target": {
+      "point": [13.399, 52.48],
+      "roughSize": "spot"
+    },
     "view": {
-      "camera": { "lng": 13.399, "lat": 52.48, "zoom": 15 },
+      "camera": {
+        "lng": 13.399,
+        "lat": 52.48,
+        "zoom": 15
+      },
       "imagery": "sentinel2",
       "sceneId": "S2A_T33UUU_20261115T101213_L2A"
     },
@@ -39,6 +56,9 @@
       "sceneId": "S2A_T33UUU_20261115T101213_L2A",
       "acquiredAt": "2026-11-15T10:16:18.376000Z",
       "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
+    },
+    "creator": {
+      "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": false,
     "status": "proposed",
@@ -51,9 +71,16 @@
     "title": "Example: reading the meadow's colour as dry grass",
     "text": "Example of an interpretation: someone comparing the March and August images might read the meadow's colour here as dry summer grass. That is a reading of the true-colour layer, not a measurement.",
     "layersRead": ["sentinel2"],
-    "target": { "point": [13.396, 52.47], "roughSize": "about-200-m" },
+    "target": {
+      "point": [13.396, 52.47],
+      "roughSize": "about-200-m"
+    },
     "view": {
-      "camera": { "lng": 13.396, "lat": 52.47, "zoom": 15 },
+      "camera": {
+        "lng": 13.396,
+        "lat": 52.47,
+        "zoom": 15
+      },
       "imagery": "sentinel2",
       "sceneId": "S2C_T33UUU_20260808T101753_L2A"
     },
@@ -62,6 +89,9 @@
       "sceneId": "S2C_T33UUU_20260808T101753_L2A",
       "acquiredAt": "2026-08-08T10:26:10.329000Z",
       "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
+    },
+    "creator": {
+      "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": false,
     "status": "proposed",
@@ -74,9 +104,16 @@
     "title": "Example: how sharp do edges look at 10 m and 30 m?",
     "text": "Example of an interpretation: someone flipping between Sentinel-2 and Landsat might read how sharply paths and edges show here as a sign of each sensor's pixel size.",
     "layersRead": ["sentinel2", "landsat"],
-    "target": { "point": [13.405, 52.4735], "roughSize": "about-200-m" },
+    "target": {
+      "point": [13.405, 52.4735],
+      "roughSize": "about-200-m"
+    },
     "view": {
-      "camera": { "lng": 13.405, "lat": 52.4735, "zoom": 15 },
+      "camera": {
+        "lng": 13.405,
+        "lat": 52.4735,
+        "zoom": 15
+      },
       "imagery": "landsat",
       "sceneId": "S2B_T33UUU_20260323T101255_L2A"
     },
@@ -85,6 +122,9 @@
       "sceneId": "LC08_L2SP_193023_20260323_02_T1",
       "acquiredAt": "2026-03-23T10:02:18.466391Z",
       "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
+    },
+    "creator": {
+      "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": false,
     "status": "proposed",
@@ -97,9 +137,16 @@
     "title": "Example: water collects in this corner after heavy rain",
     "text": "Example of local knowledge: a resident might note that this corner holds water for a day or two after heavy spring rain. Water that brief is easy for satellites to miss here: Sentinel-2 passed about every 2 days in the last year, and the median pass was 98% cloud over this area (see the Sentinel-2 data card).",
     "relationshipToPlace": "Example: lives next to the field (invented)",
-    "target": { "point": [13.3935, 52.4722], "roughSize": "about-50-m" },
+    "target": {
+      "point": [13.3935, 52.4722],
+      "roughSize": "about-50-m"
+    },
     "view": {
-      "camera": { "lng": 13.3935, "lat": 52.4722, "zoom": 15 },
+      "camera": {
+        "lng": 13.3935,
+        "lat": 52.4722,
+        "zoom": 15
+      },
       "imagery": "sentinel2",
       "sceneId": "S2A_T33UUU_20261115T101213_L2A"
     },
@@ -108,6 +155,9 @@
       "sceneId": "S2A_T33UUU_20261115T101213_L2A",
       "acquiredAt": "2026-11-15T10:16:18.376000Z",
       "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
+    },
+    "creator": {
+      "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": true,
     "status": "proposed",
@@ -120,9 +170,16 @@
     "title": "Allmende-Kontor community garden",
     "text": "Example of local knowledge: a gardener here might note which beds are watered by hand in dry spells, so green in a summer image can mean people, not rain.",
     "relationshipToPlace": "Example: a gardener here (invented)",
-    "target": { "point": [13.41709, 52.47447], "roughSize": "about-50-m" },
+    "target": {
+      "point": [13.41709, 52.47447],
+      "roughSize": "about-50-m"
+    },
     "view": {
-      "camera": { "lng": 13.41709, "lat": 52.47447, "zoom": 16 },
+      "camera": {
+        "lng": 13.41709,
+        "lat": 52.47447,
+        "zoom": 16
+      },
       "imagery": "sentinel2",
       "sceneId": "S2A_T33UUU_20261115T101213_L2A"
     },
@@ -131,6 +188,9 @@
       "sceneId": "S2A_T33UUU_20261115T101213_L2A",
       "acquiredAt": "2026-11-15T10:16:18.376000Z",
       "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
+    },
+    "creator": {
+      "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": false,
     "status": "proposed",
@@ -150,9 +210,16 @@
     "title": "Example: what happens on the field at night?",
     "text": "Example of a speculation: what would this place show at night? Every image in this atlas was taken between about 09:55 and 10:30 UTC (see the scene cards), so evenings and nights are a blind spot here.",
     "framing": "what-if",
-    "target": { "point": [13.4, 52.475], "roughSize": "about-200-m" },
+    "target": {
+      "point": [13.4, 52.475],
+      "roughSize": "about-200-m"
+    },
     "view": {
-      "camera": { "lng": 13.4, "lat": 52.475, "zoom": 15 },
+      "camera": {
+        "lng": 13.4,
+        "lat": 52.475,
+        "zoom": 15
+      },
       "imagery": "sentinel2",
       "sceneId": "S2A_T33UUU_20261115T101213_L2A"
     },
@@ -161,6 +228,9 @@
       "sceneId": "S2A_T33UUU_20261115T101213_L2A",
       "acquiredAt": "2026-11-15T10:16:18.376000Z",
       "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
+    },
+    "creator": {
+      "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": true,
     "status": "proposed",
@@ -173,9 +243,16 @@
     "title": "Example: would a heat layer show the paved areas warming?",
     "text": "Example of a speculation: would a surface-temperature layer show paved areas here warming faster than the grass on a summer day? Nothing in this atlas measures surface temperature yet.",
     "framing": "question",
-    "target": { "point": [13.393, 52.4765], "roughSize": "spot" },
+    "target": {
+      "point": [13.393, 52.4765],
+      "roughSize": "spot"
+    },
     "view": {
-      "camera": { "lng": 13.393, "lat": 52.4765, "zoom": 15 },
+      "camera": {
+        "lng": 13.393,
+        "lat": 52.4765,
+        "zoom": 15
+      },
       "imagery": "sentinel2",
       "sceneId": "S2A_T33UUU_20261115T101213_L2A"
     },
@@ -184,6 +261,9 @@
       "sceneId": "S2A_T33UUU_20261115T101213_L2A",
       "acquiredAt": "2026-11-15T10:16:18.376000Z",
       "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
+    },
+    "creator": {
+      "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": false,
     "status": "proposed",

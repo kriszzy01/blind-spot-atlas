@@ -125,4 +125,18 @@ describe('createLocalAnnotationStore', () => {
     expect(wasSaved).toBe(false)
     expect(store.list().at(-1)?.id).toBe('device-note')
   })
+
+  it('deletes only notes made on this device, and saves the change', () => {
+    const storage = createMemoryStorage()
+    const store = createLocalAnnotationStore({ seeds: seedAnnotations, getStorage: () => storage })
+    store.create(deviceNote)
+    expect(store.isDeviceNote(deviceNote.id)).toBe(true)
+    expect(store.isDeviceNote(firstSeed.id)).toBe(false)
+
+    expect(store.remove(firstSeed.id)).toEqual({ wasRemoved: false, wasSaved: false })
+    expect(store.remove(deviceNote.id)).toEqual({ wasRemoved: true, wasSaved: true })
+
+    expect(store.list()).toHaveLength(seedAnnotations.length)
+    expect(JSON.parse(storage.getItem(ANNOTATION_STORAGE_KEY) ?? '[]')).toEqual([])
+  })
 })
