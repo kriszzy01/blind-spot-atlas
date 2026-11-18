@@ -159,7 +159,6 @@ pnpm dev                          # http://localhost:5173
 ## Quality
 
 - **Accessibility:** WCAG 2.2 AA. Every panel is keyboard-usable, map features are also listed, notes can be placed from the keyboard at the map centre, focus is visible, reduced motion is respected, and nothing relies on colour alone. The e2e test fails on any axe violation.
-- **Comprehension:** the grammar only works if people read it as intended. A small test (about five people, a few minutes each) checks whether the hatch reads as "not observed" rather than as a texture or a land type; findings go in `docs/`, and a "no" is a finding to report to LAS, not a failure to hide.
 - **Testing:** Vitest + Testing Library for logic and components; Playwright for the smoke test. CI runs lint, typecheck and tests on every push.
 - **Performance budget:** first meaningful map render under 3 s on a mid-range laptop over 4G. deck.gl and raster code are lazy-loaded. Check with `pnpm analyze` and Chrome DevTools throttling.
 
@@ -183,10 +182,10 @@ pnpm dev                          # http://localhost:5173
 - [x] **Step 7c: blind spots and export.** The add-note form has "This is a blind spot" (the note keeps its kind's look, so local knowledge never reads as measured absence), and the map's right-click menu gains "Flag a blind spot here", which opens the form with it ticked. Flagged notes show a "Blind spot" label in the list, popup and tooltip; their map treatment waits for the Blind spots view (Step 5). "Download notes" saves every note on this device as a W3C Web Annotation collection (JSON-LD): the kind becomes the motivation (measurement → describing, interpretation → assessing, situated knowledge → commenting, speculation → questioning), the text, the kind's own field and tags (kind, blind spot, illustrative) become bodies, and the targets are the exact image (its STAC item) and the place as a geo URI (RFC 5870) with the rough size as its uncertainty. W3C has no map selector of its own, so tools may list the place without drawing it. The title travels as schema.org `name`.
 - [x] **Step 7: Typed annotations** (7a–7c above).
 - [ ] Step 8: Review queue, About/methodology page, attribution control
-- [ ] Step 9: Accessibility, performance, the hatch comprehension test (see Quality) and final design review
+- [ ] Step 9: Accessibility, performance and final design review
 - [ ] Step 10: Production deploy; live URL; final README pass. Decide the data cards' unlinked project-rule sources ("scene selection rules", "pairing rules"): link them to the scripts on GitHub if the repo goes public, otherwise drop them (the claims keep their other sources)
 
-**Next:** the hatch comprehension check from Step 9 (about five people, a few minutes each: does the hatch read as "not observed"?), then Step 5. No more Landsat work before the LOI.
+**Next:** Step 5. No more Landsat work before the LOI.
 
 ## Related work
 
