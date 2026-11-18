@@ -79,7 +79,7 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
   const hasSecondRow = labelPlacements.some((placement) => placement.row === 1)
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-2.5">
       <p id={headingId} className="text-sm font-medium text-pretty">
         {sentinel2Scenes.length} scenes picked from {scenesCoveringArea} passes in the last{' '}
         {MONTHS_PER_YEAR} months

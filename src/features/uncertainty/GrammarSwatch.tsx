@@ -1,11 +1,7 @@
 import { cn } from '@/lib/utils'
 
 /** What the map draws, by meaning: the swatch shows exactly that look. */
-export type GrammarSwatchKind =
-  | 'not-observed'
-  | 'possibly-cloud'
-  | 'out-of-range'
-  | 'enlarged-pixels'
+export type GrammarSwatchKind = 'enlarged-pixels'
 
 /** A 16 × 12 box, the shared size of every grammar swatch. */
 const SWATCH_BOX_CLASS_NAME =
@@ -23,39 +19,6 @@ export function GrammarSwatch({
   className?: string
 }) {
   switch (kind) {
-    case 'not-observed':
-      return (
-        <span
-          aria-hidden="true"
-          className={cn(SWATCH_BOX_CLASS_NAME, 'grammar-nodata-hatch', className)}
-        />
-      )
-    case 'possibly-cloud':
-      return (
-        <span
-          aria-hidden="true"
-          className={cn(SWATCH_BOX_CLASS_NAME, 'grammar-lowconfidence-stipple', className)}
-        />
-      )
-    case 'out-of-range':
-      // Like the map: the muted veil outside (left), the study area inside (right, page
-      // colour), and between them the outline's dark dashes over its light line.
-      return (
-        <span
-          aria-hidden="true"
-          className={cn(SWATCH_BOX_CLASS_NAME, 'bg-background', className)}
-          style={{
-            backgroundImage: [
-              'repeating-linear-gradient(to bottom, var(--grammar-coverage-edge-color) 0 3px, transparent 3px 5px)',
-              'linear-gradient(var(--grammar-coverage-edge-halo), var(--grammar-coverage-edge-halo))',
-              'linear-gradient(var(--grammar-out-of-range-veil), var(--grammar-out-of-range-veil))',
-            ].join(', '),
-            backgroundSize: '2px 100%, 2px 100%, 6px 100%',
-            backgroundPosition: '6px 0, 6px 0, 0 0',
-            backgroundRepeat: 'no-repeat',
-          }}
-        />
-      )
     case 'enlarged-pixels':
       // Four hard-edged blocks: the look of enlarged pixels, in neutral tones.
       return (

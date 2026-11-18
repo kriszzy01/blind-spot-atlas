@@ -126,13 +126,13 @@ export function NowViewing({
         sensor={image.sensor}
         isDimmed={!isImageryVisible}
       />
-      <p className="mt-2 text-xs text-pretty text-muted-foreground">
+      <p className="mt-1.5 text-xs text-pretty text-muted-foreground">
         Measured over this study area from the scene&apos;s own quality band.
       </p>
-      <p className="mt-4 text-sm text-pretty">
+      <p className="mt-3 text-sm text-pretty">
         {selectionReasonExplanations[scene.selectionReason]}
       </p>
-      <p className="mt-1.5 text-sm text-pretty text-muted-foreground tabular-nums">{pairedLine}</p>
+      <p className="mt-1 text-sm text-pretty text-muted-foreground tabular-nums">{pairedLine}</p>
     </div>
   )
 }
@@ -155,7 +155,7 @@ function AreaCoverBars({
   return (
     <div
       className={cn(
-        'mt-4 space-y-2',
+        'mt-3 space-y-2',
         isDimmed &&
           '[&_.grammar-lowconfidence-stipple]:opacity-50 [&_.grammar-nodata-hatch]:opacity-50',
       )}

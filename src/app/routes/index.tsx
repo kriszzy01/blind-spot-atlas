@@ -17,7 +17,6 @@ import { buildAnnotationMapFeatures } from '@/features/annotations/annotation-ma
 import { annotationStore, useAnnotations } from '@/features/annotations/annotation-store'
 import { useAnnotationUiStore } from '@/features/annotations/annotation-ui-store'
 import { DownloadNotesButton } from '@/features/annotations/DownloadNotesButton'
-import { NotesKey } from '@/features/annotations/NotesKey'
 import { ImageryControls } from '@/features/layers/ImageryControls'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { LayerGroup } from '@/features/layers/LayerGroup'
@@ -105,11 +104,6 @@ function MapRoute() {
       : activeScene.sceneId
     : null
   const cloudMask = useCloudMask(imageOnScreenSceneId)
-  const imageOnScreenCover = isImageryVisible
-    ? isLandsatChosen && landsatPartner
-      ? { areaCover: landsatPartner.scene.areaCover, sensor: 'landsat' as const }
-      : { areaCover: activeScene.areaCover, sensor: 'sentinel2' as const }
-    : null
 
   const annotations = useAnnotations()
   // The Blind spots view shows only flagged notes, on the map and in the list alike.
@@ -117,10 +111,6 @@ function MapRoute() {
     () =>
       isBlindSpotsView ? annotations.filter((annotation) => annotation.isBlindSpot) : annotations,
     [annotations, isBlindSpotsView],
-  )
-  const flaggedNoteCount = useMemo(
-    () => annotations.filter((annotation) => annotation.isBlindSpot).length,
-    [annotations],
   )
   const selectedAnnotationId = useAnnotationUiStore((state) => state.selectedAnnotationId)
   const toggleAnnotation = useAnnotationUiStore((state) => state.toggleAnnotation)
@@ -450,15 +440,7 @@ function MapRoute() {
               />
             </ImageryControls>
             <LayerGroup title="Blind spots">
-              <BlindSpotsPanel
-                isOn={isBlindSpotsView}
-                onChange={handleBlindSpotsViewChange}
-                imageCover={imageOnScreenCover}
-                flaggedNoteCount={flaggedNoteCount}
-              />
-            </LayerGroup>
-            <LayerGroup title="Notes key">
-              <NotesKey />
+              <BlindSpotsPanel isOn={isBlindSpotsView} onChange={handleBlindSpotsViewChange} />
             </LayerGroup>
             <MethodLink />
           </PanelTabs.Layers>
