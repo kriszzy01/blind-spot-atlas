@@ -5,6 +5,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/design-system/compon
 interface PanelTabsRootProps {
   /** Shown on the Notes tab, so people can tell at a glance whether notes exist. */
   notesCount: number
+  /**
+   * A small control shown right of the Layers tab's label (the sources-and-method link).
+   * It sits beside the tabs, not inside one: a link inside a tab button is invalid HTML and
+   * would break the tabs' keyboard behaviour. It takes the next tab stop after the tabs.
+   */
+  layersTabAction?: ReactNode
   /** The sections: `<PanelTabs.Layers>` and `<PanelTabs.Notes>`. */
   children: ReactNode
 }
@@ -23,7 +29,7 @@ interface PanelTabsSectionProps {
  *     <PanelTabs.Notes>…</PanelTabs.Notes>
  *   </PanelTabs>
  */
-function PanelTabsRoot({ notesCount, children }: PanelTabsRootProps) {
+function PanelTabsRoot({ notesCount, layersTabAction, children }: PanelTabsRootProps) {
   const activeTab = usePanelTabsStore((state) => state.activeTab)
   const setActiveTab = usePanelTabsStore((state) => state.setActiveTab)
 
@@ -42,23 +48,32 @@ function PanelTabsRoot({ notesCount, children }: PanelTabsRootProps) {
           tabs run edge to edge as the panel's header (on desktop they also rise into the
           panel's top padding; on phones the sheet's handle sits above them). The panel's
           own edges stand in for the outer borders. */}
-      <TabsList
-        variant="folder"
-        aria-label="Panel sections"
-        className="-mx-(--space-panel) w-auto shrink-0 md:-mt-(--space-panel) [&>*]:border-t-0 [&>*:first-child]:border-l-0 [&>*:last-child]:border-r-0"
-      >
-        <TabsTrigger value="layers">Layers</TabsTrigger>
-        <TabsTrigger value="notes">
-          Notes
-          <span
-            aria-hidden="true"
-            className="rounded-full bg-muted-foreground/15 px-1.5 text-[10px] tabular-nums"
-          >
-            {notesCount}
+      <div className="relative flex shrink-0 flex-col md:-mt-(--space-panel)">
+        <TabsList
+          variant="folder"
+          aria-label="Panel sections"
+          className="-mx-(--space-panel) w-auto [&>*]:border-t-0 [&>*:first-child]:border-l-0 [&>*:last-child]:border-r-0"
+        >
+          <TabsTrigger value="layers">Layers</TabsTrigger>
+          <TabsTrigger value="notes">
+            Notes
+            <span
+              aria-hidden="true"
+              className="rounded-full bg-muted-foreground/15 px-1.5 text-[10px] tabular-nums"
+            >
+              {notesCount}
+            </span>
+            <span className="sr-only"> ({notesCount})</span>
+          </TabsTrigger>
+        </TabsList>
+        {layersTabAction ? (
+          // The Layers tab spans the left half of the full-bleed strip, so its label is centred
+          // a quarter of the way across (less half the bleed); the action sits just right of it.
+          <span className="absolute top-1/2 left-[calc(25%-var(--space-panel)/2+1.875rem)] -translate-y-1/2">
+            {layersTabAction}
           </span>
-          <span className="sr-only"> ({notesCount})</span>
-        </TabsTrigger>
-      </TabsList>
+        ) : null}
+      </div>
       {children}
     </Tabs>
   )

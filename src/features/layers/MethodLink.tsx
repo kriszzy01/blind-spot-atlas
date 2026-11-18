@@ -1,24 +1,30 @@
 import { Link } from '@tanstack/react-router'
-import { BookOpenIcon } from 'lucide-react'
+import { InfoIcon } from 'lucide-react'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/design-system/components/ui/tooltip'
 
 /** The anchor on the About page that MethodLink points at. */
 export const SOURCES_AND_METHOD_ANCHOR = 'sources-and-method'
 
-/** The Layers tab's last line: where every layer comes from and how the scenes were picked. */
+/**
+ * An info icon beside the Layers tab's label, linking to where every layer comes from and how
+ * the scenes were picked. The tooltip is a hint; the accessible name carries the meaning.
+ */
 export function MethodLink() {
   return (
-    <div className="mt-8">
-      <Link
-        to="/about"
-        hash={SOURCES_AND_METHOD_ANCHOR}
-        className="inline-flex items-center gap-1.5 text-sm font-medium underline decoration-border underline-offset-4 hover:decoration-foreground focus-visible:rounded-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Link
+            to="/about"
+            hash={SOURCES_AND_METHOD_ANCHOR}
+            aria-label="Sources and method"
+            className="grid size-6 place-items-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          />
+        }
       >
-        <BookOpenIcon aria-hidden="true" className="size-4" />
-        Sources and method
-      </Link>
-      <p className="mt-1 text-xs text-pretty text-muted-foreground">
-        Where every layer comes from, and how the scenes were picked.
-      </p>
-    </div>
+        <InfoIcon aria-hidden="true" className="size-3.5" />
+      </TooltipTrigger>
+      <TooltipContent side="bottom">Sources and method</TooltipContent>
+    </Tooltip>
   )
 }
