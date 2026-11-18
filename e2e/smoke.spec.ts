@@ -259,3 +259,27 @@ test('flags a blind spot from the map menu, then downloads the notes as W3C anno
   expect(flagged.motivation).toBe('commenting')
   expect(flagged.body.map((body: { value: string }) => body.value)).toContain('Blind spot')
 })
+
+test('nothing is wider than a 320 px screen', async ({ browser }, testInfo) => {
+  // A plain browser, not phone emulation: emulated phones zoom out to fit wide pages, which
+  // hid a header that overflowed at 320 px.
+  test.skip(testInfo.project.name !== 'chromium')
+  const context = await browser.newContext({
+    baseURL: testInfo.project.use.baseURL,
+    viewport: { width: 320, height: 640 },
+  })
+  const page = await context.newPage()
+  const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth)
+
+  await page.goto('/?blindSpots=true')
+  await expect(page.getByRole('button', { name: 'Map legend' })).toBeInViewport()
+  expect(await pageWidth()).toBeLessThanOrEqual(320)
+
+  await page.getByRole('button', { name: 'Map panel' }).click()
+  await page.getByRole('button', { name: 'Map panel' }).click()
+  expect(await pageWidth()).toBeLessThanOrEqual(320)
+
+  await page.goto('/about')
+  expect(await pageWidth()).toBeLessThanOrEqual(320)
+  await context.close()
+})

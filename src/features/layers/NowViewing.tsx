@@ -67,7 +67,7 @@ function AreaCoverBar({
       </span>
       <span className="text-right tabular-nums">{totalPercent}%</span>
       {breakdown ? (
-        <span className="col-start-2 mt-1 text-xs text-muted-foreground tabular-nums">
+        <span className="col-span-2 col-start-2 mt-1 text-xs text-muted-foreground tabular-nums">
           {breakdown}
         </span>
       ) : null}

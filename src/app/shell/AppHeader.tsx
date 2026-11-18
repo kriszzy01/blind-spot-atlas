@@ -7,10 +7,13 @@ const navigationItems = [
   { to: '/about', label: 'About' },
 ] as const
 
-/** Top bar: hatched mark, project name and primary navigation. Review rejoins in Step 8. */
+/**
+ * Top bar: hatched mark, project name and primary navigation. Review rejoins in Step 8.
+ * Below 400 px the spacing tightens (not the content), so it fits a 320 px screen.
+ */
 export function AppHeader() {
   return (
-    <header className="flex h-12 items-center justify-between gap-4 border-b border-border px-[var(--space-gutter)]">
+    <header className="flex h-12 items-center justify-between gap-4 border-b border-border px-[var(--space-gutter)] max-[25rem]:gap-2 max-[25rem]:px-4">
       <Link to="/" className="flex min-w-0 items-center gap-2.5">
         <span className="relative" aria-hidden="true">
           <span className="grammar-nodata-hatch block size-5 rounded-[5px] ring-1 ring-border" />
@@ -28,7 +31,7 @@ export function AppHeader() {
               <li key={navigationItem.to}>
                 <Link
                   to={navigationItem.to}
-                  className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[status=active]:font-medium data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
+                  className="rounded-md px-3 py-1.5 text-sm max-[25rem]:px-1.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring data-[status=active]:font-medium data-[status=active]:text-foreground data-[status=active]:underline data-[status=active]:underline-offset-4"
                   activeOptions={{ exact: true, includeSearch: false }}
                 >
                   {navigationItem.label}
