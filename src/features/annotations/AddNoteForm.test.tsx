@@ -3,9 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AddNoteForm } from '@/features/annotations/AddNoteForm'
 
-function renderForm() {
+function renderForm(startsAsBlindSpot = false) {
   const handlers = { onMove: vi.fn(), onCancel: vi.fn(), onSave: vi.fn() }
-  render(<AddNoteForm point={[13.4, 52.475]} {...handlers} />)
+  render(<AddNoteForm point={[13.4, 52.475]} startsAsBlindSpot={startsAsBlindSpot} {...handlers} />)
   return handlers
 }
 
@@ -58,5 +58,21 @@ describe('AddNoteForm', () => {
       roughSize: 'about-50-m',
       creatorName: 'Ada',
     })
+  })
+
+  it('starts with the blind-spot box ticked when flagged from the map, and saves it', async () => {
+    const user = userEvent.setup()
+    const handlers = renderForm(true)
+
+    await user.click(screen.getByRole('radio', { name: /Speculation/ }))
+    expect(screen.getByRole('checkbox', { name: 'This is a blind spot' })).toBeChecked()
+    await user.click(screen.getByRole('radio', { name: 'A question' }))
+    await user.type(screen.getByLabelText('Title'), 'Who uses it at night?')
+    await user.type(screen.getByLabelText('Note'), 'No image is from after dark.')
+    await user.type(screen.getByLabelText('Your name'), 'Ada')
+    await user.click(screen.getByRole('button', { name: 'Save note' }))
+
+    await waitFor(() => expect(handlers.onSave).toHaveBeenCalledOnce())
+    expect(handlers.onSave.mock.calls[0]?.[0]).toMatchObject({ isBlindSpot: true })
   })
 })

@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { MapPinIcon } from 'lucide-react'
-import { useId, useRef } from 'react'
+import { useEffect, useId, useRef } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { Button } from '@/design-system/components/ui/button'
 import { Checkbox } from '@/design-system/components/ui/checkbox'
@@ -46,6 +46,8 @@ interface AddNoteFormProps {
   onMove: () => void
   onCancel: () => void
   onSave: (values: NoteFormValues) => void
+  /** Opened from "Flag a blind spot here": the blind-spot box starts ticked. */
+  startsAsBlindSpot?: boolean
 }
 
 /**
@@ -53,13 +55,20 @@ interface AddNoteFormProps {
  * itself, its rough size and the author's name. Validated with the same rules as stored
  * notes; on an invalid submit, focus moves to the first field with an error.
  */
-export function AddNoteForm({ point, onMove, onCancel, onSave }: AddNoteFormProps) {
+export function AddNoteForm({
+  point,
+  onMove,
+  onCancel,
+  onSave,
+  startsAsBlindSpot = false,
+}: AddNoteFormProps) {
   const formId = useId()
   const formRef = useRef<HTMLFormElement>(null)
   const {
     control,
     register,
     handleSubmit,
+    setValue,
     watch,
     formState: { errors },
   } = useForm<NoteFormValues>({
@@ -72,11 +81,17 @@ export function AddNoteForm({ point, onMove, onCancel, onSave }: AddNoteFormProp
       methodOrSource: '',
       layersRead: [],
       relationshipToPlace: '',
+      isBlindSpot: startsAsBlindSpot,
     },
     // Radio groups and checkboxes aren't plain inputs, so focus is moved by hand below.
     shouldFocusError: false,
   })
   const chosenKind = watch('kind')
+  // The form stays open when a new spot is chosen, so a later "Flag a blind spot here"
+  // ticks the box here rather than through the starting values.
+  useEffect(() => {
+    if (startsAsBlindSpot) setValue('isBlindSpot', true)
+  }, [startsAsBlindSpot, setValue])
   const fieldId = (name: string) => `${formId}-${name}`
   const errorId = (name: string) => `${formId}-${name}-error`
 
@@ -281,6 +296,28 @@ export function AddNoteForm({ point, onMove, onCancel, onSave }: AddNoteFormProp
                   ))}
                 </RadioGroup>
               </FieldSet>
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="isBlindSpot"
+            render={({ field }) => (
+              <Field orientation="horizontal">
+                <Checkbox
+                  id={fieldId('isBlindSpot')}
+                  checked={field.value}
+                  onCheckedChange={(isChecked) => field.onChange(isChecked === true)}
+                  aria-describedby={`${fieldId('isBlindSpot')}-note`}
+                />
+                <FieldContent>
+                  <FieldLabel htmlFor={fieldId('isBlindSpot')}>This is a blind spot</FieldLabel>
+                  <FieldDescription id={`${fieldId('isBlindSpot')}-note`}>
+                    Something the layers here don't show, or can't. It keeps its kind: a resident's
+                    knowledge stays local knowledge.
+                  </FieldDescription>
+                </FieldContent>
+              </Field>
             )}
           />
 

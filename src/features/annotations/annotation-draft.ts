@@ -27,6 +27,8 @@ export const noteFormSchema = z
     layersRead: z.array(z.enum(readableLayerIds)),
     relationshipToPlace: z.string(),
     framing: z.enum(speculationFramings).optional(),
+    /** Adds the note to the Blind spots view (Step 5); the note keeps its kind's look. */
+    isBlindSpot: z.boolean(),
   })
   .superRefine((values, context) => {
     const kindField = {
@@ -79,7 +81,7 @@ export function buildAnnotationFromForm(values: NoteFormValues, context: NoteCon
     view: { camera: context.camera, ...context.view },
     dataVersion: context.image,
     creator: { name: values.creatorName },
-    isBlindSpot: false,
+    isBlindSpot: values.isBlindSpot,
     status: 'proposed',
     createdAt: context.createdAt.toISOString(),
     isIllustrative: false,

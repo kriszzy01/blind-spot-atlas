@@ -1,4 +1,4 @@
-import { MessageSquarePlusIcon } from 'lucide-react'
+import { EyeOffIcon, MessageSquarePlusIcon } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
 import {
   ContextMenu,
@@ -13,7 +13,8 @@ interface MapNoteContextMenuProps {
   children: ReactNode
   /** Converts a screen position to a map point, or null if the map isn't ready. */
   pointFromScreen: (clientX: number, clientY: number) => readonly [number, number] | null
-  onAddNoteAt: (point: readonly [number, number]) => void
+  /** `isBlindSpot` is true from "Flag a blind spot here": the form starts with it ticked. */
+  onAddNoteAt: (point: readonly [number, number], isBlindSpot: boolean) => void
 }
 
 /**
@@ -49,10 +50,16 @@ export function MapNoteContextMenu({
         </ContextMenuTrigger>
         <ContextMenuContent container={menuContainerRef}>
           {menuPoint && isInStudyArea(menuPoint) ? (
-            <ContextMenuItem onClick={() => onAddNoteAt(menuPoint)}>
-              <MessageSquarePlusIcon aria-hidden="true" />
-              Add a note here
-            </ContextMenuItem>
+            <>
+              <ContextMenuItem onClick={() => onAddNoteAt(menuPoint, false)}>
+                <MessageSquarePlusIcon aria-hidden="true" />
+                Add a note here
+              </ContextMenuItem>
+              <ContextMenuItem onClick={() => onAddNoteAt(menuPoint, true)}>
+                <EyeOffIcon aria-hidden="true" />
+                Flag a blind spot here
+              </ContextMenuItem>
+            </>
           ) : (
             <ContextMenuItem disabled>Outside the study area: no notes here</ContextMenuItem>
           )}

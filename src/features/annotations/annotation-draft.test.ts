@@ -30,6 +30,7 @@ const filledForm = {
   layersRead: [],
   relationshipToPlace: '',
   framing: undefined,
+  isBlindSpot: false,
 }
 
 describe('noteFormSchema', () => {
@@ -72,6 +73,13 @@ describe('buildAnnotationFromForm', () => {
       status: 'proposed',
       createdAt: '2026-11-17T18:00:00.000Z',
     })
+  })
+})
+
+describe('the blind-spot flag', () => {
+  it('carries the flag into the saved note, keeping its kind', () => {
+    const flagged = buildAnnotationFromForm({ ...filledForm, isBlindSpot: true }, context)
+    expect(flagged).toMatchObject({ isBlindSpot: true, kind: 'measurement' })
   })
 })
 

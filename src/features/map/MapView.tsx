@@ -85,8 +85,11 @@ interface MapViewProps {
   onPopupMoreInPanel: () => void
   /** Choosing where a new note goes: shows the crosshair, and a map click picks the spot. */
   isPlacingNote: boolean
-  /** A spot for a new note was chosen (crosshair, map click or the right-click menu). */
-  onNotePointChosen: (point: readonly [number, number]) => void
+  /**
+   * A spot for a new note was chosen (crosshair, map click or the right-click menu);
+   * `isBlindSpot` is true when it came from "Flag a blind spot here".
+   */
+  onNotePointChosen: (point: readonly [number, number], isBlindSpot?: boolean) => void
   onNotePlacementCancel: () => void
   /** Overlays drawn over the map, such as a loading state. Hidden if the map itself fails. */
   children?: ReactNode

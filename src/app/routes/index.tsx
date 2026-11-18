@@ -292,9 +292,9 @@ function MapRoute() {
     }
   }
 
-  const handleNotePointChosen = (point: readonly [number, number]) => {
+  const handleNotePointChosen = (point: readonly [number, number], isBlindSpot = false) => {
     setNoteStatusMessage(null)
-    placeNoteAt(point)
+    placeNoteAt(point, isBlindSpot)
     setActivePanelTab('notes')
     if (isSmallScreen) {
       setSheetSnap('full')
@@ -418,6 +418,7 @@ function MapRoute() {
               // Stays mounted while "Move" re-aims the point, so nothing typed is lost.
               <AddNoteForm
                 point={notePoint}
+                startsAsBlindSpot={noteDraft?.stage === 'editing' && noteDraft.startsAsBlindSpot}
                 onMove={handleStartPlacingNote}
                 onCancel={cancelNoteDraft}
                 onSave={handleSaveNote}

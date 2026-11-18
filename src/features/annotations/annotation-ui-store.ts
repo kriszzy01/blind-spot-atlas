@@ -24,7 +24,12 @@ export interface RevealRequest {
 export type NoteDraft =
   /** `previousPoint` is set when moving an open form's point: the form stays, with its text. */
   | { stage: 'placing'; previousPoint?: readonly [longitude: number, latitude: number] }
-  | { stage: 'editing'; point: readonly [longitude: number, latitude: number] }
+  | {
+      stage: 'editing'
+      point: readonly [longitude: number, latitude: number]
+      /** Opened from "Flag a blind spot here": the form starts with the flag ticked. */
+      startsAsBlindSpot: boolean
+    }
 
 // Monotonic, so two requests in the same millisecond still count as distinct.
 let locateNonce = 0
@@ -56,7 +61,7 @@ interface AnnotationUiState {
   /** "Add a note": show the crosshair. Closes any popup, which would cover the aim. */
   startPlacingNote: () => void
   /** The spot is chosen (crosshair, map click or the right-click menu): open the form. */
-  placeNoteAt: (point: readonly [number, number]) => void
+  placeNoteAt: (point: readonly [number, number], startsAsBlindSpot?: boolean) => void
   cancelNoteDraft: () => void
 }
 
@@ -90,7 +95,8 @@ export const useAnnotationUiStore = create<AnnotationUiState>((set) => ({
       },
       popupAnnotationId: null,
     })),
-  placeNoteAt: (point) => set({ noteDraft: { stage: 'editing', point }, popupAnnotationId: null }),
+  placeNoteAt: (point, startsAsBlindSpot = false) =>
+    set({ noteDraft: { stage: 'editing', point, startsAsBlindSpot }, popupAnnotationId: null }),
   cancelNoteDraft: () => set({ noteDraft: null }),
   requestReveal: (annotationId) =>
     set({
