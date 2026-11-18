@@ -104,6 +104,14 @@
   --annotation-extent-ring-dash: 4px 3px;
 }
 
+/* Tablet portrait (md to lg): a narrower panel, so the map keeps more than half the width
+   (about 58% on a 768 px iPad, instead of 50%). Phones use the bottom sheet instead. */
+@media (width >= 48rem) and (width < 64rem) {
+  :root {
+    --panel-width: 20rem;
+  }
+}
+
 /* NoData hatch as a utility, e.g. for cloud bars: cloud is absence, so it looks like absence. */
 @utility grammar-nodata-hatch {
   background-image: repeating-linear-gradient(
