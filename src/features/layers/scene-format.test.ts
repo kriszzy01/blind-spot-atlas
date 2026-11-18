@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatPlatform, formatTimeGap } from '@/features/layers/scene-format'
+import { formatFileDate, formatPlatform, formatTimeGap } from '@/features/layers/scene-format'
 
 describe('formatTimeGap', () => {
   it('uses minutes, hours or days, with the direction', () => {
@@ -15,5 +15,12 @@ describe('formatPlatform', () => {
   it('names both missions the way their operators do', () => {
     expect(formatPlatform('sentinel-2b')).toBe('Sentinel-2B')
     expect(formatPlatform('landsat-9')).toBe('Landsat 9')
+  })
+})
+
+describe('formatFileDate', () => {
+  it('formats as year-month-day in UTC, for file names', () => {
+    expect(formatFileDate(new Date('2026-11-18T23:30:00Z'))).toBe('2026-11-18')
+    expect(formatFileDate(new Date('2026-01-05T00:00:00Z'))).toBe('2026-01-05')
   })
 })

@@ -198,3 +198,46 @@ test('a deleted example note stays gone after a refresh', async ({ page }) => {
   await expect(page.getByRole('button', { name: /Example: water collects/ })).toBeVisible()
   await expect(seedRow).toHaveCount(0)
 })
+
+test('flags a blind spot from the map menu, then downloads the notes as W3C annotations', async ({
+  page,
+  isMobile,
+}) => {
+  test.skip(isMobile, 'Phones use a long press; covered by the form unit test.')
+  await page.goto('/?lng=13.4&lat=52.475&zoom=14&sentinel2=false')
+
+  await page
+    .locator('canvas.maplibregl-canvas')
+    .click({ button: 'right', position: { x: 300, y: 400 } })
+  await page.getByRole('menuitem', { name: 'Flag a blind spot here' }).click()
+
+  const form = page.getByRole('form', { name: 'Add a note' })
+  // The rest of the form appears once a kind is chosen.
+  await form.getByRole('radio', { name: /Situated knowledge/ }).click()
+  await expect(form.getByRole('checkbox', { name: 'This is a blind spot' })).toBeChecked()
+  await form.getByLabel('Your relationship to the place').fill('I cycle past daily')
+  await form.getByLabel('Title').fill('Fog sits here at dawn')
+  await form.getByLabel('Note', { exact: true }).fill('Every image is from mid-morning.')
+  await form.getByLabel('Your name').fill('Test cyclist')
+  await form.getByRole('button', { name: 'Save note' }).click()
+
+  const savedRow = page.getByRole('button', { name: /Fog sits here at dawn/ })
+  await expect(savedRow).toContainText('Blind spot')
+  await expectNoAccessibilityViolations(page)
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Download notes' }).click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(/^blind-spot-atlas-notes-\d{4}-\d{2}-\d{2}\.jsonld$/)
+  const downloadPath = await download.path()
+  const { readFile } = await import('node:fs/promises')
+  const collection = JSON.parse(await readFile(downloadPath, 'utf8'))
+  expect(collection.type).toBe('AnnotationCollection')
+  expect(collection['@context'][0]).toBe('http://www.w3.org/ns/anno.jsonld')
+  const flagged = collection.first.items.find(
+    (item: { 'schema:name': string }) => item['schema:name'] === 'Fog sits here at dawn',
+  )
+  expect(flagged.motivation).toBe('commenting')
+  expect(flagged.body.map((body: { value: string }) => body.value)).toContain('Blind spot')
+})

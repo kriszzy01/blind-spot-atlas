@@ -23,6 +23,19 @@ export function formatSceneDate(acquiredAt: string): string {
   return sceneDateFormatter.format(new Date(acquiredAt))
 }
 
+/** en-CA formats as year-month-day, which sorts and suits file names. */
+const fileDateFormatter = new Intl.DateTimeFormat('en-CA', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  timeZone: 'UTC',
+})
+
+/** A Date → "2026-11-18" (UTC, like the other dates), for file names. */
+export function formatFileDate(date: Date): string {
+  return fileDateFormatter.format(date)
+}
+
 /** "2026-08-27T10:16:27Z" → "10:16 UTC". */
 export function formatSceneTime(acquiredAt: string): string {
   return `${sceneTimeFormatter.format(new Date(acquiredAt))} UTC`

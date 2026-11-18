@@ -16,6 +16,7 @@ import { isAnnotationStale } from '@/features/annotations/annotation-format'
 import { buildAnnotationMapFeatures } from '@/features/annotations/annotation-map-layers'
 import { annotationStore, useAnnotations } from '@/features/annotations/annotation-store'
 import { useAnnotationUiStore } from '@/features/annotations/annotation-ui-store'
+import { DownloadNotesButton } from '@/features/annotations/DownloadNotesButton'
 import { ImageryControls } from '@/features/layers/ImageryControls'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { LayerGroup } from '@/features/layers/LayerGroup'
@@ -430,10 +431,13 @@ function MapRoute() {
                     Choose a spot on the map for the new note.
                   </p>
                 ) : (
-                  <Button size="sm" onClick={handleStartPlacingNote}>
-                    <PlusIcon aria-hidden="true" />
-                    Add a note
-                  </Button>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" onClick={handleStartPlacingNote}>
+                      <PlusIcon aria-hidden="true" />
+                      Add a note
+                    </Button>
+                    <DownloadNotesButton annotations={annotations} />
+                  </div>
                 )}
                 <p aria-live="polite" className="text-xs text-muted-foreground empty:hidden">
                   {noteStatusMessage}
