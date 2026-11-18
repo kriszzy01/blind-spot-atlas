@@ -120,7 +120,13 @@ export function MapLegend({
                 </LegendEntry>
                 {isBlindSpotsView ? (
                   <LegendEntry
-                    swatch={<span className={cn(SWATCH_CLASS_NAME, 'grammar-nodata-hatch')} />}
+                    swatch={
+                      // A plain muted veil, not a gap pattern: like the map.
+                      <span
+                        className={SWATCH_CLASS_NAME}
+                        style={{ backgroundColor: 'var(--grammar-out-of-range-veil)' }}
+                      />
+                    }
                   >
                     Out of range <span className="text-muted-foreground">· outside it</span>
                   </LegendEntry>

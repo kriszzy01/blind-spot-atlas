@@ -83,6 +83,10 @@
   /* Blind spots view: a veil over the imagery, toward the page background, so the hatched
      gaps and flagged notes lead. The two-tone hatch above it stays at full strength. */
   --grammar-blind-spots-veil: oklch(0.97 0 0 / 0.55);
+  /* Out of range (Blind spots view): a plain muted veil outside the study area, over the
+     dimming veil, edged by the CoverageEdge outline. Not a gap pattern, so outside the study
+     area never reads as missing data. */
+  --grammar-out-of-range-veil: oklch(0.9 0 0 / 0.7);
 
   /* ---------- Notes (annotations) ---------- */
   /* Each kind has its own hue AND its own shape: colour is a fast read, shape is the
@@ -153,6 +157,7 @@
   --grammar-stale-badge-background: oklch(0.32 0.02 80);
   --grammar-stale-badge-foreground: oklch(0.92 0.02 80);
   --grammar-blind-spots-veil: oklch(0.2 0 0 / 0.55);
+  --grammar-out-of-range-veil: oklch(0.25 0 0 / 0.75);
 
   --annotation-marker-halo: oklch(0.2 0 0);
   /* Lighter hues so markers and swatches keep their contrast on dark ground. */

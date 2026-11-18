@@ -1,5 +1,6 @@
 import type { LandsatPartner } from '@/features/layers/landsat-manifest'
 import {
+  type CloudSensor,
   describeAreaCover,
   formatPlatform,
   formatSceneDate,
@@ -7,6 +8,7 @@ import {
   formatTimeGap,
   selectionReasonExplanations,
   selectionReasonLabels,
+  splitCloudCover,
 } from '@/features/layers/scene-format'
 import {
   type AreaCover,
@@ -26,23 +28,49 @@ interface NowViewingProps {
   isImageryVisible: boolean
 }
 
-/** One measured share of the study area, as a hatched bar (the map's "not observed"). */
-function AreaCoverBar({ label, percent }: { label: string; percent: number }) {
-  const roundedPercent = Math.round(percent)
+/** One part of a bar: a share of the study area, drawn in its gap pattern. */
+interface BarSegment {
+  percent: number
+  /** The map's pattern for it: the NoData hatch or the LowConfidence dots. */
+  patternClassName: 'grammar-nodata-hatch' | 'grammar-lowconfidence-stipple'
+}
+
+/**
+ * One measured share of the study area as a bar in the map's gap patterns (not the accent,
+ * which means "selected" in this panel), with an optional breakdown line under it.
+ */
+function AreaCoverBar({
+  label,
+  totalPercent,
+  segments,
+  breakdown,
+}: {
+  label: string
+  totalPercent: number
+  segments: readonly BarSegment[]
+  breakdown?: string
+}) {
   return (
-    <div className="grid grid-cols-[3.5rem_1fr_2.5rem] items-center gap-2.5 text-sm">
+    <div className="grid grid-cols-[3.5rem_1fr_2.5rem] items-center gap-x-2.5 text-sm">
       <span>{label}</span>
-      {/* Hatch, not the accent: the accent means "selected" in this panel. */}
       <span
         aria-hidden="true"
-        className="h-2.5 overflow-hidden rounded-[3px] border border-border bg-muted"
+        className="flex h-2.5 overflow-hidden rounded-[3px] border border-border bg-muted"
       >
-        <span
-          className="grammar-nodata-hatch block h-full"
-          style={{ width: `${roundedPercent}%` }}
-        />
+        {segments.map((segment) => (
+          <span
+            key={segment.patternClassName}
+            className={cn('block h-full', segment.patternClassName)}
+            style={{ width: `${segment.percent}%` }}
+          />
+        ))}
       </span>
-      <span className="text-right tabular-nums">{roundedPercent}%</span>
+      <span className="text-right tabular-nums">{totalPercent}%</span>
+      {breakdown ? (
+        <span className="col-start-2 mt-1 text-xs text-muted-foreground tabular-nums">
+          {breakdown}
+        </span>
+      ) : null}
     </div>
   )
 }
@@ -61,18 +89,20 @@ export function NowViewing({
         platform: landsatOnMap.scene.platform,
         pixelMeters: LANDSAT_PIXEL_METERS,
         areaCover: landsatOnMap.scene.areaCover,
+        sensor: 'landsat' as const,
       }
     : {
         acquiredAt: scene.acquiredAt,
         platform: scene.platform,
         pixelMeters: SENTINEL2_PIXEL_METERS,
         areaCover: scene.areaCover,
+        sensor: 'sentinel2' as const,
       }
   const pairedLine = landsatOnMap
     ? // The pairing's gap is Landsat relative to Sentinel-2; seen from Landsat it flips.
-      `Paired Sentinel-2 pass: ${formatPlatform(scene.platform)} · ${formatTimeGap(-landsatOnMap.pairing.gapDays)} · ${describeAreaCover(scene.areaCover)}`
+      `Paired Sentinel-2 pass: ${formatPlatform(scene.platform)} · ${formatTimeGap(-landsatOnMap.pairing.gapDays)} · ${describeAreaCover(scene.areaCover, 'sentinel2')}`
     : landsatPartner
-      ? `Paired Landsat pass: ${formatPlatform(landsatPartner.scene.platform)} · ${formatTimeGap(landsatPartner.pairing.gapDays)} · ${describeAreaCover(landsatPartner.scene.areaCover)}`
+      ? `Paired Landsat pass: ${formatPlatform(landsatPartner.scene.platform)} · ${formatTimeGap(landsatPartner.pairing.gapDays)} · ${describeAreaCover(landsatPartner.scene.areaCover, 'landsat')}`
       : `No Landsat pass within ${MAX_LANDSAT_PARTNER_GAP_DAYS} days to pair with.`
 
   return (
@@ -91,7 +121,11 @@ export function NowViewing({
         {formatPlatform(image.platform)} · {formatSceneTime(image.acquiredAt)} · {image.pixelMeters}{' '}
         m pixels
       </p>
-      <AreaCoverBars areaCover={image.areaCover} isDimmed={!isImageryVisible} />
+      <AreaCoverBars
+        areaCover={image.areaCover}
+        sensor={image.sensor}
+        isDimmed={!isImageryVisible}
+      />
       <p className="mt-2 text-xs text-pretty text-muted-foreground">
         Measured over this study area from the scene&apos;s own quality band.
       </p>
@@ -103,12 +137,43 @@ export function NowViewing({
   )
 }
 
-/** Cloud and shadow over the study area, one bar each. */
-function AreaCoverBars({ areaCover, isDimmed }: { areaCover: AreaCover; isDimmed: boolean }) {
+/**
+ * Cloud and shadow over the study area, one bar each. Cloud is certain (hatched) then
+ * possible (dotted), the same two patterns the map uses, with the split spelled out.
+ */
+function AreaCoverBars({
+  areaCover,
+  sensor,
+  isDimmed,
+}: {
+  areaCover: AreaCover
+  sensor: CloudSensor
+  isDimmed: boolean
+}) {
+  const cloud = splitCloudCover(areaCover, sensor)
+  const shadowPercent = Math.round(areaCover.shadowPercent)
   return (
-    <div className={cn('mt-4 space-y-2', isDimmed && '[&_.grammar-nodata-hatch]:opacity-50')}>
-      <AreaCoverBar label="Cloud" percent={areaCover.cloudPercent} />
-      <AreaCoverBar label="Shadow" percent={areaCover.shadowPercent} />
+    <div
+      className={cn(
+        'mt-4 space-y-2',
+        isDimmed &&
+          '[&_.grammar-lowconfidence-stipple]:opacity-50 [&_.grammar-nodata-hatch]:opacity-50',
+      )}
+    >
+      <AreaCoverBar
+        label="Cloud"
+        totalPercent={cloud.totalPercent}
+        segments={[
+          { percent: cloud.certainPercent, patternClassName: 'grammar-nodata-hatch' },
+          { percent: cloud.possiblePercent, patternClassName: 'grammar-lowconfidence-stipple' },
+        ]}
+        breakdown={`${cloud.certainPercent}% certain · ${cloud.possiblePercent}% possible`}
+      />
+      <AreaCoverBar
+        label="Shadow"
+        totalPercent={shadowPercent}
+        segments={[{ percent: shadowPercent, patternClassName: 'grammar-nodata-hatch' }]}
+      />
     </div>
   )
 }

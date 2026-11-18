@@ -8,6 +8,7 @@ import {
   formatSceneDate,
   formatSceneTime,
   formatTimeGap,
+  splitCloudCover,
 } from '@/features/layers/scene-format'
 import { LANDSAT_PIXEL_METERS } from '@/features/layers/sensor-resolution'
 
@@ -52,8 +53,16 @@ export function buildLandsatDataCard(
       },
       {
         term: 'Acquired',
-        value: `${formatSceneDate(scene.acquiredAt)} · ${formatSceneTime(scene.acquiredAt)} · ${Math.round(scene.areaCover.cloudPercent)}% cloud and ${Math.round(scene.areaCover.shadowPercent)}% shadow over this area (${Math.round(scene.sceneCloudCoverPercent)}% cloud over the whole scene)`,
+        value: `${formatSceneDate(scene.acquiredAt)} · ${formatSceneTime(scene.acquiredAt)} · ${splitCloudCover(scene.areaCover, 'landsat').totalPercent}% cloud and ${Math.round(scene.areaCover.shadowPercent)}% shadow over this area (${Math.round(scene.sceneCloudCoverPercent)}% cloud over the whole scene)`,
         sourceIds: ['scene-item', 'qa-band'],
+        needsVerification: false,
+      },
+      {
+        term: 'Cloud %',
+        // The same definition as the Sentinel-2 card, so the two sensors' figures compare.
+        value:
+          "the share of this area's pixels the pixel quality band calls cloud: certain (high-confidence cloud, bit 3; high-confidence cirrus, bit 2; hatched on the map) plus possible (dilated cloud, bit 1; dotted)",
+        sourceIds: ['qa-band', VERIFIED_SOURCES.landsatQaPixelBits.id],
         needsVerification: false,
       },
       {

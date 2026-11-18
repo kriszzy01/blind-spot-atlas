@@ -4,7 +4,12 @@ import {
   describePassRate,
   VERIFIED_SOURCES,
 } from '@/features/layers/data-card-sources'
-import { formatPlatform, formatSceneDate, formatSceneTime } from '@/features/layers/scene-format'
+import {
+  formatPlatform,
+  formatSceneDate,
+  formatSceneTime,
+  splitCloudCover,
+} from '@/features/layers/scene-format'
 import { sceneManifest } from '@/features/layers/scene-manifest'
 import type { SceneManifest, Sentinel2Scene } from '@/features/layers/scene-manifest-schema'
 import { SENTINEL2_PIXEL_METERS } from '@/features/layers/sensor-resolution'
@@ -48,8 +53,16 @@ export function buildSentinel2DataCard(
       },
       {
         term: 'Acquired',
-        value: `${formatSceneDate(scene.acquiredAt)} · ${formatSceneTime(scene.acquiredAt)} · ${Math.round(scene.areaCover.cloudPercent)}% cloud and ${Math.round(scene.areaCover.shadowPercent)}% shadow over this area (${Math.round(scene.tileCloudCoverPercent)}% cloud over the whole tile)`,
+        value: `${formatSceneDate(scene.acquiredAt)} · ${formatSceneTime(scene.acquiredAt)} · ${splitCloudCover(scene.areaCover, 'sentinel2').totalPercent}% cloud and ${Math.round(scene.areaCover.shadowPercent)}% shadow over this area (${Math.round(scene.tileCloudCoverPercent)}% cloud over the whole tile)`,
         sourceIds: ['scene-item', 'scene-classification'],
+        needsVerification: false,
+      },
+      {
+        term: 'Cloud %',
+        // The same definition as the Landsat card, so the two sensors' figures compare.
+        value:
+          "the share of this area's pixels the scene classification band calls cloud: certain (cloud, class 9; thin cirrus, 10; hatched on the map) plus possible (medium-probability cloud, 8; dotted)",
+        sourceIds: ['scene-classification', VERIFIED_SOURCES.sentinel2SclClasses.id],
         needsVerification: false,
       },
       {

@@ -24,6 +24,13 @@ describe('buildSentinel2DataCard', () => {
     }
   })
 
+  it('defines cloud % as certain plus possible, like the Landsat card', () => {
+    const cloudDefinition = dataCard.fields.find((field) => field.term === 'Cloud %')
+
+    expect(cloudDefinition?.value).toMatch(/certain .* plus possible/)
+    expect(cloudDefinition?.sourceIds).toContain('scene-classification')
+  })
+
   it('uses the Copernicus notice for modified data, citing the legal notice', () => {
     const licence = dataCard.fields.find((field) => field.term === 'Licence')
 

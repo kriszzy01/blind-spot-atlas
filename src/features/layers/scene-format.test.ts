@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { formatFileDate, formatPlatform, formatTimeGap } from '@/features/layers/scene-format'
+import {
+  describeAreaCover,
+  formatFileDate,
+  formatPlatform,
+  formatTimeGap,
+  splitCloudCover,
+} from '@/features/layers/scene-format'
 
 describe('formatTimeGap', () => {
   it('uses minutes, hours or days, with the direction', () => {
@@ -22,5 +28,45 @@ describe('formatFileDate', () => {
   it('formats as year-month-day in UTC, for file names', () => {
     expect(formatFileDate(new Date('2026-11-18T23:30:00Z'))).toBe('2026-11-18')
     expect(formatFileDate(new Date('2026-01-05T00:00:00Z'))).toBe('2026-01-05')
+  })
+})
+
+describe('splitCloudCover', () => {
+  const august = {
+    cloudPercent: 22,
+    shadowPercent: 36.5,
+    lowConfidencePercent: 10.5,
+    noDataPercent: 0,
+  }
+
+  it("keeps Sentinel-2's headline, which already counts its possible cloud", () => {
+    expect(splitCloudCover(august, 'sentinel2')).toEqual({
+      totalPercent: 22,
+      certainPercent: 11,
+      possiblePercent: 11,
+    })
+  })
+
+  it("adds Landsat's possible cloud, which its stored figure leaves out", () => {
+    const landsatAugust = {
+      cloudPercent: 76.2,
+      shadowPercent: 22,
+      lowConfidencePercent: 0.4,
+      noDataPercent: 0,
+    }
+    expect(splitCloudCover(landsatAugust, 'landsat')).toEqual({
+      totalPercent: 77,
+      certainPercent: 77,
+      possiblePercent: 0,
+    })
+    expect(describeAreaCover(landsatAugust, 'landsat')).toBe('77% cloud · 22% shadow')
+  })
+
+  it('always adds up after rounding', () => {
+    for (const lowConfidencePercent of [0, 0.4, 0.5, 10.5, 22]) {
+      const split = splitCloudCover({ ...august, lowConfidencePercent }, 'sentinel2')
+      expect(split.certainPercent + split.possiblePercent).toBe(split.totalPercent)
+      expect(split.certainPercent).toBeGreaterThanOrEqual(0)
+    }
   })
 })

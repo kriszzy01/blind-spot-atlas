@@ -16,7 +16,7 @@ describe('BlindSpotsPanel', () => {
       <BlindSpotsPanel
         isOn={false}
         onChange={() => {}}
-        imageAreaCover={partlyCloudy}
+        imageCover={{ areaCover: partlyCloudy, sensor: 'sentinel2' }}
         flaggedNoteCount={2}
       />,
     )
@@ -25,12 +25,7 @@ describe('BlindSpotsPanel', () => {
     expect(screen.getByText('2 notes')).toBeInTheDocument()
 
     rerender(
-      <BlindSpotsPanel
-        isOn={false}
-        onChange={() => {}}
-        imageAreaCover={null}
-        flaggedNoteCount={0}
-      />,
+      <BlindSpotsPanel isOn={false} onChange={() => {}} imageCover={null} flaggedNoteCount={0} />,
     )
     expect(screen.getByText('Imagery is off')).toBeInTheDocument()
     expect(screen.getByText(/Flag a blind spot here/)).toBeInTheDocument()
@@ -43,7 +38,7 @@ describe('BlindSpotsPanel', () => {
       <BlindSpotsPanel
         isOn={false}
         onChange={handleChange}
-        imageAreaCover={partlyCloudy}
+        imageCover={{ areaCover: partlyCloudy, sensor: 'sentinel2' }}
         flaggedNoteCount={0}
       />,
     )

@@ -103,10 +103,10 @@ function MapRoute() {
       : activeScene.sceneId
     : null
   const cloudMask = useCloudMask(imageOnScreenSceneId)
-  const imageOnScreenAreaCover = isImageryVisible
+  const imageOnScreenCover = isImageryVisible
     ? isLandsatChosen && landsatPartner
-      ? landsatPartner.scene.areaCover
-      : activeScene.areaCover
+      ? { areaCover: landsatPartner.scene.areaCover, sensor: 'landsat' as const }
+      : { areaCover: activeScene.areaCover, sensor: 'sentinel2' as const }
     : null
 
   const annotations = useAnnotations()
@@ -435,7 +435,7 @@ function MapRoute() {
               <BlindSpotsPanel
                 isOn={isBlindSpotsView}
                 onChange={handleBlindSpotsViewChange}
-                imageAreaCover={imageOnScreenAreaCover}
+                imageCover={imageOnScreenCover}
                 flaggedNoteCount={flaggedNoteCount}
               />
             </LayerGroup>

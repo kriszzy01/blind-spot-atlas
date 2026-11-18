@@ -19,8 +19,10 @@ import { oklchToHex } from '@/lib/oklch'
  * - the CoverageEdge outline of the demo area (the area this atlas studies; imagery continues
  *   beyond it, so it marks the study area, not where the data stops), and
  * - the ResolutionGhost grid: one line per Sentinel-2 pixel, shown past finest detail, and
- * - the Blind spots view: a veil that dims the imagery so the gaps lead, and the NoData hatch
- *   over everything outside the study area ("out of range").
+ * - the Blind spots view: a veil that dims the imagery so the gaps lead, and a plain muted
+ *   veil over everything outside the study area ("out of range"), edged by the outline. It is
+ *   not a gap pattern: the map keeps exactly two (hatch = not observed, dots = possibly cloud),
+ *   so "outside the study area" never reads as "missing data".
  * Colours come from the uncertainty-grammar tokens and re-apply on colour-scheme change.
  */
 
@@ -61,6 +63,7 @@ const FALLBACK_COVERAGE_HALO = '#f7f7f7'
 const FALLBACK_COVERAGE_HALO_WIDTH = 0
 const FALLBACK_GRID_COLOR = '#00000059'
 const FALLBACK_BLIND_SPOTS_VEIL = '#f7f7f78c'
+const FALLBACK_OUT_OF_RANGE_VEIL = '#e5e5e5b3'
 const FALLBACK_COVERAGE_WIDTH = 2
 const FALLBACK_COVERAGE_DASH: [number, number] = [6, 4]
 
@@ -300,6 +303,11 @@ function applyChromeColors(map: MaplibreMap): void {
     'fill-color',
     oklchToHex(readToken('--grammar-blind-spots-veil')) ?? FALLBACK_BLIND_SPOTS_VEIL,
   )
+  map.setPaintProperty(
+    OUT_OF_RANGE_LAYER_ID,
+    'fill-color',
+    oklchToHex(readToken('--grammar-out-of-range-veil')) ?? FALLBACK_OUT_OF_RANGE_VEIL,
+  )
 }
 
 /**
@@ -336,7 +344,7 @@ export function addMapChrome(map: MaplibreMap): MapChromeHandle {
       source: BLIND_SPOTS_SOURCE_ID,
       filter: ['==', ['get', 'role'], 'out-of-range'],
       layout: { visibility: 'none' },
-      paint: { 'fill-pattern': HATCH_IMAGE_ID },
+      paint: { 'fill-color': FALLBACK_OUT_OF_RANGE_VEIL },
     },
     beforeId,
   )

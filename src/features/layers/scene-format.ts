@@ -35,10 +35,39 @@ export function formatSceneDayMonth(acquiredAt: string): string {
   return sceneDayMonthFormatter.format(new Date(acquiredAt))
 }
 
+/** Which quality band the cover was read from; they count "possible" cloud differently. */
+export type CloudSensor = 'sentinel2' | 'landsat'
+
+export interface CloudSplit {
+  /** Certain + possible: the headline figure, rounded. */
+  totalPercent: number
+  /** Cloud the band is sure of (drawn hatched), rounded so the two parts add up. */
+  certainPercent: number
+  /** Cloud the band is unsure of (drawn dotted), rounded. */
+  possiblePercent: number
+}
+
+/**
+ * One definition of "cloud %" for both sensors: certain (hatched on the map) plus possible
+ * (dotted). Sentinel-2's stored figure already counts its medium-probability cloud (SCL 8);
+ * Landsat's leaves out dilated cloud (QA_PIXEL bit 1), so it is added here. The headline and
+ * the possible share are rounded; certain is the rest, so "22% = 11% + 11%" always adds up.
+ */
+export function splitCloudCover(areaCover: AreaCover, sensor: CloudSensor): CloudSplit {
+  const possibleExact = areaCover.lowConfidencePercent
+  const certainExact =
+    sensor === 'sentinel2'
+      ? Math.max(0, areaCover.cloudPercent - possibleExact)
+      : areaCover.cloudPercent
+  const totalPercent = Math.round(certainExact + possibleExact)
+  const possiblePercent = Math.min(totalPercent, Math.round(possibleExact))
+  return { totalPercent, certainPercent: totalPercent - possiblePercent, possiblePercent }
+}
+
 /** "22% cloud · 37% shadow", or just "0% cloud" when there is no shadow. */
-export function describeAreaCover(areaCover: AreaCover): string {
+export function describeAreaCover(areaCover: AreaCover, sensor: CloudSensor): string {
   const roundedShadowPercent = Math.round(areaCover.shadowPercent)
-  return `${Math.round(areaCover.cloudPercent)}% cloud${roundedShadowPercent > 0 ? ` · ${roundedShadowPercent}% shadow` : ''}`
+  return `${splitCloudCover(areaCover, sensor).totalPercent}% cloud${roundedShadowPercent > 0 ? ` · ${roundedShadowPercent}% shadow` : ''}`
 }
 
 /** en-CA formats as year-month-day, which sorts and suits file names. */

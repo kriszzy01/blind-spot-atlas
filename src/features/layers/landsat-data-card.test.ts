@@ -20,6 +20,10 @@ describe.runIf(partner)('buildLandsatDataCard', () => {
     }
   })
 
+  it('defines cloud % as certain plus possible, like the Sentinel-2 card', () => {
+    expect(field('Cloud %')?.value).toMatch(/certain .* plus possible \(dilated cloud, bit 1/)
+  })
+
   it("uses USGS's credit line, naming the satellite", () => {
     expect(field('Licence')?.value).toBe(
       `${formatPlatform(partner.scene.platform)} image courtesy of the U.S. Geological Survey (public domain)`,

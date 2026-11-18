@@ -6,6 +6,7 @@ import {
   formatSceneDate,
   formatSceneDayMonth,
   selectionReasonLabels,
+  splitCloudCover,
 } from '@/features/layers/scene-format'
 import { type ImagerySource, sceneManifest } from '@/features/layers/scene-manifest'
 import {
@@ -59,9 +60,10 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
     .sort((first, second) => Date.parse(first.acquiredAt) - Date.parse(second.acquiredAt))
     .map((scene) => {
       const landsatPartner = activeImagery === 'landsat' ? findLandsatPartner(scene.sceneId) : null
-      const cloudPercent = Math.round(
-        (landsatPartner?.scene.areaCover ?? scene.areaCover).cloudPercent,
-      )
+      // The same headline as Now viewing: certain + possible, for the sensor on the map.
+      const cloudPercent = landsatPartner
+        ? splitCloudCover(landsatPartner.scene.areaCover, 'landsat').totalPercent
+        : splitCloudCover(scene.areaCover, 'sentinel2').totalPercent
       return {
         scene,
         fraction: timelineFraction(scene.acquiredAt, searchPeriod),

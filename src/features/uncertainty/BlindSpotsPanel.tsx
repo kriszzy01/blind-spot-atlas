@@ -1,12 +1,12 @@
 import { LayerRow } from '@/features/layers/LayerRow'
-import { describeAreaCover } from '@/features/layers/scene-format'
+import { type CloudSensor, describeAreaCover } from '@/features/layers/scene-format'
 import type { AreaCover } from '@/features/layers/scene-manifest-schema'
 
 interface BlindSpotsPanelProps {
   isOn: boolean
   onChange: (isOn: boolean) => void
   /** Cloud and shadow over the study area in the image on screen; null when imagery is off. */
-  imageAreaCover: AreaCover | null
+  imageCover: { areaCover: AreaCover; sensor: CloudSensor } | null
   /** How many notes people have flagged as blind spots. */
   flaggedNoteCount: number
 }
@@ -15,14 +15,14 @@ interface BlindSpotsPanelProps {
 export function BlindSpotsPanel({
   isOn,
   onChange,
-  imageAreaCover,
+  imageCover,
   flaggedNoteCount,
 }: BlindSpotsPanelProps) {
   const blindSpotKinds = [
     {
       term: 'Not observed',
-      value: imageAreaCover
-        ? `${describeAreaCover(imageAreaCover)} in this image`
+      value: imageCover
+        ? `${describeAreaCover(imageCover.areaCover, imageCover.sensor)} in this image`
         : 'Imagery is off',
     },
     { term: 'Out of range', value: 'Everything outside the study area' },
