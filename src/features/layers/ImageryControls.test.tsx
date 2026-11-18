@@ -53,6 +53,15 @@ describe('Imagery controls', () => {
     ).toBeInTheDocument()
   })
 
+  it('ends the Layers tab with a link to the sources and method on About', async () => {
+    renderRoute('/')
+
+    expect(await screen.findByRole('link', { name: 'Sources and method' })).toHaveAttribute(
+      'href',
+      '/about#sources-and-method',
+    )
+  })
+
   it('states the real curation numbers and the median cloud under the timeline', async () => {
     renderRoute('/')
 

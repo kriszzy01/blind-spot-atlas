@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { SOURCES_AND_METHOD_ANCHOR } from '@/features/layers/MethodLink'
 
 export const Route = createFileRoute('/about')({
   component: AboutRoute,
@@ -64,7 +65,12 @@ function AboutRoute() {
         </li>
       </ul>
 
-      <h2 className="mt-10 font-heading text-xl font-semibold tracking-tight">Data sources</h2>
+      <h2
+        id={SOURCES_AND_METHOD_ANCHOR}
+        className="mt-10 scroll-mt-16 font-heading text-xl font-semibold tracking-tight"
+      >
+        Data sources
+      </h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-pretty text-muted-foreground">
         <li>
           Copernicus Sentinel-2 L2A true-colour imagery (10 m), streamed as cloud-optimised GeoTIFFs

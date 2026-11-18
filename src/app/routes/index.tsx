@@ -17,10 +17,12 @@ import { buildAnnotationMapFeatures } from '@/features/annotations/annotation-ma
 import { annotationStore, useAnnotations } from '@/features/annotations/annotation-store'
 import { useAnnotationUiStore } from '@/features/annotations/annotation-ui-store'
 import { DownloadNotesButton } from '@/features/annotations/DownloadNotesButton'
+import { NotesKey } from '@/features/annotations/NotesKey'
 import { ImageryControls } from '@/features/layers/ImageryControls'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { LayerGroup } from '@/features/layers/LayerGroup'
 import { findLandsatPartner, landsatManifest } from '@/features/layers/landsat-manifest'
+import { MethodLink } from '@/features/layers/MethodLink'
 import { signBlobUrl, usePlanetaryComputerToken } from '@/features/layers/planetary-computer-token'
 import { formatSceneDate } from '@/features/layers/scene-format'
 import {
@@ -431,14 +433,6 @@ function MapRoute() {
       <SidePanel>
         <PanelTabs notesCount={annotations.length}>
           <PanelTabs.Layers>
-            <LayerGroup title="Blind spots">
-              <BlindSpotsPanel
-                isOn={isBlindSpotsView}
-                onChange={handleBlindSpotsViewChange}
-                imageCover={imageOnScreenCover}
-                flaggedNoteCount={flaggedNoteCount}
-              />
-            </LayerGroup>
             {/* Its own groups: Now viewing, Sensor and Scenes. */}
             <ImageryControls
               isVisible={isImageryVisible}
@@ -455,6 +449,18 @@ function MapRoute() {
                 isLandsatAvailable={landsatPartner !== null}
               />
             </ImageryControls>
+            <LayerGroup title="Blind spots">
+              <BlindSpotsPanel
+                isOn={isBlindSpotsView}
+                onChange={handleBlindSpotsViewChange}
+                imageCover={imageOnScreenCover}
+                flaggedNoteCount={flaggedNoteCount}
+              />
+            </LayerGroup>
+            <LayerGroup title="Notes key">
+              <NotesKey />
+            </LayerGroup>
+            <MethodLink />
           </PanelTabs.Layers>
           <PanelTabs.Notes>
             {notePoint ? (

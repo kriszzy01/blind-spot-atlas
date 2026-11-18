@@ -13,6 +13,7 @@ import { SceneTimeline } from '@/features/layers/SceneTimeline'
 import type { ImagerySource } from '@/features/layers/scene-manifest'
 import type { Sentinel2Scene } from '@/features/layers/scene-manifest-schema'
 import { buildSentinel2DataCard } from '@/features/layers/sentinel2-data-card'
+import { GrammarSwatch } from '@/features/uncertainty/GrammarSwatch'
 
 /** Disclosure id in layer-ui-store for the active sensor's data card. */
 const DATA_CARD_DISCLOSURE_ID = 'imagery'
@@ -124,7 +125,7 @@ export function ImageryControls({
         <div aria-live="polite" className="empty:hidden">
           {pastFinestDetail ? (
             <p className="flex gap-1.5 text-xs text-pretty text-muted-foreground">
-              <InfoIcon aria-hidden="true" className="mt-px size-3.5 shrink-0" />
+              <GrammarSwatch kind="enlarged-pixels" className="mt-px" />
               You're past {pastFinestDetail.sensorName}'s finest detail. Zooming in only enlarges
               its {pastFinestDetail.pixelMeters} m pixels.
             </p>
