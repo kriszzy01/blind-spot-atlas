@@ -33,7 +33,9 @@ function PanelTabsRoot({ notesCount, children }: PanelTabsRootProps) {
       onValueChange={(value) => {
         if (isPanelTab(value)) setActiveTab(value)
       }}
-      className="flex min-h-0 flex-1 flex-col gap-0"
+      // Grows with its content (no flex-1/min-h-0 squeeze), so the panel's own bottom padding
+      // lands after the last control instead of being lost under overflowing content.
+      className="flex flex-col gap-0"
     >
       {/* File dividers, not pills: the sensor switch inside Layers is a pill segmented
           control, and the two must not read as the same level of choice. Full-bleed: the
@@ -65,7 +67,7 @@ function PanelTabsRoot({ notesCount, children }: PanelTabsRootProps) {
 /** The Layers section: shown while the Layers tab is active. */
 function PanelTabsLayers({ children }: PanelTabsSectionProps) {
   return (
-    <TabsContent value="layers" className="min-h-0 pt-4">
+    <TabsContent value="layers" className="pt-4">
       {children}
     </TabsContent>
   )
@@ -74,7 +76,7 @@ function PanelTabsLayers({ children }: PanelTabsSectionProps) {
 /** The Notes section: shown while the Notes tab is active. */
 function PanelTabsNotes({ children }: PanelTabsSectionProps) {
   return (
-    <TabsContent value="notes" className="min-h-0 pt-4">
+    <TabsContent value="notes" className="pt-4">
       {children}
     </TabsContent>
   )
