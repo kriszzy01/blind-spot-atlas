@@ -24,11 +24,9 @@ const MIN_FRAMED_HEIGHT_PX = 160
 
 /**
  * Padding for the map's first framing of the study area, so the toolbar, the place label and
- * the scale bar never sit on top of it, and on phones it stays clear of the sheet's peek.
- *
- * Not the half-raised sheet: keeping the area above it would mean centring the camera south
- * of the area, which the map's pan limits (maxBounds) don't allow, so the map pushes the view
- * back and the area lands under the sheet anyway.
+ * the scale bar never sit on top of it. On phones the sheet starts lowered, so clearing its
+ * peek frames the whole area. (Framing above a half-raised sheet isn't possible: it would mean
+ * centring the camera south of the area, which the map's pan limits don't allow.)
  */
 export function initialFitPadding({
   isSmallScreen,

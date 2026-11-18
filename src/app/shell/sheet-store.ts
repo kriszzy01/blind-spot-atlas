@@ -25,10 +25,11 @@ interface SheetState {
 
 /**
  * Bottom-sheet snap state for the layer panel on small screens. Desktop ignores it.
- * Default 'half' keeps the panel discoverable without hiding the map.
+ * Starts lowered: the map (and the whole study area) comes first, and the peek with the
+ * Layers / Notes tabs keeps the panel discoverable.
  */
 export const useSheetStore = create<SheetState>((set) => ({
-  snap: 'half',
+  snap: 'collapsed',
   setSnap: (snap) => set({ snap }),
   cycleSnap: () => set((state) => ({ snap: NEXT_SNAP[state.snap] })),
 }))

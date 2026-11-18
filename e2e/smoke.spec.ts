@@ -1,5 +1,12 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import { expectNoAccessibilityViolations } from './axe.ts'
+
+/** On phones the panel is a bottom sheet that starts lowered: raise it before using it. */
+async function raiseSheetOnPhones(page: Page) {
+  if ((page.viewportSize()?.width ?? 1024) < 768) {
+    await page.getByRole('button', { name: 'Map panel' }).click()
+  }
+}
 
 test('app shell loads, navigates and has no axe violations', async ({ page }) => {
   await page.goto('/')
@@ -29,6 +36,7 @@ test('Sentinel-2 scene picker and switch update the URL, keyboard included', asy
   const pageErrors: string[] = []
   page.on('pageerror', (pageError) => pageErrors.push(pageError.message))
   await page.goto('/?lng=13.4&lat=52.475&zoom=14')
+  await raiseSheetOnPhones(page)
 
   // The map announces that imagery is loading (it clears once the tiles in view arrive).
   await expect(
@@ -70,16 +78,20 @@ test('layer panel is a bottom sheet on phones and a plain aside from tablet up',
   }
 
   await expect(handle).toBeVisible()
+  // Starts lowered, so the map (and the whole study area) comes first.
+  await expect(handle).toHaveAttribute('aria-expanded', 'false')
   const boxBefore = await panel.boundingBox()
   expect(boxBefore).not.toBeNull()
-  await handle.click() // half → full; the sheet animates, so poll instead of reading once
+  await handle.click() // collapsed → half; the sheet animates, so poll instead of reading once
   await expect
     .poll(async () => (await panel.boundingBox())?.y ?? Number.POSITIVE_INFINITY)
     .toBeLessThan(boxBefore?.y ?? 0)
 
-  // Keyboard: Enter on the handle cycles too (full → collapsed), and the hidden body
+  // Keyboard: Enter on the handle cycles too (half → full → collapsed), and the hidden body
   // leaves the tab order.
   await handle.focus()
+  await page.keyboard.press('Enter')
+  await expect(handle).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Enter')
   await expect(handle).toHaveAttribute('aria-expanded', 'false')
   await page.keyboard.press('Tab')
@@ -113,6 +125,7 @@ test('imagery control flips the same view from Sentinel-2 (10 m) to Landsat (30 
     route.fulfill({ json: { token: 'st=a&se=b&sig=c', 'msft:expiry': '2099-01-01T00:00:00Z' } }),
   )
   await page.goto('/?lng=13.4045&lat=52.4735&zoom=14.5')
+  await raiseSheetOnPhones(page)
 
   const landsatOption = page.getByRole('radio', { name: 'Landsat, 30 m pixels' })
   await landsatOption.click()
@@ -125,6 +138,7 @@ test('imagery control flips the same view from Sentinel-2 (10 m) to Landsat (30 
 
 test('notes read in place and fly only when asked', async ({ page }) => {
   await page.goto('/?lng=13.4&lat=52.475&zoom=12')
+  await raiseSheetOnPhones(page)
 
   await page.getByRole('tab', { name: /Notes/ }).click()
   const noteRow = page.getByRole('button', { name: /Example: soil moisture after rain/ }).first()
@@ -141,10 +155,7 @@ test('notes read in place and fly only when asked', async ({ page }) => {
 
 test('adds a note with the crosshair, then deletes it', async ({ page }) => {
   await page.goto('/?lng=13.4&lat=52.475&zoom=14&sentinel2=false')
-  // Below the md breakpoint the panel is a bottom sheet: raise it first.
-  if ((page.viewportSize()?.width ?? 0) < 768) {
-    await page.getByRole('button', { name: 'Map panel' }).click()
-  }
+  await raiseSheetOnPhones(page)
 
   await page.getByRole('tab', { name: /Notes/ }).click()
   // The Notes tab's button (the map has its own "Add a note" too; both start the same flow).
