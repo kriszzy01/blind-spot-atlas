@@ -24,6 +24,7 @@ import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { LayerGroup } from '@/features/layers/LayerGroup'
 import { findLandsatPartner, landsatManifest } from '@/features/layers/landsat-manifest'
 import { MethodLink } from '@/features/layers/MethodLink'
+import { usePixelGrid } from '@/features/layers/pixel-grid'
 import { signBlobUrl, usePlanetaryComputerToken } from '@/features/layers/planetary-computer-token'
 import { formatPlatform, formatSceneDate } from '@/features/layers/scene-format'
 import {
@@ -186,6 +187,8 @@ function MapRoute() {
     currentCamera !== undefined &&
     isSensorPixelVisiblyEnlarged(activeImagery.pixelMeters, currentCamera.zoom, currentCamera.lat)
   const areEnlargedPixelsShown = isImageryVisible && arePixelsEnlarged
+  // The real pixel edges, Sentinel-2 only for now (Landsat's grid waits until after the LOI).
+  const pixelGrid = usePixelGrid(areEnlargedPixelsShown && imagerySource === 'sentinel2')
 
   const trueColorSource = useMemo((): TrueColorSource | 'pending' | null => {
     if (!isImageryVisible) {
@@ -405,9 +408,7 @@ function MapRoute() {
           initialFitPadding={mapFitPadding}
           dataAttribution={dataAttribution}
           deckLayers={deckLayers}
-          // The Web Mercator grid no longer matches the hard-edged squares, so it stays off
-          // until Step 5 aligns it to each scene's real pixel grid.
-          showPixelGrid={false}
+          pixelGrid={pixelGrid}
           cloudMask={cloudMask}
           isBlindSpotsView={isBlindSpotsView}
           annotationFeatures={annotationFeatures}

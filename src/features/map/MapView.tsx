@@ -23,6 +23,7 @@ import {
 import type { Annotation } from '@/features/annotations/annotation-schema'
 import { MapNoteContextMenu } from '@/features/annotations/MapNoteContextMenu'
 import { NotePlacementOverlay } from '@/features/annotations/NotePlacementOverlay'
+import type { PixelGrid } from '@/features/layers/pixel-grid-schema'
 import {
   attachDeckOverlay,
   findFirstLabelLayerId,
@@ -70,8 +71,8 @@ interface MapViewProps {
   dataAttribution: string | null
   /** deck.gl data layers, drawn beneath the basemap labels. Memoise to avoid needless updates. */
   deckLayers: readonly Layer[]
-  /** Shows the ResolutionGhost pixel grid over the demo area (past the sensor's finest detail). */
-  showPixelGrid: boolean
+  /** The real pixel edges to draw (past finest detail, Sentinel-2 only); null hides them. */
+  pixelGrid: PixelGrid | null
   /** Where the scene on screen doesn't show the ground (null: none to draw). */
   cloudMask: CloudMask | null
   /** The Blind spots view: imagery dimmed and everything outside the study area hatched. */
@@ -134,7 +135,7 @@ export function MapView({
   initialFitPadding,
   dataAttribution,
   deckLayers,
-  showPixelGrid,
+  pixelGrid,
   cloudMask,
   isBlindSpotsView,
   annotationFeatures,
@@ -159,7 +160,7 @@ export function MapView({
   const [mapErrorMessage, setMapErrorMessage] = useState<string | null>(null)
   const [deckOverlayState, setDeckOverlayState] = useState<DeckOverlayState | null>(null)
   const mapChromeRef = useRef<MapChromeHandle | null>(null)
-  const showPixelGridRef = useRef(showPixelGrid)
+  const pixelGridRef = useRef(pixelGrid)
   const cloudMaskRef = useRef(cloudMask)
   const isBlindSpotsViewRef = useRef(isBlindSpotsView)
   const mapRef = useRef<MaplibreMap | null>(null)
@@ -184,9 +185,9 @@ export function MapView({
   useEffect(() => {
     // The ref lets the map's async load handler read the latest value; written here, not
     // during render.
-    showPixelGridRef.current = showPixelGrid
-    mapChromeRef.current?.setGridVisible(showPixelGrid)
-  }, [showPixelGrid])
+    pixelGridRef.current = pixelGrid
+    mapChromeRef.current?.setPixelGrid(pixelGrid)
+  }, [pixelGrid])
 
   useEffect(() => {
     // Also read by the async load handler, which adds the chrome after the map is ready.
@@ -383,7 +384,7 @@ export function MapView({
             let anchorLayerId: string | undefined
             try {
               mapChromeRef.current = addMapChrome(map)
-              mapChromeRef.current.setGridVisible(showPixelGridRef.current)
+              mapChromeRef.current.setPixelGrid(pixelGridRef.current)
               mapChromeRef.current.setCloudMask(cloudMaskRef.current)
               mapChromeRef.current.setBlindSpotsView(isBlindSpotsViewRef.current)
               anchorLayerId = CHROME_ANCHOR_LAYER_ID

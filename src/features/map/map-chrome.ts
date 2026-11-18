@@ -1,13 +1,12 @@
 import type { Map as MaplibreMap } from 'maplibre-gl'
 import { type BoundingBox, DEMO_BBOX } from '@/app/config'
-import { SENTINEL2_PIXEL_METERS } from '@/features/layers/sensor-resolution'
+import type { PixelGrid } from '@/features/layers/pixel-grid-schema'
 import { findFirstLabelLayerId } from '@/features/map/deck-overlay'
 import {
   type CloudMask,
   NO_DATA_GRAMMAR_CATEGORIES,
 } from '@/features/uncertainty/cloud-mask-schema'
 import { COLOR_SCHEME_CHANGE_EVENT } from '@/lib/color-scheme'
-import { EARTH_CIRCUMFERENCE_METERS } from '@/lib/geo'
 import { oklchToHex } from '@/lib/oklch'
 
 /**
@@ -18,7 +17,8 @@ import { oklchToHex } from '@/lib/oklch'
  *   cloud), and
  * - the CoverageEdge outline of the demo area (the area this atlas studies; imagery continues
  *   beyond it, so it marks the study area, not where the data stops), and
- * - the ResolutionGhost grid: one line per Sentinel-2 pixel, shown past finest detail, and
+ * - the ResolutionGhost grid: the real edges of Sentinel-2's pixels (from its own projected
+ *   grid, see scripts/pixel-grid.ts), shown past finest detail, and
  * - the Blind spots view: a veil that dims the imagery so the gaps lead, and a plain muted
  *   veil over everything outside the study area ("out of range"), edged by the outline. It is
  *   not a gap pattern: the map keeps exactly two (hatch = not observed, dots = possibly cloud),
@@ -70,7 +70,8 @@ const FALLBACK_COVERAGE_DASH: [number, number] = [6, 4]
 type Position = [longitude: number, latitude: number]
 
 export interface MapChromeHandle {
-  setGridVisible(isVisible: boolean): void
+  /** Draws the pixel edges (past finest detail, Sentinel-2 only); null hides them. */
+  setPixelGrid(pixelGrid: PixelGrid | null): void
   /** Shows the mask for the scene on screen; null clears it (imagery hidden or no mask). */
   setCloudMask(cloudMask: CloudMask | null): void
   /** Shows the Blind spots view: imagery dimmed, everything outside the study area hatched. */
@@ -132,49 +133,6 @@ export function buildBlindSpotsFeatures(bbox: BoundingBox, marginDegrees: number
       },
     ],
   }
-}
-
-/**
- * One line per sensor pixel across the demo area, snapped to a global round-metre Web
- * Mercator grid. This communicates pixel size, not the exact Sentinel-2 tile alignment —
- * Step 4's hard-edged pixels will read the true per-scene transform and replace this.
- */
-export function buildPixelGridFeature(bbox: BoundingBox, stepMeters: number) {
-  const [west, south, east, north] = bbox
-  const midLatitudeRadians = (((south + north) / 2) * Math.PI) / 180
-  const stepLongitudeDegrees =
-    (stepMeters * 360) / (EARTH_CIRCUMFERENCE_METERS * Math.cos(midLatitudeRadians))
-  const stepLatitudeDegrees = (stepMeters * 360) / EARTH_CIRCUMFERENCE_METERS
-
-  const longitudes = lineValues(west, east, stepLongitudeDegrees)
-  const latitudes = lineValues(south, north, stepLatitudeDegrees)
-  const verticalLines: Position[][] = longitudes.map((longitude) => [
-    [longitude, south],
-    [longitude, north],
-  ])
-  const horizontalLines: Position[][] = latitudes.map((latitude) => [
-    [west, latitude],
-    [east, latitude],
-  ])
-
-  return {
-    type: 'Feature' as const,
-    properties: {},
-    geometry: {
-      type: 'MultiLineString' as const,
-      coordinates: [...verticalLines, ...horizontalLines],
-    },
-  }
-}
-
-/** Grid lines at every multiple of step from zero, covering [min, max]. */
-function lineValues(min: number, max: number, step: number): number[] {
-  const values: number[] = []
-  for (let value = Math.floor(min / step) * step; value <= max; value += step) {
-    // 9 decimals (~0.1 mm) keeps the GeoJSON tidy without disturbing the spacing.
-    values.push(Number(value.toFixed(9)))
-  }
-  return values
 }
 
 /** '6px 4px' → [6, 4]; null when the token holds no numbers. */
@@ -373,10 +331,8 @@ export function addMapChrome(map: MaplibreMap): MapChromeHandle {
     type: 'geojson',
     data: buildCoverageOutlineFeature(DEMO_BBOX),
   })
-  map.addSource(GRID_SOURCE_ID, {
-    type: 'geojson',
-    data: buildPixelGridFeature(DEMO_BBOX, SENTINEL2_PIXEL_METERS),
-  })
+  // Filled when first needed: the edges load lazily (see usePixelGrid).
+  map.addSource(GRID_SOURCE_ID, { type: 'geojson', data: emptyCollection })
   // Halo first, so the dashes draw on top of it.
   map.addLayer(
     {
@@ -419,8 +375,12 @@ export function addMapChrome(map: MaplibreMap): MapChromeHandle {
   window.addEventListener(COLOR_SCHEME_CHANGE_EVENT, handleColorSchemeChange)
 
   return {
-    setGridVisible: (isVisible) => {
-      map.setLayoutProperty(GRID_LAYER_ID, 'visibility', isVisible ? 'visible' : 'none')
+    setPixelGrid: (pixelGrid) => {
+      const source = map.getSource(GRID_SOURCE_ID)
+      if (pixelGrid && source && 'setData' in source && typeof source.setData === 'function') {
+        source.setData(pixelGrid)
+      }
+      map.setLayoutProperty(GRID_LAYER_ID, 'visibility', pixelGrid ? 'visible' : 'none')
     },
     setCloudMask: (cloudMask) => {
       const source = map.getSource(CLOUD_MASK_SOURCE_ID)
