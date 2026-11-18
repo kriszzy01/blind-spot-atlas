@@ -4,6 +4,7 @@ import type { MapboxOverlay } from '@deck.gl/mapbox'
 import {
   AttributionControl,
   Map as MaplibreMap,
+  type MapMouseEvent,
   NavigationControl,
   ScaleControl,
   setWorkerUrl,
@@ -13,12 +14,15 @@ import { type ReactNode, type RefObject, useEffect, useEffectEvent, useRef, useS
 import { DEMO_BBOX } from '@/app/config'
 import { AnnotationHoverTooltip } from '@/features/annotations/AnnotationHoverTooltip'
 import { AnnotationPopup, type PopupAnchor } from '@/features/annotations/AnnotationPopup'
+import { isInStudyArea } from '@/features/annotations/annotation-draft'
 import {
   type AnnotationLayersHandle,
   type AnnotationMapFeatures,
   addAnnotationLayers,
 } from '@/features/annotations/annotation-map-layers'
 import type { Annotation } from '@/features/annotations/annotation-schema'
+import { MapNoteContextMenu } from '@/features/annotations/MapNoteContextMenu'
+import { NotePlacementOverlay } from '@/features/annotations/NotePlacementOverlay'
 import {
   attachDeckOverlay,
   findFirstLabelLayerId,
@@ -79,6 +83,11 @@ interface MapViewProps {
   onPopupLocate: () => void
   /** Hands the popup note to the panel list. */
   onPopupMoreInPanel: () => void
+  /** Choosing where a new note goes: shows the crosshair, and a map click picks the spot. */
+  isPlacingNote: boolean
+  /** A spot for a new note was chosen (crosshair, map click or the right-click menu). */
+  onNotePointChosen: (point: readonly [number, number]) => void
+  onNotePlacementCancel: () => void
   /** Overlays drawn over the map, such as a loading state. Hidden if the map itself fails. */
   children?: ReactNode
 }
@@ -101,6 +110,9 @@ export function MapView({
   onAnnotationHover,
   hoveredAnnotation,
   focusTarget,
+  isPlacingNote,
+  onNotePointChosen,
+  onNotePlacementCancel,
   popupAnnotation,
   onPopupClose,
   onPopupLocate,
@@ -178,6 +190,46 @@ export function MapView({
     hoveredAnnotation?.annotation.target.point,
   )
 
+  // While placing a note: track whether the crosshair (map centre) is in the study area,
+  // and let a click on the map pick that spot directly.
+  const [isCentreInStudyArea, setIsCentreInStudyArea] = useState(true)
+  const handleNotePointChosen = useEffectEvent((point: readonly [number, number]) =>
+    onNotePointChosen(point),
+  )
+  useEffect(() => {
+    const map = mapRef.current
+    if (!isPlacingNote || !map) return
+    const updateCentre = () => {
+      const centre = map.getCenter()
+      setIsCentreInStudyArea(isInStudyArea([centre.lng, centre.lat]))
+    }
+    const handleMapClick = (event: MapMouseEvent) => {
+      const clickedPoint = [event.lngLat.lng, event.lngLat.lat] as const
+      if (isInStudyArea(clickedPoint)) handleNotePointChosen(clickedPoint)
+    }
+    updateCentre()
+    map.on('move', updateCentre)
+    map.on('click', handleMapClick)
+    return () => {
+      map.off('move', updateCentre)
+      map.off('click', handleMapClick)
+    }
+  }, [isPlacingNote])
+
+  const handlePlaceAtCentre = () => {
+    const centre = mapRef.current?.getCenter()
+    if (centre) onNotePointChosen([centre.lng, centre.lat])
+  }
+
+  const pointFromScreen = (clientX: number, clientY: number) => {
+    const map = mapRef.current
+    const container = mapContainerRef.current
+    if (!map || !container) return null
+    const containerRect = container.getBoundingClientRect()
+    const lngLat = map.unproject([clientX - containerRect.left, clientY - containerRect.top])
+    return [lngLat.lng, lngLat.lat] as const
+  }
+
   useEffect(() => {
     const mapContainer = mapContainerRef.current
     if (!mapContainer) {
@@ -198,6 +250,10 @@ export function MapView({
         maxZoom: MAP_MAX_ZOOM,
         locale: { 'Map.Title': CANVAS_LABEL },
         attributionControl: false,
+        // No rotation: north stays up (the compass is hidden), and right-click is free for
+        // the note menu instead of right-drag rotating the map.
+        dragRotate: false,
+        pitchWithRotate: false,
         ...(startingCamera
           ? { center: [startingCamera.lng, startingCamera.lat], zoom: startingCamera.zoom }
           : {
@@ -214,6 +270,8 @@ export function MapView({
 
     mapRef.current = map
     mapCanvasRef.current = map.getCanvas()
+    map.touchZoomRotate.disableRotation()
+    map.keyboard.disableRotation()
     let isUnmounted = false
     let hasLoaded = false
 
@@ -293,11 +351,19 @@ export function MapView({
 
   return (
     <section aria-label="Map" className="relative h-full min-h-0 bg-muted">
-      {/* MapLibre's unlayered CSS sets position: relative on the container, so position the wrapper. */}
-      <div className="absolute inset-0">
+      {/* MapLibre's unlayered CSS sets position: relative on the container, so position the
+          wrapper (the right-click menu's trigger, absolutely positioned). */}
+      <MapNoteContextMenu pointFromScreen={pointFromScreen} onAddNoteAt={onNotePointChosen}>
         <div ref={mapContainerRef} className="h-full w-full" />
-      </div>
+      </MapNoteContextMenu>
       {mapErrorMessage ? null : children}
+      {mapErrorMessage || !isPlacingNote ? null : (
+        <NotePlacementOverlay
+          isCentreInStudyArea={isCentreInStudyArea}
+          onPlaceHere={handlePlaceAtCentre}
+          onCancel={onNotePlacementCancel}
+        />
+      )}
       {mapErrorMessage || !popupAnnotation || !popupAnchor ? null : (
         // Effect events are for effects only, so the buttons get the props directly.
         <AnnotationPopup

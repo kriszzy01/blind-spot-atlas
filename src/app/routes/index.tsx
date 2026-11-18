@@ -1,13 +1,20 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useMemo } from 'react'
+import { PlusIcon } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { PanelTabs } from '@/app/shell/PanelTabs'
 import { usePanelTabsStore } from '@/app/shell/panel-tabs-store'
 import { SidePanel } from '@/app/shell/SidePanel'
 import { useSheetStore } from '@/app/shell/sheet-store'
+import { Button } from '@/design-system/components/ui/button'
+import { AddNoteForm } from '@/features/annotations/AddNoteForm'
 import { AnnotationList } from '@/features/annotations/AnnotationList'
+import {
+  buildAnnotationFromForm,
+  type NoteFormValues,
+} from '@/features/annotations/annotation-draft'
 import { isAnnotationStale } from '@/features/annotations/annotation-format'
 import { buildAnnotationMapFeatures } from '@/features/annotations/annotation-map-layers'
-import { useAnnotations } from '@/features/annotations/annotation-store'
+import { annotationStore, useAnnotations } from '@/features/annotations/annotation-store'
 import { useAnnotationUiStore } from '@/features/annotations/annotation-ui-store'
 import { ImageryControls } from '@/features/layers/ImageryControls'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
@@ -19,6 +26,7 @@ import {
   findSentinel2Scene,
   type ImagerySource,
   layerSearchSchema,
+  sceneManifest,
 } from '@/features/layers/scene-manifest'
 import {
   isSensorPixelVisiblyEnlarged,
@@ -106,6 +114,14 @@ function MapRoute() {
   const locateRequest = useAnnotationUiStore((state) => state.locateRequest)
   const setSheetSnap = useSheetStore((state) => state.setSnap)
   const setActivePanelTab = usePanelTabsStore((state) => state.setActiveTab)
+  const noteDraft = useAnnotationUiStore((state) => state.noteDraft)
+  const startPlacingNote = useAnnotationUiStore((state) => state.startPlacingNote)
+  const placeNoteAt = useAnnotationUiStore((state) => state.placeNoteAt)
+  const cancelNoteDraft = useAnnotationUiStore((state) => state.cancelNoteDraft)
+  // Said once after saving or deleting, e.g. when the browser refused to store the change.
+  const [noteStatusMessage, setNoteStatusMessage] = useState<string | null>(null)
+  const notePoint =
+    noteDraft?.stage === 'editing' ? noteDraft.point : (noteDraft?.previousPoint ?? null)
   const isSmallScreen = useIsSmallScreen()
   const annotationFeatures = useMemo(
     () =>
@@ -232,6 +248,8 @@ function MapRoute() {
 
   // A popup or a fly-to means the person wants the map: on phones, lower the sheet.
   const handleMarkerSelect = (annotationId: string) => {
+    // While aiming a new note, a click picks the spot; it doesn't open other notes.
+    if (noteDraft?.stage === 'placing') return
     selectAnnotation(annotationId)
     if (isSmallScreen) {
       setSheetSnap('collapsed')
@@ -265,6 +283,72 @@ function MapRoute() {
     }
   }
 
+  // Adding a note: aim on the map (sheet lowered on phones), then fill the form in the panel.
+  const handleStartPlacingNote = () => {
+    setNoteStatusMessage(null)
+    startPlacingNote()
+    if (isSmallScreen) {
+      setSheetSnap('collapsed')
+    }
+  }
+
+  const handleNotePointChosen = (point: readonly [number, number]) => {
+    setNoteStatusMessage(null)
+    placeNoteAt(point)
+    setActivePanelTab('notes')
+    if (isSmallScreen) {
+      setSheetSnap('full')
+    }
+  }
+
+  // The note records the view it was made in and the exact image on screen (with imagery
+  // off, the chosen Sentinel-2 scene), so it can say which image it refers to later.
+  const handleSaveNote = (values: NoteFormValues) => {
+    if (!notePoint) return
+    const isLandsatOnScreen = isImageryVisible && isLandsatChosen && landsatPartner !== null
+    const image =
+      isLandsatOnScreen && landsatPartner
+        ? {
+            sensor: 'landsat' as const,
+            sceneId: landsatPartner.scene.sceneId,
+            acquiredAt: landsatPartner.scene.acquiredAt,
+            manifestGeneratedAt: landsatManifest.generatedAt,
+          }
+        : {
+            sensor: 'sentinel2' as const,
+            sceneId: activeScene.sceneId,
+            acquiredAt: activeScene.acquiredAt,
+            manifestGeneratedAt: sceneManifest.generatedAt,
+          }
+    const annotation = buildAnnotationFromForm(values, {
+      id: crypto.randomUUID(),
+      point: notePoint,
+      camera: currentCamera ?? { lng: notePoint[0], lat: notePoint[1], zoom: 15 },
+      view: { imagery: imagerySource, sceneId: activeScene.sceneId },
+      image,
+      createdAt: new Date(),
+    })
+    const { wasSaved } = annotationStore.create(annotation)
+    cancelNoteDraft()
+    requestReveal(annotation.id)
+    setNoteStatusMessage(
+      wasSaved
+        ? 'Note saved on this device.'
+        : 'Note added for this session only: your browser did not allow saving it.',
+    )
+  }
+
+  const handleDeleteNote = (annotationId: string) => {
+    const { wasRemoved, wasSaved } = annotationStore.remove(annotationId)
+    if (!wasRemoved) return
+    closePopup()
+    setNoteStatusMessage(
+      wasSaved
+        ? 'Note deleted.'
+        : 'Note removed for this session only: your browser did not allow saving the change.',
+    )
+  }
+
   return (
     <div className="relative h-full min-h-0 md:grid md:grid-cols-[minmax(0,1fr)_var(--panel-width)] md:grid-rows-[minmax(0,1fr)]">
       <div className="absolute inset-0 md:static md:h-full md:min-h-0">
@@ -285,6 +369,9 @@ function MapRoute() {
           onPopupClose={closePopup}
           onPopupLocate={handlePopupLocate}
           onPopupMoreInPanel={handlePopupMoreInPanel}
+          isPlacingNote={noteDraft?.stage === 'placing'}
+          onNotePointChosen={handleNotePointChosen}
+          onNotePlacementCancel={cancelNoteDraft}
         >
           <MapLoadingOverlay
             isLoading={isLoading}
@@ -327,14 +414,41 @@ function MapRoute() {
             </LayerGroup>
           </PanelTabs.Layers>
           <PanelTabs.Notes>
-            <AnnotationList
-              annotations={annotations}
-              imageOnScreenSceneId={imageOnScreenSceneId}
-              selectedAnnotationId={selectedAnnotationId}
-              onToggle={toggleAnnotation}
-              onLocate={handleLocate}
-              revealRequest={revealRequest}
-            />
+            {notePoint ? (
+              // Stays mounted while "Move" re-aims the point, so nothing typed is lost.
+              <AddNoteForm
+                point={notePoint}
+                onMove={handleStartPlacingNote}
+                onCancel={cancelNoteDraft}
+                onSave={handleSaveNote}
+              />
+            ) : (
+              <div className="space-y-3">
+                {noteDraft?.stage === 'placing' ? (
+                  <p className="text-xs text-muted-foreground">
+                    Choose a spot on the map for the new note.
+                  </p>
+                ) : (
+                  <Button size="sm" onClick={handleStartPlacingNote}>
+                    <PlusIcon aria-hidden="true" />
+                    Add a note
+                  </Button>
+                )}
+                <p aria-live="polite" className="text-xs text-muted-foreground empty:hidden">
+                  {noteStatusMessage}
+                </p>
+                <AnnotationList
+                  annotations={annotations}
+                  imageOnScreenSceneId={imageOnScreenSceneId}
+                  selectedAnnotationId={selectedAnnotationId}
+                  onToggle={toggleAnnotation}
+                  onLocate={handleLocate}
+                  revealRequest={revealRequest}
+                  isDeletable={annotationStore.isDeviceNote}
+                  onDelete={handleDeleteNote}
+                />
+              </div>
+            )}
           </PanelTabs.Notes>
         </PanelTabs>
       </SidePanel>

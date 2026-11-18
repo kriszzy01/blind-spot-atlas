@@ -22,6 +22,8 @@ function AnnotationListHarness({ imageOnScreenSceneId }: { imageOnScreenSceneId:
         }
         onLocate={setLocatedId}
         revealRequest={null}
+        isDeletable={() => false}
+        onDelete={() => {}}
       />
       <output data-testid="located">{locatedId ?? 'none'}</output>
     </>
@@ -102,6 +104,8 @@ describe('AnnotationList', () => {
         selectedAnnotationId: revealedNote.id,
         onToggle: () => {},
         onLocate: () => {},
+        isDeletable: () => false,
+        onDelete: () => {},
       }
       const { rerender } = render(<AnnotationList {...listProps} revealRequest={null} />)
       expect(scrollIntoView).not.toHaveBeenCalled()

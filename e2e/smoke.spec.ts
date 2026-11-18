@@ -137,3 +137,45 @@ test('notes read in place and fly only when asked', async ({ page }) => {
   await page.getByRole('button', { name: 'Show on map' }).click()
   await expect.poll(() => new URL(page.url()).searchParams.get('zoom')).not.toBe('12')
 })
+
+test('adds a note with the crosshair, then deletes it', async ({ page }) => {
+  await page.goto('/?lng=13.4&lat=52.475&zoom=14&sentinel2=false')
+  // Below the md breakpoint the panel is a bottom sheet: raise it first.
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    await page.getByRole('button', { name: 'Map panel' }).click()
+  }
+
+  await page.getByRole('tab', { name: /Notes/ }).click()
+  await page.getByRole('button', { name: 'Add a note' }).click()
+  await page.getByRole('button', { name: 'Place here' }).click()
+
+  const form = page.getByRole('form', { name: 'Add a note' })
+  await form.getByRole('radio', { name: /Situated knowledge/ }).click()
+  await form.getByLabel('Your relationship to the place').fill('I walk here every day')
+  await form.getByLabel('Title').fill('Puddles by the path')
+  await form.getByLabel('Note').fill('After rain the path floods for a day.')
+  await form.getByLabel('Your name').fill('Test walker')
+  await form.getByRole('button', { name: 'Save note' }).click()
+
+  await expect(page.getByText('Note saved on this device.')).toBeVisible()
+  const noteRow = page.getByRole('button', { name: /Puddles by the path/ })
+  await expect(noteRow).toHaveAttribute('aria-current', 'true')
+  await expect(page.getByText(/by Test walker/)).toBeVisible()
+  await expectNoAccessibilityViolations(page)
+
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete note' }).click()
+  await expect(page.getByText('Note deleted.')).toBeVisible()
+  await expect(noteRow).toHaveCount(0)
+})
+
+test('the map right-click menu starts a note at that spot', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones use a long press; covered by the crosshair path.')
+  await page.goto('/?lng=13.4&lat=52.475&zoom=14&sentinel2=false')
+
+  await page.locator('canvas.maplibregl-canvas').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Add a note here' }).click()
+
+  await expect(page.getByRole('form', { name: 'Add a note' })).toBeVisible()
+  await expect(page.getByRole('tab', { name: /Notes/ })).toHaveAttribute('aria-selected', 'true')
+})

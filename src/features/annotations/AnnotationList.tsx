@@ -11,6 +11,7 @@ import {
   roughSizeLabels,
 } from '@/features/annotations/annotation-format'
 import type { Annotation } from '@/features/annotations/annotation-schema'
+import { DeleteNoteButton } from '@/features/annotations/DeleteNoteButton'
 import { formatSceneDate } from '@/features/layers/scene-format'
 import { cn } from '@/lib/utils'
 
@@ -25,6 +26,9 @@ interface AnnotationListProps {
   onLocate: (annotationId: string) => void
   /** "More in panel": scroll this note to the middle of the panel (a new nonce scrolls again). */
   revealRequest: { annotationId: string; nonce: number } | null
+  /** Whether a note can be deleted (only notes made on this device; seeds can't). */
+  isDeletable: (annotationId: string) => boolean
+  onDelete: (annotationId: string) => void
 }
 
 /** The kind's required field, labelled. */
@@ -58,6 +62,8 @@ export function AnnotationList({
   onToggle,
   onLocate,
   revealRequest,
+  isDeletable,
+  onDelete,
 }: AnnotationListProps) {
   const listId = useId()
   const listRef = useRef<HTMLUListElement>(null)
@@ -168,7 +174,9 @@ export function AnnotationList({
                   </div>
                   <div className="flex gap-3">
                     <dt className="w-24 shrink-0 text-muted-foreground">Written</dt>
-                    <dd className="min-w-0">{formatSceneDate(annotation.createdAt)}</dd>
+                    <dd className="min-w-0">
+                      {formatSceneDate(annotation.createdAt)} by {annotation.creator.name}
+                    </dd>
                   </div>
                   <div className="flex gap-3">
                     <dt className="w-24 shrink-0 text-muted-foreground">Size</dt>
@@ -202,11 +210,17 @@ export function AnnotationList({
                     ))}
                   </ul>
                 ) : null}
-                <div className="mt-2.5">
+                <div className="mt-2.5 flex gap-1.5">
                   <Button variant="outline" size="xs" onClick={() => onLocate(annotation.id)}>
                     <CrosshairIcon aria-hidden="true" />
                     Show on map
                   </Button>
+                  {isDeletable(annotation.id) ? (
+                    <DeleteNoteButton
+                      noteTitle={annotation.title}
+                      onConfirm={() => onDelete(annotation.id)}
+                    />
+                  ) : null}
                 </div>
               </div>
             </li>

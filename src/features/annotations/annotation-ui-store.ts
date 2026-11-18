@@ -17,6 +17,15 @@ export interface RevealRequest {
   nonce: number
 }
 
+/**
+ * Adding a note: first placing (a crosshair at the map centre; pan or click to aim), then
+ * editing (the form, with the chosen point).
+ */
+export type NoteDraft =
+  /** `previousPoint` is set when moving an open form's point: the form stays, with its text. */
+  | { stage: 'placing'; previousPoint?: readonly [longitude: number, latitude: number] }
+  | { stage: 'editing'; point: readonly [longitude: number, latitude: number] }
+
 // Monotonic, so two requests in the same millisecond still count as distinct.
 let locateNonce = 0
 let revealNonce = 0
@@ -32,6 +41,8 @@ interface AnnotationUiState {
   locateRequest: LocateRequest | null
   /** The latest request to bring a note into view in the list, consumed by the list. */
   revealRequest: RevealRequest | null
+  /** The note being added, if any. */
+  noteDraft: NoteDraft | null
   /** Selecting the open note again closes it. List rows expand in place: no map movement. */
   toggleAnnotation: (annotationId: string) => void
   /** Marker click: selects the note and opens its popup on the map. */
@@ -42,6 +53,11 @@ interface AnnotationUiState {
   requestLocate: (camera: MapCamera) => void
   /** Selects a note and asks the list to scroll it to the middle ("More in panel"). */
   requestReveal: (annotationId: string) => void
+  /** "Add a note": show the crosshair. Closes any popup, which would cover the aim. */
+  startPlacingNote: () => void
+  /** The spot is chosen (crosshair, map click or the right-click menu): open the form. */
+  placeNoteAt: (point: readonly [number, number]) => void
+  cancelNoteDraft: () => void
 }
 
 /**
@@ -54,6 +70,7 @@ export const useAnnotationUiStore = create<AnnotationUiState>((set) => ({
   hoveredAnnotationId: null,
   locateRequest: null,
   revealRequest: null,
+  noteDraft: null,
   toggleAnnotation: (annotationId) =>
     set((state) => ({
       selectedAnnotationId: state.selectedAnnotationId === annotationId ? null : annotationId,
@@ -65,6 +82,16 @@ export const useAnnotationUiStore = create<AnnotationUiState>((set) => ({
   closePopup: () => set({ popupAnnotationId: null }),
   setHoveredAnnotation: (annotationId) => set({ hoveredAnnotationId: annotationId }),
   requestLocate: (camera) => set({ locateRequest: { camera, nonce: ++locateNonce } }),
+  startPlacingNote: () =>
+    set((state) => ({
+      noteDraft: {
+        stage: 'placing',
+        previousPoint: state.noteDraft?.stage === 'editing' ? state.noteDraft.point : undefined,
+      },
+      popupAnnotationId: null,
+    })),
+  placeNoteAt: (point) => set({ noteDraft: { stage: 'editing', point }, popupAnnotationId: null }),
+  cancelNoteDraft: () => set({ noteDraft: null }),
   requestReveal: (annotationId) =>
     set({
       selectedAnnotationId: annotationId,

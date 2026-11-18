@@ -71,7 +71,9 @@ export function AnnotationPopup({
               {annotation.title}
             </PopoverTitle>
             <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-muted-foreground">
-              <span>{annotationKindLabels[annotation.kind]}</span>
+              <span>
+                {annotationKindLabels[annotation.kind]} · by {annotation.creator.name}
+              </span>
               {annotation.isBlindSpot ? (
                 <span className="rounded-full border border-border px-1.5 font-medium text-foreground">
                   Blind spot
