@@ -41,6 +41,8 @@ export function classifySentinel2Scl(sclValue: number): MaskCategory | null {
       return 'shadow'
     case 8: // cloud, medium probability
       return 'cloud-uncertain'
+    case 7: // unclassified: the classifier couldn't decide (not cloud)
+      return 'unclassified'
     default:
       return null
   }
@@ -114,6 +116,7 @@ export function summarizeAreaCover(
       : percentOf('cloud', 'cirrus'),
     shadowPercent: percentOf('shadow'),
     lowConfidencePercent: percentOf('cloud-uncertain'),
+    unclassifiedPercent: percentOf('unclassified'),
     noDataPercent: percentOf('no-data'),
   }
 }

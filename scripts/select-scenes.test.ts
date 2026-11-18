@@ -12,6 +12,7 @@ function makeCandidate(sceneId: string, acquiredAt: string, tileCloudCoverPercen
       cloudPercent: tileCloudCoverPercent,
       shadowPercent: 0,
       lowConfidencePercent: 0,
+      unclassifiedPercent: 0,
       noDataPercent: 0,
     },
     bandUrls: {

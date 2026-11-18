@@ -99,7 +99,8 @@ export function MapLegend({
                         <span className={cn(SWATCH_CLASS_NAME, 'grammar-lowconfidence-stipple')} />
                       }
                     >
-                      Possibly cloud
+                      Uncertain{' '}
+                      <span className="text-muted-foreground">· band isn&apos;t sure</span>
                     </LegendEntry>
                   ) : null}
                 </ul>

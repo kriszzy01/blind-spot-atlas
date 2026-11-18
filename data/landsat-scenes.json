@@ -1,11 +1,11 @@
 {
-  "generatedAt": "2026-11-17T16:27:38.027Z",
+  "generatedAt": "2026-11-18T14:05:22.224Z",
   "stacApiUrl": "https://planetarycomputer.microsoft.com/api/stac/v1",
   "collection": "landsat-c2-l2",
   "tokenUrl": "https://planetarycomputer.microsoft.com/api/sas/v1/token/landsat-c2-l2",
   "searchPeriod": {
-    "start": "2025-11-17T16:27:38.027Z",
-    "end": "2026-11-17T16:27:38.027Z"
+    "start": "2025-11-18T14:05:22.224Z",
+    "end": "2026-11-18T14:05:22.224Z"
   },
   "scenesFound": 157,
   "scenesCoveringArea": 68,
@@ -19,6 +19,7 @@
         "cloudPercent": 97.2,
         "shadowPercent": 2.8,
         "lowConfidencePercent": 0,
+        "unclassifiedPercent": 0,
         "noDataPercent": 0
       },
       "wrsPath": "192",
@@ -45,6 +46,7 @@
         "cloudPercent": 76.2,
         "shadowPercent": 22,
         "lowConfidencePercent": 0.4,
+        "unclassifiedPercent": 0,
         "noDataPercent": 0
       },
       "wrsPath": "192",
@@ -71,6 +73,7 @@
         "cloudPercent": 0,
         "shadowPercent": 0,
         "lowConfidencePercent": 0,
+        "unclassifiedPercent": 0,
         "noDataPercent": 0
       },
       "wrsPath": "193",

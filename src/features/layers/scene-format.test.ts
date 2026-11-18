@@ -36,6 +36,7 @@ describe('splitCloudCover', () => {
     cloudPercent: 22,
     shadowPercent: 36.5,
     lowConfidencePercent: 10.5,
+    unclassifiedPercent: 0,
     noDataPercent: 0,
   }
 
@@ -52,6 +53,7 @@ describe('splitCloudCover', () => {
       cloudPercent: 76.2,
       shadowPercent: 22,
       lowConfidencePercent: 0.4,
+      unclassifiedPercent: 0,
       noDataPercent: 0,
     }
     expect(splitCloudCover(landsatAugust, 'landsat')).toEqual({

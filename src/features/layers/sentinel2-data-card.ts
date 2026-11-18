@@ -61,14 +61,14 @@ export function buildSentinel2DataCard(
         term: 'Cloud %',
         // The same definition as the Landsat card, so the two sensors' figures compare.
         value:
-          "the share of this area's pixels the scene classification band calls cloud: certain (cloud, class 9; thin cirrus, 10; hatched on the map) plus possible (medium-probability cloud, 8; dotted)",
+          "the share of this area's pixels the scene classification band calls cloud: certain (cloud, class 9; thin cirrus, 10; hatched on the map) plus possible (medium-probability cloud, 8; dotted). Unclassified pixels (7) are dotted too but are not cloud, so they are not counted",
         sourceIds: ['scene-classification', VERIFIED_SOURCES.sentinel2SclClasses.id],
         needsVerification: false,
       },
       {
         term: 'Cloud mask',
         value:
-          'Hatched where the scene classification band (SCL, 20 m) says cloud (class 9), thin cirrus (10), cloud shadow (3) or no data (0, 1); dotted where it says only medium-probability cloud (8)',
+          "Hatched (not observed) where the scene classification band (SCL, 20 m) says cloud (class 9), thin cirrus (10), cloud shadow (3) or no data (0, 1); dotted (uncertain: the band isn't sure) where it says medium-probability cloud (8) or unclassified (7)",
         sourceIds: ['scene-classification', VERIFIED_SOURCES.sentinel2SclClasses.id],
         needsVerification: false,
       },

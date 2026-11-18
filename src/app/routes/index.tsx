@@ -53,7 +53,10 @@ import { initialFitPadding } from '@/features/map/map-fit-padding'
 import { BlindSpotsPanel } from '@/features/uncertainty/BlindSpotsPanel'
 import { BlindSpotsToggle } from '@/features/uncertainty/BlindSpotsToggle'
 import { useCloudMask } from '@/features/uncertainty/cloud-mask'
-import { NO_DATA_GRAMMAR_CATEGORIES } from '@/features/uncertainty/cloud-mask-schema'
+import {
+  NO_DATA_GRAMMAR_CATEGORIES,
+  UNCERTAIN_GRAMMAR_CATEGORIES,
+} from '@/features/uncertainty/cloud-mask-schema'
 import { isSmallScreen as isSmallScreenNow, useIsSmallScreen } from '@/lib/small-screen'
 
 const mapRouteSearchSchema = mapSearchSchema.extend(layerSearchSchema.shape)
@@ -177,7 +180,7 @@ function MapRoute() {
     const categories = new Set(cloudMask?.features.map((feature) => feature.properties.category))
     return {
       hasNoData: NO_DATA_GRAMMAR_CATEGORIES.some((category) => categories.has(category)),
-      hasLowConfidence: categories.has('cloud-uncertain'),
+      hasLowConfidence: UNCERTAIN_GRAMMAR_CATEGORIES.some((category) => categories.has(category)),
     }
   }, [cloudMask])
 

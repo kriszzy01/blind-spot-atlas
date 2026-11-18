@@ -120,7 +120,7 @@ describe('MapLegend', () => {
     )
     const gaps = screen.getByRole('heading', { name: 'Gaps in this image' }).parentElement
     expect(gaps).toHaveTextContent('Not observed · cloud, shadow')
-    expect(gaps).toHaveTextContent('Possibly cloud')
+    expect(gaps).toHaveTextContent("Uncertain · band isn't sure")
   })
 
   it('names every note kind next to its badge only when notes are on the map', () => {

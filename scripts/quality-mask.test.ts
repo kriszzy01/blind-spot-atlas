@@ -9,12 +9,13 @@ import {
 } from './quality-mask.ts'
 
 // Grid codes match maskCategories order: 1 no-data, 2 cloud, 3 cirrus, 4 shadow,
-// 5 cloud-uncertain; 0 is clear and -1 is outside the area.
+// 5 cloud-uncertain, 6 unclassified; 0 is clear and -1 is outside the area.
 const NO_DATA = 1
 const CLOUD = 2
 const CIRRUS = 3
 const SHADOW = 4
 const UNCERTAIN = 5
+const UNCLASSIFIED = 6
 
 describe('classifySentinel2Scl', () => {
   it('maps SCL classes to mask categories, including saturated pixels as no data', () => {
@@ -22,6 +23,7 @@ describe('classifySentinel2Scl', () => {
     expect(classifySentinel2Scl(1)).toBe('no-data')
     expect(classifySentinel2Scl(3)).toBe('shadow')
     expect(classifySentinel2Scl(8)).toBe('cloud-uncertain')
+    expect(classifySentinel2Scl(7)).toBe('unclassified')
     expect(classifySentinel2Scl(9)).toBe('cloud')
     expect(classifySentinel2Scl(10)).toBe('cirrus')
     expect(classifySentinel2Scl(4)).toBeNull() // vegetation
@@ -49,8 +51,17 @@ describe('summarizeAreaCover', () => {
       cloudPercent: 20,
       shadowPercent: 10,
       lowConfidencePercent: 10,
+      unclassifiedPercent: 0,
       noDataPercent: 10,
     })
+  })
+
+  it('reports unclassified pixels on their own, never as cloud', () => {
+    const withUnclassified = [CLOUD, UNCLASSIFIED, UNCLASSIFIED, 0, 0, 0, 0, 0, 0, 0]
+    const cover = summarizeAreaCover(withUnclassified, true)
+
+    expect(cover.unclassifiedPercent).toBe(20)
+    expect(cover.cloudPercent).toBe(10)
   })
 
   it('counts medium-probability cloud as cloud for Sentinel-2', () => {

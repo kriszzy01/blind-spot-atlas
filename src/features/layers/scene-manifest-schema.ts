@@ -52,6 +52,8 @@ export const areaCoverSchema = z.object({
   shadowPercent: z.number().min(0).max(100),
   /** Flagged by the band as only possibly cloud (Sentinel-2 SCL 8, Landsat dilated cloud). */
   lowConfidencePercent: z.number().min(0).max(100),
+  /** Pixels the band couldn't classify (Sentinel-2 SCL 7). Uncertain, but not cloud. */
+  unclassifiedPercent: z.number().min(0).max(100),
   /** No usable data (outside the image, or saturated/defective pixels). */
   noDataPercent: z.number().min(0).max(100),
 })

@@ -78,7 +78,7 @@ export function buildLandsatDataCard(
       {
         term: 'Cloud mask',
         value:
-          'Hatched where the pixel quality band (QA_PIXEL, 30 m) marks fill (bit 0), high-confidence cloud (bit 3), high-confidence cirrus (bit 2) or high-confidence cloud shadow (bit 4); dotted where it marks dilated cloud (bit 1)',
+          "Hatched (not observed) where the pixel quality band (QA_PIXEL, 30 m) marks fill (bit 0), high-confidence cloud (bit 3), high-confidence cirrus (bit 2) or high-confidence cloud shadow (bit 4); dotted (uncertain: the band isn't sure) where it marks dilated cloud (bit 1)",
         sourceIds: ['qa-band', VERIFIED_SOURCES.landsatQaPixelBits.id],
         needsVerification: false,
       },

@@ -5,6 +5,7 @@ import { findFirstLabelLayerId } from '@/features/map/deck-overlay'
 import {
   type CloudMask,
   NO_DATA_GRAMMAR_CATEGORIES,
+  UNCERTAIN_GRAMMAR_CATEGORIES,
 } from '@/features/uncertainty/cloud-mask-schema'
 import { COLOR_SCHEME_CHANGE_EVENT } from '@/lib/color-scheme'
 import { oklchToHex } from '@/lib/oklch'
@@ -21,7 +22,7 @@ import { oklchToHex } from '@/lib/oklch'
  *   grid, see scripts/pixel-grid.ts), shown past finest detail, and
  * - the Blind spots view: a veil that dims the imagery so the gaps lead, and a plain muted
  *   veil over everything outside the study area ("out of range"), edged by the outline. It is
- *   not a gap pattern: the map keeps exactly two (hatch = not observed, dots = possibly cloud),
+ *   not a gap pattern: the map keeps exactly two (hatch = not observed, dots = uncertain),
  *   so "outside the study area" never reads as "missing data".
  * Colours come from the uncertainty-grammar tokens and re-apply on colour-scheme change.
  */
@@ -322,7 +323,7 @@ export function addMapChrome(map: MaplibreMap): MapChromeHandle {
       id: CLOUD_MASK_STIPPLE_LAYER_ID,
       type: 'fill',
       source: CLOUD_MASK_SOURCE_ID,
-      filter: ['==', ['get', 'category'], 'cloud-uncertain'],
+      filter: ['in', ['get', 'category'], ['literal', [...UNCERTAIN_GRAMMAR_CATEGORIES]]],
       paint: { 'fill-pattern': STIPPLE_IMAGE_ID, 'fill-antialias': false },
     },
     beforeId,

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-17T16:27:38.027Z",
+  "generatedAt": "2026-11-18T14:05:22.224Z",
   "stacApiUrl": "https://earth-search.aws.element84.com/v1",
   "collection": "sentinel-2-c1-l2a",
   "mgrsTile": "MGRS-33UUU",
@@ -10,12 +10,12 @@
     52.49
   ],
   "searchPeriod": {
-    "start": "2025-11-17T16:27:38.027Z",
-    "end": "2026-11-17T16:27:38.027Z"
+    "start": "2025-11-18T14:05:22.224Z",
+    "end": "2026-11-18T14:05:22.224Z"
   },
-  "scenesFound": 209,
-  "scenesCoveringArea": 176,
-  "medianTileCloudCoverPercent": 79.9388495,
+  "scenesFound": 208,
+  "scenesCoveringArea": 175,
+  "medianTileCloudCoverPercent": 79.685068,
   "medianAreaCloudPercent": 98.3,
   "defaultSceneId": "S2A_T33UUU_20261115T101213_L2A",
   "sentinel2Scenes": [
@@ -29,6 +29,7 @@
         "cloudPercent": 0,
         "shadowPercent": 0,
         "lowConfidencePercent": 0,
+        "unclassifiedPercent": 0,
         "noDataPercent": 0
       },
       "bandUrls": {
@@ -54,6 +55,7 @@
         "cloudPercent": 22,
         "shadowPercent": 36.5,
         "lowConfidencePercent": 10.5,
+        "unclassifiedPercent": 0.3,
         "noDataPercent": 0
       },
       "bandUrls": {
@@ -79,6 +81,7 @@
         "cloudPercent": 0,
         "shadowPercent": 0,
         "lowConfidencePercent": 0,
+        "unclassifiedPercent": 0,
         "noDataPercent": 0
       },
       "bandUrls": {

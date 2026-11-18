@@ -11,20 +11,37 @@ import { z } from 'zod'
  * - cirrus: thin, high cloud.
  * - shadow: cloud shadow; the ground is there but too dark to read.
  * - cloud-uncertain: the band itself only says "possibly cloud" (Sentinel-2 SCL 8,
- *   Landsat dilated cloud). Drawn with the LowConfidence grammar, not NoData.
+ *   Landsat dilated cloud).
+ * - unclassified: the band couldn't classify the pixel at all (Sentinel-2 SCL 7). Not cloud,
+ *   so never counted in cloud %.
+ * The last two are "Uncertain: the quality band isn't sure", drawn with the LowConfidence
+ * dots, not the NoData hatch. Codes are list positions, so new categories go at the end.
  */
-export const maskCategories = ['no-data', 'cloud', 'cirrus', 'shadow', 'cloud-uncertain'] as const
+export const maskCategories = [
+  'no-data',
+  'cloud',
+  'cirrus',
+  'shadow',
+  'cloud-uncertain',
+  'unclassified',
+] as const
 
 export const maskCategorySchema = z.enum(maskCategories)
 
 export type MaskCategory = z.infer<typeof maskCategorySchema>
 
-/** Categories drawn with the NoData hatch; the rest use the LowConfidence stipple. */
+/** Categories drawn with the NoData hatch ("not observed"). */
 export const NO_DATA_GRAMMAR_CATEGORIES: readonly MaskCategory[] = [
   'no-data',
   'cloud',
   'cirrus',
   'shadow',
+]
+
+/** Categories drawn with the LowConfidence dots ("uncertain: the quality band isn't sure"). */
+export const UNCERTAIN_GRAMMAR_CATEGORIES: readonly MaskCategory[] = [
+  'cloud-uncertain',
+  'unclassified',
 ]
 
 const positionSchema = z.tuple([z.number(), z.number()])
