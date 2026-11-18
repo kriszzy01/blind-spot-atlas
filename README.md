@@ -197,6 +197,7 @@ pnpm dev                          # http://localhost:5173
 - A real backend and accounts behind `AnnotationStore`, with a privacy policy for location-based notes (a GitHub-backed store is one option, see Key decisions).
 - More datasets and places, chosen with the community.
 - **Your own study area:** people draw a small area on the map (size-capped, shareable in the URL) and the atlas finds scenes for it and computes its gaps in the browser, in a Web Worker, instead of at build time: the same scene-selection rules, quality-band masks and cloud %, with gaps shown as "still loading" (never as clear ground) until computed. Notes then belong to the area they were drawn in. Open questions: areas spanning two satellite tiles, places with no usable scene, and whether a backend should cache results.
+- **More image sources, chosen from a select:** when a third source arrives (candidates: Berlin's ~20 cm aerial photos, Sentinel-1 radar, which sees through cloud, and Landsat's thermal band), the two-option Sentinel-2 / Landsat switch becomes a select in the imagery row's title. Each option shows sensor, pixel size and provider, and unavailable ones stay listed but disabled with a reason; the `imagery` URL parameter keeps working. Until then the switch stays: with two sources it keeps the 10 m vs 30 m comparison one click away.
 - Publish the uncertainty and absence components as a reusable package.
 
 ## Licence and credits
