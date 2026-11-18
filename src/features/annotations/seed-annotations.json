@@ -33,39 +33,6 @@
     "isIllustrative": true
   },
   {
-    "id": "seed-measurement-air-sensor",
-    "kind": "measurement",
-    "title": "Example: a low-cost air sensor at the field's edge",
-    "text": "Example of a measurement note: someone running a low-cost air-quality sensor at this edge of the field logs a reading here, naming the sensor and when it was read.",
-    "methodOrSource": "Example: the sensor model and logging interval would go here",
-    "target": {
-      "point": [13.399, 52.48],
-      "roughSize": "spot"
-    },
-    "view": {
-      "camera": {
-        "lng": 13.399,
-        "lat": 52.48,
-        "zoom": 15
-      },
-      "imagery": "sentinel2",
-      "sceneId": "S2A_T33UUU_20261115T101213_L2A"
-    },
-    "dataVersion": {
-      "sensor": "sentinel2",
-      "sceneId": "S2A_T33UUU_20261115T101213_L2A",
-      "acquiredAt": "2026-11-15T10:16:18.376000Z",
-      "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
-    },
-    "creator": {
-      "name": "Blind Spot Atlas (illustrative)"
-    },
-    "isBlindSpot": false,
-    "status": "proposed",
-    "createdAt": "2026-11-17T12:00:00.000Z",
-    "isIllustrative": true
-  },
-  {
     "id": "seed-interpretation-summer-grass",
     "kind": "interpretation",
     "title": "Example: reading the meadow's colour as dry grass",
@@ -88,39 +55,6 @@
       "sensor": "sentinel2",
       "sceneId": "S2C_T33UUU_20260808T101753_L2A",
       "acquiredAt": "2026-08-08T10:26:10.329000Z",
-      "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
-    },
-    "creator": {
-      "name": "Blind Spot Atlas (illustrative)"
-    },
-    "isBlindSpot": false,
-    "status": "proposed",
-    "createdAt": "2026-11-17T12:00:00.000Z",
-    "isIllustrative": true
-  },
-  {
-    "id": "seed-interpretation-edge-sharpness",
-    "kind": "interpretation",
-    "title": "Example: how sharp do edges look at 10 m and 30 m?",
-    "text": "Example of an interpretation: someone flipping between Sentinel-2 and Landsat might read how sharply paths and edges show here as a sign of each sensor's pixel size.",
-    "layersRead": ["sentinel2", "landsat"],
-    "target": {
-      "point": [13.405, 52.4735],
-      "roughSize": "about-200-m"
-    },
-    "view": {
-      "camera": {
-        "lng": 13.405,
-        "lat": 52.4735,
-        "zoom": 15
-      },
-      "imagery": "landsat",
-      "sceneId": "S2B_T33UUU_20260323T101255_L2A"
-    },
-    "dataVersion": {
-      "sensor": "landsat",
-      "sceneId": "LC08_L2SP_193023_20260323_02_T1",
-      "acquiredAt": "2026-03-23T10:02:18.466391Z",
       "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
     },
     "creator": {
@@ -165,46 +99,6 @@
     "isIllustrative": true
   },
   {
-    "id": "seed-situated-allmende-garden",
-    "kind": "situated-knowledge",
-    "title": "Allmende-Kontor community garden",
-    "text": "Example of local knowledge: a gardener here might note which beds are watered by hand in dry spells, so green in a summer image can mean people, not rain.",
-    "relationshipToPlace": "Example: a gardener here (invented)",
-    "target": {
-      "point": [13.41709, 52.47447],
-      "roughSize": "about-50-m"
-    },
-    "view": {
-      "camera": {
-        "lng": 13.41709,
-        "lat": 52.47447,
-        "zoom": 16
-      },
-      "imagery": "sentinel2",
-      "sceneId": "S2A_T33UUU_20261115T101213_L2A"
-    },
-    "dataVersion": {
-      "sensor": "sentinel2",
-      "sceneId": "S2A_T33UUU_20261115T101213_L2A",
-      "acquiredAt": "2026-11-15T10:16:18.376000Z",
-      "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
-    },
-    "creator": {
-      "name": "Blind Spot Atlas (illustrative)"
-    },
-    "isBlindSpot": false,
-    "status": "proposed",
-    "createdAt": "2026-11-17T12:00:00.000Z",
-    "isIllustrative": true,
-    "isLocationUnverified": true,
-    "references": [
-      {
-        "label": "OpenStreetMap: Gemeinschaftsgarten Allmende-Kontor (way 332251381), garden location",
-        "url": "https://www.openstreetmap.org/way/332251381"
-      }
-    ]
-  },
-  {
     "id": "seed-speculation-night",
     "kind": "speculation",
     "title": "Example: what happens on the field at night?",
@@ -233,39 +127,6 @@
       "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": true,
-    "status": "proposed",
-    "createdAt": "2026-11-17T12:00:00.000Z",
-    "isIllustrative": true
-  },
-  {
-    "id": "seed-speculation-surface-heat",
-    "kind": "speculation",
-    "title": "Example: would a heat layer show the paved areas warming?",
-    "text": "Example of a speculation: would a surface-temperature layer show paved areas here warming faster than the grass on a summer day? Nothing in this atlas measures surface temperature yet.",
-    "framing": "question",
-    "target": {
-      "point": [13.393, 52.4765],
-      "roughSize": "spot"
-    },
-    "view": {
-      "camera": {
-        "lng": 13.393,
-        "lat": 52.4765,
-        "zoom": 15
-      },
-      "imagery": "sentinel2",
-      "sceneId": "S2A_T33UUU_20261115T101213_L2A"
-    },
-    "dataVersion": {
-      "sensor": "sentinel2",
-      "sceneId": "S2A_T33UUU_20261115T101213_L2A",
-      "acquiredAt": "2026-11-15T10:16:18.376000Z",
-      "manifestGeneratedAt": "2026-11-17T16:27:38.027Z"
-    },
-    "creator": {
-      "name": "Blind Spot Atlas (illustrative)"
-    },
-    "isBlindSpot": false,
     "status": "proposed",
     "createdAt": "2026-11-17T12:00:00.000Z",
     "isIllustrative": true

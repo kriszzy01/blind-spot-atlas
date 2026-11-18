@@ -10,19 +10,24 @@ import seedAnnotationsJson from './seed-annotations.json'
 export const ANNOTATION_STORAGE_KEY = 'blind-spot-atlas:annotations:v2'
 
 /**
+ * Seeds ship with the app, so deleting one can't touch the bundled file: its id is kept
+ * here instead, and the seed stays hidden on this device (across refreshes) for good.
+ */
+export const HIDDEN_SEEDS_STORAGE_KEY = 'blind-spot-atlas:hidden-seed-ids:v1'
+
+/**
  * Where notes live. The demo keeps them on this device (seeds + localStorage); a real
  * backend replaces this by implementing the same interface, with no UI changes.
  */
 export interface AnnotationStore {
-  /** Seeds first, then this device's notes. Stable between changes (safe for React). */
+  /** Seeds not deleted here, then this device's notes. Stable between changes (safe for React). */
   list(): readonly Annotation[]
   /** Validates and adds a note. `wasSaved` is false when the browser refused storage. */
   create(annotation: Annotation): { annotation: Annotation; wasSaved: boolean }
-  /** Whether the note was made on this device (seeds are not, and can't be deleted). */
-  isDeviceNote(annotationId: string): boolean
   /**
-   * Deletes one of this device's notes. `wasRemoved` is false for seeds and unknown ids;
-   * `wasSaved` is false when the browser refused storage (it is gone for this session).
+   * Deletes a note on this device: one of its own notes, or a seed (hidden from then on).
+   * `wasRemoved` is false for unknown ids; `wasSaved` is false when the browser refused
+   * storage (it is gone for this session only).
    */
   remove(annotationId: string): { wasRemoved: boolean; wasSaved: boolean }
   subscribe(onChange: () => void): () => void
@@ -53,6 +58,30 @@ function readSavedAnnotations(getStorage: () => Storage | null): Annotation[] {
   }
 }
 
+/** Reads the ids of seeds deleted on this device. Blocked storage or bad JSON gives none. */
+function readHiddenSeedIds(getStorage: () => Storage | null): Set<string> {
+  try {
+    const savedJson = getStorage()?.getItem(HIDDEN_SEEDS_STORAGE_KEY)
+    const savedIds = z.array(z.string()).safeParse(savedJson ? JSON.parse(savedJson) : [])
+    return new Set(savedIds.success ? savedIds.data : [])
+  } catch {
+    return new Set()
+  }
+}
+
+function writeHiddenSeedIds(getStorage: () => Storage | null, hiddenSeedIds: Set<string>): boolean {
+  try {
+    const storage = getStorage()
+    if (!storage) {
+      return false
+    }
+    storage.setItem(HIDDEN_SEEDS_STORAGE_KEY, JSON.stringify([...hiddenSeedIds]))
+    return true
+  } catch {
+    return false
+  }
+}
+
 function writeSavedAnnotations(
   getStorage: () => Storage | null,
   savedAnnotations: readonly Annotation[],
@@ -78,7 +107,12 @@ export function createLocalAnnotationStore({
   getStorage: () => Storage | null
 }): AnnotationStore {
   let savedAnnotations = readSavedAnnotations(getStorage)
-  let allAnnotations: readonly Annotation[] = [...seeds, ...savedAnnotations]
+  const hiddenSeedIds = readHiddenSeedIds(getStorage)
+  const listAll = () => [
+    ...seeds.filter((seed) => !hiddenSeedIds.has(seed.id)),
+    ...savedAnnotations,
+  ]
+  let allAnnotations: readonly Annotation[] = listAll()
   const listeners = new Set<() => void>()
   const notifyListeners = () => {
     for (const listener of listeners) {
@@ -92,20 +126,26 @@ export function createLocalAnnotationStore({
       const validAnnotation = annotationSchema.parse(annotation)
       savedAnnotations = [...savedAnnotations, validAnnotation]
       // Kept in memory even when storage fails, so the note isn't lost this session.
-      allAnnotations = [...seeds, ...savedAnnotations]
+      allAnnotations = listAll()
       const wasSaved = writeSavedAnnotations(getStorage, savedAnnotations)
       notifyListeners()
       return { annotation: validAnnotation, wasSaved }
     },
-    isDeviceNote: (annotationId) =>
-      savedAnnotations.some((annotation) => annotation.id === annotationId),
     remove: (annotationId) => {
-      if (!savedAnnotations.some((annotation) => annotation.id === annotationId)) {
+      let wasSaved: boolean
+      if (savedAnnotations.some((annotation) => annotation.id === annotationId)) {
+        savedAnnotations = savedAnnotations.filter((annotation) => annotation.id !== annotationId)
+        wasSaved = writeSavedAnnotations(getStorage, savedAnnotations)
+      } else if (
+        seeds.some((seed) => seed.id === annotationId) &&
+        !hiddenSeedIds.has(annotationId)
+      ) {
+        hiddenSeedIds.add(annotationId)
+        wasSaved = writeHiddenSeedIds(getStorage, hiddenSeedIds)
+      } else {
         return { wasRemoved: false, wasSaved: false }
       }
-      savedAnnotations = savedAnnotations.filter((annotation) => annotation.id !== annotationId)
-      allAnnotations = [...seeds, ...savedAnnotations]
-      const wasSaved = writeSavedAnnotations(getStorage, savedAnnotations)
+      allAnnotations = listAll()
       notifyListeners()
       return { wasRemoved: true, wasSaved }
     },

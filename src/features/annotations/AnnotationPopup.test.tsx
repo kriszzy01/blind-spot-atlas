@@ -6,12 +6,14 @@ import { AnnotationPopup } from '@/features/annotations/AnnotationPopup'
 import type { Annotation } from '@/features/annotations/annotation-schema'
 import { seedAnnotations } from '@/features/annotations/annotation-store'
 
-function findGardenNote(): Annotation {
-  const note = seedAnnotations.find((annotation) => annotation.title.includes('Allmende-Kontor'))
-  if (!note) throw new Error('No garden seed')
+function findFloodingCorner(): Annotation {
+  const note = seedAnnotations.find(
+    (annotation) => annotation.id === 'seed-situated-flooding-corner',
+  )
+  if (!note) throw new Error('No flooding-corner seed')
   return note
 }
-const gardenNote = findGardenNote()
+const floodingCorner = findFloodingCorner()
 const markerAnchor = {
   getBoundingClientRect: () => DOMRect.fromRect({ x: 200, y: 200, width: 0, height: 0 }),
 }
@@ -20,7 +22,7 @@ function renderPopup(isStale = false) {
   const handlers = { onClose: vi.fn(), onLocate: vi.fn(), onMoreInPanel: vi.fn() }
   render(
     <AnnotationPopup
-      annotation={gardenNote}
+      annotation={floodingCorner}
       isStale={isStale}
       anchor={markerAnchor}
       finalFocus={createRef<HTMLElement>()}
@@ -34,7 +36,7 @@ describe('AnnotationPopup', () => {
   it('names the note, its kind and that it is illustrative', async () => {
     renderPopup(true)
 
-    const popup = await screen.findByRole('dialog', { name: gardenNote.title })
+    const popup = await screen.findByRole('dialog', { name: floodingCorner.title })
     expect(popup).toHaveTextContent('Situated knowledge')
     expect(popup).toHaveTextContent('Illustrative example')
     expect(popup).toHaveTextContent(/made on the .* image/)

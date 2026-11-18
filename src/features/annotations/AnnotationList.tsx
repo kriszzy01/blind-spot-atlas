@@ -26,8 +26,7 @@ interface AnnotationListProps {
   onLocate: (annotationId: string) => void
   /** "More in panel": scroll this note to the middle of the panel (a new nonce scrolls again). */
   revealRequest: { annotationId: string; nonce: number } | null
-  /** Whether a note can be deleted (only notes made on this device; seeds can't). */
-  isDeletable: (annotationId: string) => boolean
+  /** Deletes a note on this device (seeds included: hidden here from then on). */
   onDelete: (annotationId: string) => void
 }
 
@@ -62,7 +61,6 @@ export function AnnotationList({
   onToggle,
   onLocate,
   revealRequest,
-  isDeletable,
   onDelete,
 }: AnnotationListProps) {
   const listId = useId()
@@ -215,12 +213,10 @@ export function AnnotationList({
                     <CrosshairIcon aria-hidden="true" />
                     Show on map
                   </Button>
-                  {isDeletable(annotation.id) ? (
-                    <DeleteNoteButton
-                      noteTitle={annotation.title}
-                      onConfirm={() => onDelete(annotation.id)}
-                    />
-                  ) : null}
+                  <DeleteNoteButton
+                    noteTitle={annotation.title}
+                    onConfirm={() => onDelete(annotation.id)}
+                  />
                 </div>
               </div>
             </li>

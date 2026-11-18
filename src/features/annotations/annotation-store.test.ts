@@ -7,6 +7,7 @@ import {
 import {
   ANNOTATION_STORAGE_KEY,
   createLocalAnnotationStore,
+  HIDDEN_SEEDS_STORAGE_KEY,
   seedAnnotations,
 } from '@/features/annotations/annotation-store'
 
@@ -33,9 +34,9 @@ if (!firstSeed) throw new Error('No seed annotations')
 const deviceNote: Annotation = { ...firstSeed, id: 'device-note', isIllustrative: false }
 
 describe('seed annotations', () => {
-  it('has two of each kind, all illustrative', () => {
+  it('has one of each kind, all illustrative', () => {
     for (const kind of annotationKinds) {
-      expect(seedAnnotations.filter((annotation) => annotation.kind === kind)).toHaveLength(2)
+      expect(seedAnnotations.filter((annotation) => annotation.kind === kind)).toHaveLength(1)
     }
     expect(seedAnnotations.every((annotation) => annotation.isIllustrative)).toBe(true)
   })
@@ -47,7 +48,7 @@ describe('seed annotations', () => {
     expect(blindSpotKinds).toEqual(expect.arrayContaining(['situated-knowledge', 'speculation']))
   })
 
-  it('marks invented content as an example unless it is the sourced garden location', () => {
+  it('marks invented content as an example unless its claims cite a source', () => {
     for (const annotation of seedAnnotations) {
       if (annotation.references.length === 0) {
         expect(annotation.text).toMatch(/^Example/)
@@ -126,17 +127,42 @@ describe('createLocalAnnotationStore', () => {
     expect(store.list().at(-1)?.id).toBe('device-note')
   })
 
-  it('deletes only notes made on this device, and saves the change', () => {
+  it("deletes this device's own notes outright", () => {
     const storage = createMemoryStorage()
     const store = createLocalAnnotationStore({ seeds: seedAnnotations, getStorage: () => storage })
     store.create(deviceNote)
-    expect(store.isDeviceNote(deviceNote.id)).toBe(true)
-    expect(store.isDeviceNote(firstSeed.id)).toBe(false)
 
-    expect(store.remove(firstSeed.id)).toEqual({ wasRemoved: false, wasSaved: false })
     expect(store.remove(deviceNote.id)).toEqual({ wasRemoved: true, wasSaved: true })
+    expect(store.remove('unknown')).toEqual({ wasRemoved: false, wasSaved: false })
 
     expect(store.list()).toHaveLength(seedAnnotations.length)
     expect(JSON.parse(storage.getItem(ANNOTATION_STORAGE_KEY) ?? '[]')).toEqual([])
+  })
+
+  it('deletes a seed on this device for good: it stays gone after a refresh', () => {
+    const storage = createMemoryStorage()
+    const store = createLocalAnnotationStore({ seeds: seedAnnotations, getStorage: () => storage })
+
+    expect(store.remove(firstSeed.id)).toEqual({ wasRemoved: true, wasSaved: true })
+    expect(store.list().map((annotation) => annotation.id)).not.toContain(firstSeed.id)
+    expect(JSON.parse(storage.getItem(HIDDEN_SEEDS_STORAGE_KEY) ?? '[]')).toEqual([firstSeed.id])
+
+    // A refresh builds a new store from the same browser storage.
+    const afterRefresh = createLocalAnnotationStore({
+      seeds: seedAnnotations,
+      getStorage: () => storage,
+    })
+    expect(afterRefresh.list()).toHaveLength(seedAnnotations.length - 1)
+    expect(afterRefresh.remove(firstSeed.id)).toEqual({ wasRemoved: false, wasSaved: false })
+  })
+
+  it('hides a seed for this session only when storage refuses the change', () => {
+    const store = createLocalAnnotationStore({
+      seeds: seedAnnotations,
+      getStorage: () => createMemoryStorage({}, true),
+    })
+
+    expect(store.remove(firstSeed.id)).toEqual({ wasRemoved: true, wasSaved: false })
+    expect(store.list()).toHaveLength(seedAnnotations.length - 1)
   })
 })

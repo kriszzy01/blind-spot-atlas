@@ -124,9 +124,7 @@ test('notes read in place and fly only when asked', async ({ page }) => {
   await page.goto('/?lng=13.4&lat=52.475&zoom=12')
 
   await page.getByRole('tab', { name: /Notes/ }).click()
-  const noteRow = page
-    .getByRole('button', { name: /Example: a low-cost air sensor at the field/ })
-    .first()
+  const noteRow = page.getByRole('button', { name: /Example: soil moisture after rain/ }).first()
   await noteRow.click()
 
   // Reading expands in place: the camera and URL do not move.
@@ -178,4 +176,25 @@ test('the map right-click menu starts a note at that spot', async ({ page, isMob
 
   await expect(page.getByRole('form', { name: 'Add a note' })).toBeVisible()
   await expect(page.getByRole('tab', { name: /Notes/ })).toHaveAttribute('aria-selected', 'true')
+})
+
+test('a deleted example note stays gone after a refresh', async ({ page }) => {
+  await page.goto('/?lng=13.4&lat=52.475&zoom=14&sentinel2=false')
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    await page.getByRole('button', { name: 'Map panel' }).click()
+  }
+  await page.getByRole('tab', { name: /Notes/ }).click()
+  const seedRow = page.getByRole('button', { name: /Example: soil moisture after rain/ })
+  await seedRow.click()
+  await page.getByRole('button', { name: 'Delete' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete note' }).click()
+  await expect(seedRow).toHaveCount(0)
+
+  await page.reload()
+  if ((page.viewportSize()?.width ?? 0) < 768) {
+    await page.getByRole('button', { name: 'Map panel' }).click()
+  }
+  await page.getByRole('tab', { name: /Notes/ }).click()
+  await expect(page.getByRole('button', { name: /Example: water collects/ })).toBeVisible()
+  await expect(seedRow).toHaveCount(0)
 })

@@ -444,7 +444,6 @@ function MapRoute() {
                   onToggle={toggleAnnotation}
                   onLocate={handleLocate}
                   revealRequest={revealRequest}
-                  isDeletable={annotationStore.isDeviceNote}
                   onDelete={handleDeleteNote}
                 />
               </div>

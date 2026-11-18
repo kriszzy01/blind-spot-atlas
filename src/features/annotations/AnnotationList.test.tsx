@@ -3,18 +3,40 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AnnotationList } from '@/features/annotations/AnnotationList'
+import type { Annotation } from '@/features/annotations/annotation-schema'
 import { seedAnnotations } from '@/features/annotations/annotation-store'
 
 const novemberSceneId = 'S2A_T33UUU_20261115T101213_L2A'
 
+function findFloodingCorner(): Annotation {
+  const note = seedAnnotations.find(
+    (annotation) => annotation.id === 'seed-situated-flooding-corner',
+  )
+  if (!note) throw new Error('No flooding-corner seed')
+  return note
+}
+const floodingCorner = findFloodingCorner()
+/** The flooding corner with a cited source and an unchecked location, to show both render. */
+const sourcedNote: Annotation = {
+  ...floodingCorner,
+  isLocationUnverified: true,
+  references: [{ label: 'OpenStreetMap: the field', url: 'https://www.openstreetmap.org/' }],
+}
+
 /** The list with real toggle state, as the route wires it. */
-function AnnotationListHarness({ imageOnScreenSceneId }: { imageOnScreenSceneId: string | null }) {
+function AnnotationListHarness({
+  imageOnScreenSceneId,
+  annotations = seedAnnotations,
+}: {
+  imageOnScreenSceneId: string | null
+  annotations?: readonly Annotation[]
+}) {
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null)
   const [locatedId, setLocatedId] = useState<string | null>(null)
   return (
     <>
       <AnnotationList
-        annotations={seedAnnotations}
+        annotations={annotations}
         imageOnScreenSceneId={imageOnScreenSceneId}
         selectedAnnotationId={selectedAnnotationId}
         onToggle={(annotationId) =>
@@ -22,7 +44,6 @@ function AnnotationListHarness({ imageOnScreenSceneId }: { imageOnScreenSceneId:
         }
         onLocate={setLocatedId}
         revealRequest={null}
-        isDeletable={() => false}
         onDelete={() => {}}
       />
       <output data-testid="located">{locatedId ?? 'none'}</output>
@@ -36,7 +57,7 @@ describe('AnnotationList', () => {
 
     expect(screen.getByText(/invented examples at real places/)).toBeInTheDocument()
     expect(screen.getAllByRole('button', { expanded: false })).toHaveLength(seedAnnotations.length)
-    expect(screen.getAllByText('Speculation')).toHaveLength(2)
+    expect(screen.getAllByText('Speculation')).toHaveLength(1)
     expect(screen.getAllByText('Blind spot').length).toBeGreaterThanOrEqual(2)
   })
 
@@ -50,42 +71,41 @@ describe('AnnotationList', () => {
 
   it('opens a note to show its required field, both dates and its sources', async () => {
     const user = userEvent.setup()
-    render(<AnnotationListHarness imageOnScreenSceneId={novemberSceneId} />)
+    render(
+      <AnnotationListHarness imageOnScreenSceneId={novemberSceneId} annotations={[sourcedNote]} />,
+    )
 
-    const gardenNote = screen.getByRole('button', { name: /Allmende-Kontor community garden/ })
-    await user.click(gardenNote)
+    const noteRow = screen.getByRole('button', { name: new RegExp(sourcedNote.title) })
+    await user.click(noteRow)
 
-    expect(gardenNote).toHaveAttribute('aria-expanded', 'true')
-    const details = document.getElementById(gardenNote.getAttribute('aria-controls') ?? '')
+    expect(noteRow).toHaveAttribute('aria-expanded', 'true')
+    const details = document.getElementById(noteRow.getAttribute('aria-controls') ?? '')
     if (!details) throw new Error('Note details not found')
     expect(details).toBeVisible()
     expect(within(details).getByText('Relationship to the place')).toBeInTheDocument()
     expect(within(details).getByText('Written')).toBeInTheDocument()
     expect(within(details).getByText('Image')).toBeInTheDocument()
     expect(within(details).getByText('TODO: verify')).toBeInTheDocument()
+    expect(within(details).getByText(/by Blind Spot Atlas \(illustrative\)/)).toBeInTheDocument()
     expect(within(details).getByRole('link', { name: /OpenStreetMap/ })).toHaveAttribute(
       'href',
-      'https://www.openstreetmap.org/way/332251381',
+      'https://www.openstreetmap.org/',
     )
+    expect(within(details).getByRole('button', { name: 'Delete' })).toBeInTheDocument()
 
-    await user.click(gardenNote)
-    expect(gardenNote).toHaveAttribute('aria-expanded', 'false')
+    await user.click(noteRow)
+    expect(noteRow).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('locates a note only when asked, so reading never moves the map', async () => {
     const user = userEvent.setup()
     render(<AnnotationListHarness imageOnScreenSceneId={novemberSceneId} />)
 
-    const gardenNote = screen.getByRole('button', { name: /Allmende-Kontor community garden/ })
-    await user.click(gardenNote)
+    await user.click(screen.getByRole('button', { name: new RegExp(floodingCorner.title) }))
     expect(screen.getByTestId('located')).toHaveTextContent('none')
 
     await user.click(screen.getByRole('button', { name: 'Show on map' }))
-    const garden = seedAnnotations.find((annotation) =>
-      annotation.title.includes('Allmende-Kontor'),
-    )
-    expect(garden).toBeDefined()
-    expect(screen.getByTestId('located')).toHaveTextContent(garden?.id ?? '')
+    expect(screen.getByTestId('located')).toHaveTextContent(floodingCorner.id)
   })
 
   describe('"More in panel"', () => {
@@ -104,7 +124,6 @@ describe('AnnotationList', () => {
         selectedAnnotationId: revealedNote.id,
         onToggle: () => {},
         onLocate: () => {},
-        isDeletable: () => false,
         onDelete: () => {},
       }
       const { rerender } = render(<AnnotationList {...listProps} revealRequest={null} />)
