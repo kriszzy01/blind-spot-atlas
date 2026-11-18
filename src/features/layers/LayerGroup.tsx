@@ -4,6 +4,8 @@ import { useId } from 'react'
 interface LayerGroupProps {
   /** Group name, e.g. "Imagery". */
   title: string
+  /** A small control on the heading's row, e.g. the imagery on/off switch. */
+  action?: ReactNode
   children: ReactNode
 }
 
@@ -11,16 +13,20 @@ interface LayerGroupProps {
  * A named group of layer controls (Imagery, Biodiversity, Air quality). Only groups
  * with at least one layer are rendered — empty groups would promise data we don't have.
  */
-export function LayerGroup({ title, children }: LayerGroupProps) {
+export function LayerGroup({ title, action, children }: LayerGroupProps) {
   const headingId = useId()
   return (
-    <section aria-labelledby={headingId} className="mt-5 space-y-3 first:mt-0">
-      <h2
-        id={headingId}
-        className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
-      >
-        {title}
-      </h2>
+    // Generous space between groups and no boxes: the labels do the separating.
+    <section aria-labelledby={headingId} className="mt-8 space-y-3 first:mt-0">
+      <div className="flex min-h-5 items-center justify-between gap-3">
+        <h2
+          id={headingId}
+          className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+        >
+          {title}
+        </h2>
+        {action}
+      </div>
       {children}
     </section>
   )

@@ -1,5 +1,5 @@
 import { LayerRow } from '@/features/layers/LayerRow'
-import { describeAreaCover } from '@/features/layers/SceneCard'
+import { describeAreaCover } from '@/features/layers/scene-format'
 import type { AreaCover } from '@/features/layers/scene-manifest-schema'
 
 interface BlindSpotsPanelProps {

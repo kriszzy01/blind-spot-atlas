@@ -2,8 +2,12 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLayerUiStore } from '@/features/layers/layer-ui-store'
-import { selectionReasonExplanations, selectionReasonLabels } from '@/features/layers/scene-format'
-import { sceneManifest } from '@/features/layers/scene-manifest'
+import {
+  formatSceneDate,
+  selectionReasonExplanations,
+  selectionReasonLabels,
+} from '@/features/layers/scene-format'
+import { findSentinel2Scene, sceneManifest } from '@/features/layers/scene-manifest'
 import { renderRoute } from '@/test/render-route'
 
 vi.mock('@/features/map/MapView', () => import('@/test/fake-map-view'))
@@ -13,48 +17,62 @@ describe('Imagery controls', () => {
     useLayerUiStore.setState({ openLayerDetails: {} })
   })
 
-  it('lists every scene as a radio, with the default scene selected', async () => {
+  it('puts every scene on the timeline as a radio, with the default scene selected', async () => {
     renderRoute('/')
 
     const sceneRadios = within(
-      await screen.findByRole('radiogroup', { name: 'Scene' }),
+      await screen.findByRole('radiogroup', { name: 'Scenes' }),
     ).getAllByRole('radio')
     expect(sceneRadios).toHaveLength(sceneManifest.sentinel2Scenes.length)
-    expect(screen.getByRole('radiogroup', { name: 'Scene' })).toBeInTheDocument()
     expect(
       sceneRadios.filter((sceneRadio) => sceneRadio.getAttribute('aria-checked') === 'true'),
     ).toHaveLength(1)
   })
 
-  it('explains on each card why that scene was picked', async () => {
+  it('says in Now viewing why the scene on the map was picked', async () => {
+    const user = userEvent.setup()
     renderRoute('/')
+    const defaultScene = findSentinel2Scene(undefined)
 
-    for (const scene of sceneManifest.sentinel2Scenes) {
-      expect(
-        await screen.findByText(selectionReasonExplanations[scene.selectionReason]),
-      ).toBeInTheDocument()
-      expect(screen.getByText(selectionReasonLabels[scene.selectionReason])).toBeInTheDocument()
-    }
+    expect(
+      await screen.findByText(selectionReasonExplanations[defaultScene.selectionReason]),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(selectionReasonLabels[defaultScene.selectionReason]),
+    ).toBeInTheDocument()
+
+    const otherScene = sceneManifest.sentinel2Scenes.find(
+      (scene) => scene.selectionReason !== defaultScene.selectionReason,
+    )
+    if (!otherScene) return
+    await user.click(
+      screen.getByRole('radio', { name: new RegExp(`^${formatSceneDate(otherScene.acquiredAt)}`) }),
+    )
+    expect(
+      await screen.findByText(selectionReasonExplanations[otherScene.selectionReason]),
+    ).toBeInTheDocument()
   })
 
-  it('keeps how the scenes were picked one click away', async () => {
+  it('states the real curation numbers and the median cloud under the timeline', async () => {
+    renderRoute('/')
+
+    expect(
+      await screen.findByText(
+        `${sceneManifest.sentinel2Scenes.length} scenes picked from ${sceneManifest.scenesCoveringArea} passes in the last 12 months`,
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        new RegExp(`median pass had ${Math.round(sceneManifest.medianAreaCloudPercent)}% cloud`),
+      ),
+    ).toBeVisible()
+  })
+
+  it('expands the data card from the button beside the sensor switch', async () => {
     const user = userEvent.setup()
     renderRoute('/')
 
-    const curationToggle = await screen.findByRole('button', { name: /passes were picked/ })
-    expect(curationToggle).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByText(/the median pass had/)).not.toBeVisible()
-
-    await user.click(curationToggle)
-    expect(curationToggle).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByText(/the median pass had/)).toBeVisible()
-  })
-
-  it('expands the data card from the layer row', async () => {
-    const user = userEvent.setup()
-    renderRoute('/')
-
-    const toggle = await screen.findByRole('button', { name: 'Sentinel-2 true colour data card' })
+    const toggle = await screen.findByRole('button', { name: 'Sentinel-2 data card' })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     await user.click(toggle)
 
@@ -77,12 +95,12 @@ describe('Imagery controls', () => {
     expect(screen.getByText(/curated, not random/)).toBeInTheDocument()
   })
 
-  it('keeps the data card available when the layer is switched off', async () => {
+  it('keeps the data card available when imagery is switched off', async () => {
     const user = userEvent.setup()
     renderRoute('/')
 
-    await user.click(await screen.findByRole('switch', { name: 'Sentinel-2 true colour' }))
-    const toggle = screen.getByRole('button', { name: 'Sentinel-2 true colour data card' })
+    await user.click(await screen.findByRole('switch', { name: 'Imagery' }))
+    const toggle = screen.getByRole('button', { name: 'Sentinel-2 data card' })
     await user.click(toggle)
 
     expect(screen.getByText('Cannot see')).toBeInTheDocument()
@@ -98,14 +116,9 @@ describe('Imagery controls', () => {
       return // A one-scene manifest has nothing to switch to.
     }
 
-    const sceneRadios = within(
-      await screen.findByRole('radiogroup', { name: 'Scene' }),
-    ).getAllByRole('radio')
-    const otherSceneIndex = sceneManifest.sentinel2Scenes.indexOf(otherScene)
-    const otherSceneRadio = sceneRadios[otherSceneIndex]
-    if (!otherSceneRadio) {
-      throw new Error('Expected a radio for every scene')
-    }
+    const otherSceneRadio = within(
+      await screen.findByRole('radiogroup', { name: 'Scenes' }),
+    ).getByRole('radio', { name: new RegExp(`^${formatSceneDate(otherScene.acquiredAt)}`) })
     await user.click(otherSceneRadio)
 
     await waitFor(() =>
@@ -125,13 +138,14 @@ describe('Imagery controls', () => {
     expect(screen.queryByText(pastDetailNote)).not.toBeInTheDocument()
   })
 
-  it('hides the scene picker and writes sentinel2=false when switched off', async () => {
+  it('writes sentinel2=false when switched off, says so and keeps the timeline', async () => {
     const user = userEvent.setup()
     const { router } = renderRoute('/')
 
-    await user.click(await screen.findByRole('switch', { name: 'Sentinel-2 true colour' }))
+    await user.click(await screen.findByRole('switch', { name: 'Imagery' }))
 
     await waitFor(() => expect(router.state.location.search).toMatchObject({ sentinel2: false }))
-    expect(screen.queryByRole('radiogroup', { name: 'Scene' })).not.toBeInTheDocument()
+    expect(screen.getByText('Imagery is off.')).toBeInTheDocument()
+    expect(screen.getByRole('radiogroup', { name: 'Scenes' })).toBeInTheDocument()
   })
 })

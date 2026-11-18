@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { findLandsatPartner } from '@/features/layers/landsat-manifest'
-import { formatTimeGap } from '@/features/layers/scene-format'
+import { formatSceneDate, formatTimeGap } from '@/features/layers/scene-format'
 import { findSentinel2Scene } from '@/features/layers/scene-manifest'
 import { renderRoute } from '@/test/render-route'
 
@@ -33,12 +33,12 @@ describe('ImagerySourceControl', () => {
   })
 })
 
-describe('scene cards describe both halves of the pair', () => {
+describe('with Landsat on, the panel describes the Landsat image', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
-  it('marks the half on the map, and states the Landsat gap and cloud honestly', async () => {
+  it('shows its date, cloud and pairing, and labels the timeline with Landsat cloud', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>
@@ -52,20 +52,19 @@ describe('scene cards describe both halves of the pair', () => {
     }
     renderRoute('/?imagery=landsat')
 
-    const selectedCard = (
-      await within(await screen.findByRole('radiogroup', { name: 'Scene' })).findAllByRole('radio')
-    ).find((card) => card.getAttribute('aria-checked') === 'true')
-    if (!selectedCard) {
-      throw new Error('Expected a selected scene card')
-    }
-
-    const gapText = formatTimeGap(partner.pairing.gapDays)
-    const cloudText = `${Math.round(partner.scene.areaCover.cloudPercent)}% cloud`
-    expect(selectedCard).toHaveTextContent(gapText)
-    expect(selectedCard).toHaveTextContent(cloudText)
-    // Landsat gets the full line; Sentinel-2 drops to the quiet "Paired:" line.
-    expect(within(selectedCard).getByText(/^Paired: Sentinel-2/)).toBeInTheDocument()
-    expect(within(selectedCard).queryByText(/^Paired: Landsat/)).not.toBeInTheDocument()
+    expect(await screen.findByText(formatSceneDate(partner.scene.acquiredAt))).toBeInTheDocument()
+    // Seen from Landsat, the Sentinel-2 pass is on the other side of the gap.
+    expect(
+      screen.getByText(
+        new RegExp(`^Paired Sentinel-2 pass: .*${formatTimeGap(-partner.pairing.gapDays)}`),
+      ),
+    ).toBeInTheDocument()
+    const selectedDot = within(screen.getByRole('radiogroup', { name: 'Scenes' }))
+      .getAllByRole('radio')
+      .find((dot) => dot.getAttribute('aria-checked') === 'true')
+    expect(selectedDot).toHaveAccessibleName(
+      new RegExp(`${Math.round(partner.scene.areaCover.cloudPercent)}% cloud · Landsat$`),
+    )
   })
 })
 
@@ -85,10 +84,8 @@ describe('switching to Landsat on the map route', () => {
     await user.click(await screen.findByRole('radio', { name: /Landsat, 30 m pixels/ }))
 
     await waitFor(() => expect(router.state.location.search).toMatchObject({ imagery: 'landsat' }))
-    // The layer row and the legend header both name the active sensor.
-    expect(
-      await screen.findByRole('button', { name: 'Landsat true colour data card' }),
-    ).toBeInTheDocument()
+    // The data-card button and the legend header both name the active sensor.
+    expect(await screen.findByRole('button', { name: 'Landsat data card' })).toBeInTheDocument()
     expect(screen.getByText('Landsat · 30 m')).toBeInTheDocument()
     await waitFor(() =>
       expect(fetchToken).toHaveBeenCalledWith(

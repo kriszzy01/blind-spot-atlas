@@ -1,4 +1,5 @@
 import {
+  type AreaCover,
   MAX_CLEAR_PAIR_GAP_DAYS,
   MAX_USABLE_AREA_CLOUD_PERCENT,
   PARTLY_CLOUDY_AREA_CLOUD_PERCENT,
@@ -21,6 +22,23 @@ const sceneTimeFormatter = new Intl.DateTimeFormat('en-GB', {
 /** "2026-08-27T10:16:27Z" → "27 Aug 2026" (UTC, so every visitor sees the same date). */
 export function formatSceneDate(acquiredAt: string): string {
   return sceneDateFormatter.format(new Date(acquiredAt))
+}
+
+const sceneDayMonthFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  timeZone: 'UTC',
+})
+
+/** "2026-08-27T10:16:27Z" → "27 Aug", for the scenes timeline (the year is on its axis). */
+export function formatSceneDayMonth(acquiredAt: string): string {
+  return sceneDayMonthFormatter.format(new Date(acquiredAt))
+}
+
+/** "22% cloud · 37% shadow", or just "0% cloud" when there is no shadow. */
+export function describeAreaCover(areaCover: AreaCover): string {
+  const roundedShadowPercent = Math.round(areaCover.shadowPercent)
+  return `${Math.round(areaCover.cloudPercent)}% cloud${roundedShadowPercent > 0 ? ` · ${roundedShadowPercent}% shadow` : ''}`
 }
 
 /** en-CA formats as year-month-day, which sorts and suits file names. */

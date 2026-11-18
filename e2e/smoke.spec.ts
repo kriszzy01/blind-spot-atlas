@@ -35,19 +35,22 @@ test('Sentinel-2 scene picker and switch update the URL, keyboard included', asy
     page.getByRole('region', { name: 'Map', exact: true }).getByRole('status'),
   ).toContainText('Loading satellite imagery')
 
-  const sceneRadios = page.getByRole('radiogroup', { name: 'Scene' }).getByRole('radio')
-  await expect(sceneRadios.first()).toBeChecked()
+  // Timeline dots run in date order; the default (most recent) scene is the last one.
+  const sceneRadios = page.getByRole('radiogroup', { name: 'Scenes' }).getByRole('radio')
+  await expect(sceneRadios.last()).toBeChecked()
 
-  // Arrow keys move between scene cards, as in any radio group.
-  await sceneRadios.first().focus()
-  await page.keyboard.press('ArrowDown')
-  await expect(sceneRadios.nth(1)).toBeChecked()
+  // Arrow keys move along the timeline, as in any radio group.
+  await sceneRadios.last().focus()
+  await page.keyboard.press('ArrowLeft')
+  await expect(sceneRadios.nth(-2)).toBeChecked()
   await expect(page).toHaveURL(/scene=/)
   await expect(page).toHaveURL(/zoom=14\b/) // other view params survive
 
-  await page.getByRole('switch', { name: 'Sentinel-2 true colour' }).click()
+  // Imagery off: Now viewing says so, and the timeline stays usable.
+  await page.getByRole('switch', { name: 'Imagery' }).click()
   await expect(page).toHaveURL(/sentinel2=false/)
-  await expect(page.getByRole('radiogroup', { name: 'Scene' })).toBeHidden()
+  await expect(page.getByText('Imagery is off.')).toBeVisible()
+  await expect(page.getByRole('radiogroup', { name: 'Scenes' })).toBeVisible()
 
   expect(pageErrors).toEqual([])
 })

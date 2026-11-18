@@ -56,10 +56,11 @@ export function ImagerySourceControl({
             aria-label={`${option.sensorName}, ${option.pixelMeters} m pixels`}
             // Unselected text stays full contrast on the muted track; the selected option is
             // marked by its raised background, shadow and weight, not by text colour alone.
-            className="flex items-baseline justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm text-foreground outline-none transition-colors hover:bg-background/60 focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:bg-background data-checked:font-medium data-checked:shadow-sm data-disabled:cursor-not-allowed data-disabled:opacity-50"
+            // On narrow panels the size wraps below the name as a whole, never mid-word.
+            className="flex flex-wrap items-baseline justify-center gap-x-1.5 rounded-md px-2 py-1.5 text-sm text-foreground outline-none transition-colors hover:bg-background/60 focus-visible:ring-3 focus-visible:ring-ring/50 data-checked:bg-background data-checked:font-medium data-checked:shadow-sm data-disabled:cursor-not-allowed data-disabled:opacity-50"
           >
-            {option.sensorName}
-            <span className="text-xs tabular-nums">· {option.pixelMeters} m</span>
+            <span className="whitespace-nowrap">{option.sensorName}</span>
+            <span className="text-xs whitespace-nowrap tabular-nums">· {option.pixelMeters} m</span>
           </RadioPrimitive.Root>
         ))}
       </RadioGroupPrimitive>

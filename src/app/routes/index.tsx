@@ -439,23 +439,22 @@ function MapRoute() {
                 flaggedNoteCount={flaggedNoteCount}
               />
             </LayerGroup>
-            <LayerGroup title="Imagery">
-              <ImageryControls
-                isVisible={isImageryVisible}
-                onVisibilityChange={handleImageryVisibilityChange}
-                activeScene={activeScene}
-                activeImagery={imagerySource}
-                onSceneChange={handleSceneChange}
-                loadFailureMessage={loadFailureMessage}
-                pastFinestDetail={areEnlargedPixelsShown ? activeImagery : null}
-              >
-                <ImagerySourceControl
-                  value={imagerySource}
-                  onValueChange={handleImagerySourceChange}
-                  isLandsatAvailable={landsatPartner !== null}
-                />
-              </ImageryControls>
-            </LayerGroup>
+            {/* Its own groups: Now viewing, Sensor and Scenes. */}
+            <ImageryControls
+              isVisible={isImageryVisible}
+              onVisibilityChange={handleImageryVisibilityChange}
+              activeScene={activeScene}
+              activeImagery={imagerySource}
+              onSceneChange={handleSceneChange}
+              loadFailureMessage={loadFailureMessage}
+              pastFinestDetail={areEnlargedPixelsShown ? activeImagery : null}
+            >
+              <ImagerySourceControl
+                value={imagerySource}
+                onValueChange={handleImagerySourceChange}
+                isLandsatAvailable={landsatPartner !== null}
+              />
+            </ImageryControls>
           </PanelTabs.Layers>
           <PanelTabs.Notes>
             {notePoint ? (
