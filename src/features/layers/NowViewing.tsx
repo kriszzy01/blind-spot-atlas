@@ -1,3 +1,4 @@
+import { ImageAgeBadge } from '@/features/layers/ImageAgeBadge'
 import type { LandsatPartner } from '@/features/layers/landsat-manifest'
 import {
   type CloudSensor,
@@ -116,6 +117,7 @@ export function NowViewing({
         <span className="rounded-full border border-border px-2 py-px text-xs font-medium">
           {selectionReasonLabels[scene.selectionReason]}
         </span>
+        <ImageAgeBadge acquiredAt={image.acquiredAt} />
       </div>
       <p className="mt-1 text-sm text-muted-foreground tabular-nums">
         {formatPlatform(image.platform)} · {formatSceneTime(image.acquiredAt)} · {image.pixelMeters}{' '}

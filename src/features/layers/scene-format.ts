@@ -64,6 +64,29 @@ export function splitCloudCover(areaCover: AreaCover, sensor: CloudSensor): Clou
   return { totalPercent, certainPercent: totalPercent - possiblePercent, possiblePercent }
 }
 
+/** Past this many days an image is stale: its age is styled with the StaleData grammar. */
+export const STALE_IMAGE_AFTER_DAYS = 30
+
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
+
+/**
+ * An image's age, counted in whole days from `now`: "Today", "1 day old", "102 days old".
+ * Days, not months, so a 31-day-old image never hides behind "1 month".
+ */
+export function describeImageAge(
+  acquiredAt: string,
+  now: Date = new Date(),
+): { label: string; isStale: boolean } {
+  const ageDays = Math.max(
+    0,
+    Math.floor((now.getTime() - Date.parse(acquiredAt)) / MILLISECONDS_PER_DAY),
+  )
+  return {
+    label: ageDays === 0 ? 'Today' : `${ageDays} ${ageDays === 1 ? 'day' : 'days'} old`,
+    isStale: ageDays > STALE_IMAGE_AFTER_DAYS,
+  }
+}
+
 /** "22% cloud · 37% shadow", or just "0% cloud" when there is no shadow. */
 export function describeAreaCover(areaCover: AreaCover, sensor: CloudSensor): string {
   const roundedShadowPercent = Math.round(areaCover.shadowPercent)

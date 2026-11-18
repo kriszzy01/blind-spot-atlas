@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   describeAreaCover,
+  describeImageAge,
   formatFileDate,
   formatPlatform,
   formatTimeGap,
@@ -28,6 +29,31 @@ describe('formatFileDate', () => {
   it('formats as year-month-day in UTC, for file names', () => {
     expect(formatFileDate(new Date('2026-11-18T23:30:00Z'))).toBe('2026-11-18')
     expect(formatFileDate(new Date('2026-01-05T00:00:00Z'))).toBe('2026-01-05')
+  })
+})
+
+describe('describeImageAge', () => {
+  const now = new Date('2026-11-18T12:00:00Z')
+
+  it('counts whole days from now, and calls a same-day image today', () => {
+    expect(describeImageAge('2026-11-18T10:16:18Z', now)).toEqual({
+      label: 'Today',
+      isStale: false,
+    })
+    expect(describeImageAge('2026-11-17T10:16:18Z', now).label).toBe('1 day old')
+    expect(describeImageAge('2026-11-15T10:16:18Z', now).label).toBe('3 days old')
+  })
+
+  it('is stale only past 30 days, and stays in days rather than rounding to months', () => {
+    expect(describeImageAge('2026-10-19T12:00:00Z', now)).toEqual({
+      label: '30 days old',
+      isStale: false,
+    })
+    expect(describeImageAge('2026-10-18T12:00:00Z', now)).toEqual({
+      label: '31 days old',
+      isStale: true,
+    })
+    expect(describeImageAge('2026-08-08T10:26:10Z', now).label).toBe('102 days old')
   })
 })
 

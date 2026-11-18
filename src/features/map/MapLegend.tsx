@@ -4,6 +4,7 @@ import { Button } from '@/design-system/components/ui/button'
 import { AnnotationKindSwatch } from '@/features/annotations/AnnotationKindSwatch'
 import { annotationKindLabels } from '@/features/annotations/annotation-format'
 import { annotationKinds } from '@/features/annotations/annotation-schema'
+import { ImageAgeBadge } from '@/features/layers/ImageAgeBadge'
 import {
   MAP_CONTROL_CLASS_NAME,
   MAP_CONTROL_IDLE_CLASS_NAME,
@@ -15,6 +16,8 @@ import { cn } from '@/lib/utils'
 export interface LegendImagery {
   sensorName: string
   pixelMeters: number
+  /** When the image was taken, for its age beside the sensor. */
+  acquiredAt: string
 }
 
 interface MapLegendProps {
@@ -77,8 +80,9 @@ export function MapLegend({
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-heading text-[13px] font-semibold">Legend</h2>
             {activeImagery ? (
-              <p className="text-[11px] text-muted-foreground">
+              <p className="flex flex-wrap items-center justify-end gap-x-1.5 text-[11px] text-muted-foreground">
                 {activeImagery.sensorName} · {activeImagery.pixelMeters} m
+                <ImageAgeBadge acquiredAt={activeImagery.acquiredAt} className="text-[11px]" />
               </p>
             ) : null}
           </div>

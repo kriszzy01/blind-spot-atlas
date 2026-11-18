@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useLayerUiStore } from '@/features/layers/layer-ui-store'
 import {
+  describeImageAge,
   formatSceneDate,
   selectionReasonExplanations,
   selectionReasonLabels,
@@ -50,6 +51,17 @@ describe('Imagery controls', () => {
     )
     expect(
       await screen.findByText(selectionReasonExplanations[otherScene.selectionReason]),
+    ).toBeInTheDocument()
+  })
+
+  it('shows the age of the image on the map in Now viewing', async () => {
+    renderRoute('/')
+    const defaultScene = findSentinel2Scene(undefined)
+
+    // The legend header shows it too; this checks the panel's own.
+    const panel = await screen.findByRole('complementary', { name: 'Map panel' })
+    expect(
+      within(panel).getByText(describeImageAge(defaultScene.acquiredAt).label),
     ).toBeInTheDocument()
   })
 

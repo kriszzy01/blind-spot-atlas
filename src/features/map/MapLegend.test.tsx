@@ -6,6 +6,8 @@ const noMask = { hasNoData: false, hasLowConfidence: false }
 const sentinel2: LegendImagery = {
   sensorName: 'Sentinel-2',
   pixelMeters: 10,
+  // Older than 30 days on any date after September 2026: shown as stale.
+  acquiredAt: '2026-08-08T10:26:10Z',
 }
 
 describe('MapLegend', () => {
@@ -97,6 +99,20 @@ describe('MapLegend', () => {
     )
     expect(screen.getByText(/Out of range/)).toHaveTextContent('Out of range · outside it')
     expect(screen.getByText('Only notes flagged as blind spots.')).toBeInTheDocument()
+  })
+
+  it("shows the image's age beside the sensor, styled as stale past 30 days", () => {
+    render(
+      <MapLegend
+        activeImagery={sentinel2}
+        arePixelsEnlarged={false}
+        maskGrammar={noMask}
+        hasAnnotations={false}
+      />,
+    )
+
+    const age = screen.getByText(/^\d+ days old$/)
+    expect(age).toHaveClass('bg-(--grammar-stale-badge-background)')
   })
 
   it('explains the mask grammars only when they are on the map', () => {
