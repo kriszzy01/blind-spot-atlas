@@ -50,14 +50,15 @@ export const TIMELINE_LABEL_GAP_PX = 8
 export interface TimelineLabelPlacement {
   /** Centred under the dot, or aligned inward when centring would cross an edge. */
   align: 'start' | 'center' | 'end'
-  /** 0 under the axis; 1 one row lower (with a stem), when row 0 would collide. */
+  /** 0 under the axis; 1 one row lower (with a stem), when that row has more room. */
   row: 0 | 1
 }
 
 /**
- * Lays out one label per dot (fractions in date order). A label that would touch the one
- * before it on row 0 drops to row 1. With no measured width yet, everything stays on row 0
- * and only the edges align inward, so nothing is clipped.
+ * Lays out one label per dot (fractions in date order). Each label takes the row where it
+ * collides least with the label before it, preferring row 0: so it drops to row 1 only when
+ * row 1 really has more room (dropping onto a label already there would be worse). With no
+ * measured width yet, everything stays on row 0 and only the edges align inward.
  *
  * Past about six scenes, two rows stop being enough: the rule then is labels only on the
  * selected dot, with the rest on hover and focus (not needed for today's curation).
@@ -81,8 +82,13 @@ export function layoutTimelineLabels(
       dotX - halfWidth < 0 ? 'start' : dotX + halfWidth > trackWidthPx ? 'end' : 'center'
     const leftEdge =
       align === 'start' ? dotX : align === 'end' ? dotX - labelWidthPx : dotX - halfWidth
-    const firstRowRightEdge = lastRightEdgeByRow[0] ?? Number.NEGATIVE_INFINITY
-    const row = leftEdge >= firstRowRightEdge + TIMELINE_LABEL_GAP_PX ? 0 : 1
+    // How far each row's last label (plus the gap) reaches past this label's left edge.
+    const overlapOnRow = (row: 0 | 1) =>
+      Math.max(
+        0,
+        (lastRightEdgeByRow[row] ?? Number.NEGATIVE_INFINITY) + TIMELINE_LABEL_GAP_PX - leftEdge,
+      )
+    const row = overlapOnRow(1) < overlapOnRow(0) ? 1 : 0
     lastRightEdgeByRow[row] = leftEdge + labelWidthPx
     return { align, row }
   })

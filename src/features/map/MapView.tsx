@@ -111,6 +111,22 @@ interface DeckOverlayState {
   anchorLayerId: string | undefined
 }
 
+/** MapLibre's own width for collapsing the attribution to its button. */
+const COMPACT_ATTRIBUTION_MAX_WIDTH_PX = 640
+
+/**
+ * On narrow maps, start the attribution collapsed to its info button (it opens on tap).
+ * MapLibre shows it expanded until the first map move, but on a narrow map it wraps onto two
+ * lines under the place label from the start. Wider maps keep it expanded.
+ */
+function collapseAttributionOnNarrowMap(map: MaplibreMap): void {
+  if (map.getCanvasContainer().offsetWidth > COMPACT_ATTRIBUTION_MAX_WIDTH_PX) return
+  map
+    .getContainer()
+    .querySelector('.maplibregl-ctrl-attrib')
+    ?.classList.remove('maplibregl-compact-show')
+}
+
 /** MapLibre basemap framed on the demo area, with a lazily loaded deck.gl overlay. */
 export function MapView({
   initialCamera,
@@ -191,6 +207,7 @@ export function MapView({
       customAttribution: dataAttribution ?? undefined,
     })
     map.addControl(attributionControlRef.current, 'bottom-right')
+    collapseAttributionOnNarrowMap(map)
   }, [dataAttribution])
 
   useEffect(() => {
@@ -323,6 +340,7 @@ export function MapView({
       customAttribution: dataAttributionRef.current ?? undefined,
     })
     map.addControl(attributionControlRef.current, 'bottom-right')
+    collapseAttributionOnNarrowMap(map)
 
     const reportCamera = () => {
       const center = map.getCenter()

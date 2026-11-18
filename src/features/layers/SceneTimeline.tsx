@@ -19,7 +19,7 @@ import { cn } from '@/lib/utils'
 const MONTHS_PER_YEAR = 12
 /** Label widths for the layout (two short lines at text-xs; the Landsat line is longer). */
 const SENTINEL2_LABEL_WIDTH_PX = 64
-const LANDSAT_LABEL_WIDTH_PX = 112
+const LANDSAT_LABEL_WIDTH_PX = 118
 
 interface SceneTimelineProps {
   activeSceneId: string

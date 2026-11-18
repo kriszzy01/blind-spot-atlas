@@ -55,6 +55,15 @@ describe('layoutTimelineLabels', () => {
     ])
   })
 
+  it('never drops a label onto one already on the second row', () => {
+    // A narrow tablet panel with Landsat labels: 08 Aug drops, so 15 Nov must not follow it.
+    expect(layoutTimelineLabels(realFractions, 272, 118)).toEqual([
+      { align: 'center', row: 0 },
+      { align: 'center', row: 1 },
+      { align: 'end', row: 0 },
+    ])
+  })
+
   it('stays on one row, edges aligned inward, before the width is measured', () => {
     expect(layoutTimelineLabels([0.05, 0.5, 0.95], null, 64)).toEqual([
       { align: 'start', row: 0 },
