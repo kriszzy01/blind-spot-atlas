@@ -396,8 +396,9 @@ function MapRoute() {
 
   return (
     <div className="relative h-full min-h-0 md:grid md:grid-cols-[minmax(0,1fr)_var(--panel-width)] md:grid-rows-[minmax(0,1fr)]">
-      {/* On phones, MapLibre's bottom controls (scale bar, attribution) sit above the sheet's peek. */}
-      <div className="absolute inset-0 max-md:[&_.maplibregl-ctrl-bottom-left]:bottom-[calc(var(--sheet-peek)+0.75rem)] max-md:[&_.maplibregl-ctrl-bottom-right]:bottom-[calc(var(--sheet-peek)+0.75rem)] md:static md:h-full md:min-h-0">
+      {/* On phones, MapLibre's bottom controls (scale bar, attribution) sit above the sheet's peek.
+          Attribution links are underlined: inside the credit line, colour alone wouldn't mark them. */}
+      <div className="absolute inset-0 [&_.maplibregl-ctrl-attrib_a]:underline [&_.maplibregl-ctrl-attrib_a]:underline-offset-2 max-md:[&_.maplibregl-ctrl-bottom-left]:bottom-[calc(var(--sheet-peek)+0.75rem)] max-md:[&_.maplibregl-ctrl-bottom-right]:bottom-[calc(var(--sheet-peek)+0.75rem)] md:static md:h-full md:min-h-0">
         <MapView
           initialCamera={currentCamera}
           onCameraChange={handleCameraChange}
