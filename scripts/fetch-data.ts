@@ -10,8 +10,8 @@
  * QA_PIXEL) over the demo area only, so selection and every cloud % describe this area, not
  * a 110-185 km scene. It then picks Sentinel-2 scenes, adds the clearest Sentinel-2 +
  * Landsat pair taken within a day, partners every Sentinel-2 scene with its nearest Landsat
- * pass, and writes data/scenes.json, data/landsat-scenes.json and one cloud mask per shown
- * scene in data/cloud-masks/.
+ * pass, and writes data/scenes.json, data/landsat-scenes.json, one cloud mask per shown
+ * scene in data/cloud-masks/ and the shown scenes' pixel grid (data/pixel-grid-sentinel2.json).
  *
  * Only metadata, links and small masks are saved; the browser streams pixels later. Landsat
  * links are saved unsigned: the browser adds its own short-lived token. Step 6 adds OpenAQ.
@@ -34,6 +34,7 @@ import {
 import { type CloudMask, cloudMaskSchema } from '../src/features/uncertainty/cloud-mask-schema.ts'
 import { polygonContainsBoundingBox } from '../src/lib/geo.ts'
 import { findClearestPair, findNearestPartner, keepOnePerPass } from './pair-scenes.ts'
+import { writeSentinel2PixelGrid } from './pixel-grid.ts'
 import {
   classifyLandsatQaPixel,
   classifySentinel2Scl,
@@ -368,6 +369,8 @@ for (const [sceneId, mask] of shownMasks) {
 
 await writeFile(SCENE_MANIFEST_PATH, `${JSON.stringify(sceneManifest, null, 2)}\n`)
 await writeFile(LANDSAT_MANIFEST_PATH, `${JSON.stringify(landsatManifest, null, 2)}\n`)
+// The shown scenes' real 10 m pixel edges, for the map's ResolutionGhost lines.
+const pixelGridLineCount = await writeSentinel2PixelGrid(sceneManifest)
 
 const describeCover = (cover: AreaCover) =>
   `${cover.cloudPercent.toFixed(1)}% cloud + ${cover.shadowPercent.toFixed(1)}% shadow here`
@@ -396,4 +399,7 @@ console.info(
   `data:fetch: wrote ${landsatManifest.landsatScenes.length} Landsat partners ` +
     `(${landsatManifest.scenesCoveringArea} Tier 1 passes cover the area) and ` +
     `${shownMasks.length} cloud masks to data/cloud-masks/`,
+)
+console.info(
+  `data:fetch: wrote ${pixelGridLineCount} pixel-edge lines to data/pixel-grid-sentinel2.json`,
 )

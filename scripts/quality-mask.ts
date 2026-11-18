@@ -240,11 +240,11 @@ function httpRangeSource(url: string) {
 }
 
 /** UTM zone definition for a WGS84 UTM EPSG code (326xx north, 327xx south). */
-function utmProjection(epsg: number): string {
+export function utmProjection(epsg: number): string {
   const isNorth = epsg >= 32601 && epsg <= 32660
   const isSouth = epsg >= 32701 && epsg <= 32760
   if (!isNorth && !isSouth) {
-    throw new Error(`Expected a WGS84 UTM quality band, got EPSG:${epsg}`)
+    throw new Error(`Expected a WGS84 UTM grid, got EPSG:${epsg}`)
   }
   const zone = epsg % 100
   return `+proj=utm +zone=${zone}${isSouth ? ' +south' : ''} +datum=WGS84 +units=m +no_defs`
