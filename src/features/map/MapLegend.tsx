@@ -95,10 +95,16 @@ export function MapLegend({
               <ul className="space-y-1.25">
                 <LegendEntry
                   swatch={
+                    // Like the map: dark dashes with light gaps, as wide as the dash itself.
                     <span
-                      className="h-0 w-4 border-t-2 border-dashed"
-                      style={{ borderColor: 'var(--grammar-coverage-edge-color)' }}
-                    />
+                      className="h-0.5 w-4"
+                      style={{ backgroundColor: 'var(--grammar-coverage-edge-halo)' }}
+                    >
+                      <span
+                        className="block h-0 w-4 border-t-2 border-dashed"
+                        style={{ borderColor: 'var(--grammar-coverage-edge-color)' }}
+                      />
+                    </span>
                   }
                 >
                   Study area

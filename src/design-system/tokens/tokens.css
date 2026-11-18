@@ -65,8 +65,13 @@
   --grammar-resolution-ghost-color: oklch(0.2 0 0 / 0.35);
   --grammar-resolution-ghost-stroke: 1px;
 
-  /* CoverageEdge: boundary where a dataset stops. */
+  /* CoverageEdge: boundary where a dataset stops. Two-tone, like the hatch and stipple, but
+     only as wide as the dash: the light colour fills the gaps between dark dashes. On the light
+     basemap the gaps vanish and it reads as a plain dash; on dark imagery it reads dark-light.
+     The same in both themes (the basemap stays light until Step 5). */
   --grammar-coverage-edge-color: oklch(0.25 0 0);
+  --grammar-coverage-edge-halo: oklch(0.97 0 0);
+  --grammar-coverage-edge-halo-width: 0px;
   --grammar-coverage-edge-stroke: 2px;
   --grammar-coverage-edge-dash: 6px 4px;
 
@@ -141,7 +146,6 @@
   --grammar-lowconfidence-stipple-color: oklch(0.85 0 0);
   --grammar-lowconfidence-stipple-ring: oklch(0.2 0 0);
   --grammar-resolution-ghost-color: oklch(0.95 0 0 / 0.35);
-  --grammar-coverage-edge-color: oklch(0.9 0 0);
   --grammar-stale-badge-background: oklch(0.32 0.02 80);
   --grammar-stale-badge-foreground: oklch(0.92 0.02 80);
 

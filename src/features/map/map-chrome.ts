@@ -24,6 +24,8 @@ import { oklchToHex } from '@/lib/oklch'
 
 export const COVERAGE_SOURCE_ID = 'atlas-coverage-outline'
 export const COVERAGE_LAYER_ID = 'atlas-coverage-outline-line'
+/** A solid light line under the dashes, filling their gaps, so the outline reads on any ground. */
+export const COVERAGE_HALO_LAYER_ID = 'atlas-coverage-outline-halo'
 export const GRID_SOURCE_ID = 'atlas-pixel-grid'
 export const GRID_LAYER_ID = 'atlas-pixel-grid-lines'
 export const CLOUD_MASK_SOURCE_ID = 'atlas-cloud-mask'
@@ -47,6 +49,8 @@ const FALLBACK_STIPPLE_RING = '#f7f7f7'
 
 /** Fallbacks when a grammar token cannot be parsed; neutral, never raw brand colour. */
 const FALLBACK_COVERAGE_COLOR = '#404040'
+const FALLBACK_COVERAGE_HALO = '#f7f7f7'
+const FALLBACK_COVERAGE_HALO_WIDTH = 0
 const FALLBACK_GRID_COLOR = '#00000059'
 const FALLBACK_COVERAGE_WIDTH = 2
 const FALLBACK_COVERAGE_DASH: [number, number] = [6, 4]
@@ -222,6 +226,17 @@ function applyChromeColors(map: MaplibreMap): void {
   const coverageDash = parseDashArray(readToken('--grammar-coverage-edge-dash'))
   const gridColor = oklchToHex(readToken('--grammar-resolution-ghost-color')) ?? FALLBACK_GRID_COLOR
 
+  const coverageHalo =
+    oklchToHex(readToken('--grammar-coverage-edge-halo')) ?? FALLBACK_COVERAGE_HALO
+  const coverageHaloWidth = Number.parseFloat(readToken('--grammar-coverage-edge-halo-width'))
+  const dashWidth = Number.isFinite(coverageWidth) ? coverageWidth : FALLBACK_COVERAGE_WIDTH
+  map.setPaintProperty(COVERAGE_HALO_LAYER_ID, 'line-color', coverageHalo)
+  map.setPaintProperty(
+    COVERAGE_HALO_LAYER_ID,
+    'line-width',
+    dashWidth +
+      2 * (Number.isFinite(coverageHaloWidth) ? coverageHaloWidth : FALLBACK_COVERAGE_HALO_WIDTH),
+  )
   map.setPaintProperty(COVERAGE_LAYER_ID, 'line-color', coverageColor)
   map.setPaintProperty(
     COVERAGE_LAYER_ID,
@@ -273,6 +288,19 @@ export function addMapChrome(map: MaplibreMap): MapChromeHandle {
     type: 'geojson',
     data: buildPixelGridFeature(DEMO_BBOX, SENTINEL2_PIXEL_METERS),
   })
+  // Halo first, so the dashes draw on top of it.
+  map.addLayer(
+    {
+      id: COVERAGE_HALO_LAYER_ID,
+      type: 'line',
+      source: COVERAGE_SOURCE_ID,
+      paint: {
+        'line-color': FALLBACK_COVERAGE_HALO,
+        'line-width': FALLBACK_COVERAGE_WIDTH + 2 * FALLBACK_COVERAGE_HALO_WIDTH,
+      },
+    },
+    beforeId,
+  )
   map.addLayer(
     {
       id: COVERAGE_LAYER_ID,
