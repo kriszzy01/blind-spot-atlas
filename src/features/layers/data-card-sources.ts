@@ -54,3 +54,8 @@ export function describePassRate(search: {
 export function copernicusModifiedNotice(acquiredAt: string): string {
   return `Contains modified Copernicus Sentinel data ${new Date(acquiredAt).getUTCFullYear()}`
 }
+
+/** USGS's requested credit for a Landsat image, e.g. "Landsat 8 image courtesy of the U.S. Geological Survey". */
+export function usgsImageCredit(satelliteName: string): string {
+  return `${satelliteName} image courtesy of the U.S. Geological Survey`
+}

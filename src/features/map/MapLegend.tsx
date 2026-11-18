@@ -4,6 +4,10 @@ import { Button } from '@/design-system/components/ui/button'
 import { AnnotationKindSwatch } from '@/features/annotations/AnnotationKindSwatch'
 import { annotationKindLabels } from '@/features/annotations/annotation-format'
 import { annotationKinds } from '@/features/annotations/annotation-schema'
+import {
+  MAP_CONTROL_CLASS_NAME,
+  MAP_CONTROL_IDLE_CLASS_NAME,
+} from '@/features/map/map-control-style'
 import { isSmallScreen } from '@/lib/small-screen'
 import { cn } from '@/lib/utils'
 
@@ -24,7 +28,7 @@ interface MapLegendProps {
   hasAnnotations: boolean
   /** The Blind spots view: outside the study area is hatched and only flagged notes show. */
   isBlindSpotsView?: boolean
-  /** A control shown left of the legend button, on the same row (the Blind spots toggle). */
+  /** Controls shown left of the legend button, on the same row (Add a note, Blind spots). */
   leadingControl?: ReactNode
 }
 
@@ -47,15 +51,19 @@ export function MapLegend({
 
   return (
     <div className="pointer-events-auto flex flex-col items-end gap-2">
-      <div className="flex items-center gap-2">
+      {/* items-start: when the leading controls stack on narrow screens, the legend button
+          stays level with the top one. */}
+      <div className="flex items-start gap-2">
         {leadingControl}
         <Button
-          variant="outline"
+          // Open looks like an active toggle (filled, as Blind spots when on), not just pressed.
+          variant={isOpen ? 'default' : 'outline'}
           size="icon-sm"
           aria-expanded={isOpen}
           aria-controls={legendId}
           aria-label="Map legend"
           onClick={() => setIsOpen((wasOpen) => !wasOpen)}
+          className={cn(MAP_CONTROL_CLASS_NAME, !isOpen && MAP_CONTROL_IDLE_CLASS_NAME)}
         >
           <LayersIcon aria-hidden="true" />
         </Button>

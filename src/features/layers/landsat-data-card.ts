@@ -1,5 +1,9 @@
 import { type DataCardContent, dataCardSchema } from '@/features/layers/data-card-schema'
-import { describePassRate, VERIFIED_SOURCES } from '@/features/layers/data-card-sources'
+import {
+  describePassRate,
+  usgsImageCredit,
+  VERIFIED_SOURCES,
+} from '@/features/layers/data-card-sources'
 import type { LandsatPartner } from '@/features/layers/landsat-manifest'
 import { landsatManifest } from '@/features/layers/landsat-manifest'
 import type { LandsatManifest } from '@/features/layers/landsat-manifest-schema'
@@ -80,7 +84,7 @@ export function buildLandsatDataCard(
       },
       {
         term: 'Licence',
-        value: `${satelliteName} image courtesy of the U.S. Geological Survey (public domain)`,
+        value: `${usgsImageCredit(satelliteName)} (public domain)`,
         sourceIds: [VERIFIED_SOURCES.usgsDataCitation.id],
         needsVerification: false,
       },

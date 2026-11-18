@@ -7,6 +7,7 @@ import { SidePanel } from '@/app/shell/SidePanel'
 import { useSheetStore } from '@/app/shell/sheet-store'
 import { Button } from '@/design-system/components/ui/button'
 import { AddNoteForm } from '@/features/annotations/AddNoteForm'
+import { AddNoteMapButton } from '@/features/annotations/AddNoteMapButton'
 import { AnnotationList } from '@/features/annotations/AnnotationList'
 import {
   buildAnnotationFromForm,
@@ -17,13 +18,14 @@ import { buildAnnotationMapFeatures } from '@/features/annotations/annotation-ma
 import { annotationStore, useAnnotations } from '@/features/annotations/annotation-store'
 import { useAnnotationUiStore } from '@/features/annotations/annotation-ui-store'
 import { DownloadNotesButton } from '@/features/annotations/DownloadNotesButton'
+import { copernicusModifiedNotice, usgsImageCredit } from '@/features/layers/data-card-sources'
 import { ImageryControls } from '@/features/layers/ImageryControls'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { LayerGroup } from '@/features/layers/LayerGroup'
 import { findLandsatPartner, landsatManifest } from '@/features/layers/landsat-manifest'
 import { MethodLink } from '@/features/layers/MethodLink'
 import { signBlobUrl, usePlanetaryComputerToken } from '@/features/layers/planetary-computer-token'
-import { formatSceneDate } from '@/features/layers/scene-format'
+import { formatPlatform, formatSceneDate } from '@/features/layers/scene-format'
 import {
   findSentinel2Scene,
   type ImagerySource,
@@ -46,13 +48,17 @@ import {
   mapSearchSchema,
   roundCameraForUrl,
 } from '@/features/map/map-camera'
+import { initialFitPadding } from '@/features/map/map-fit-padding'
 import { BlindSpotsPanel } from '@/features/uncertainty/BlindSpotsPanel'
 import { BlindSpotsToggle } from '@/features/uncertainty/BlindSpotsToggle'
 import { useCloudMask } from '@/features/uncertainty/cloud-mask'
 import { NO_DATA_GRAMMAR_CATEGORIES } from '@/features/uncertainty/cloud-mask-schema'
-import { useIsSmallScreen } from '@/lib/small-screen'
+import { isSmallScreen as isSmallScreenNow, useIsSmallScreen } from '@/lib/small-screen'
 
 const mapRouteSearchSchema = mapSearchSchema.extend(layerSearchSchema.shape)
+
+/** The app header's height (AppHeader's h-12): where the map starts on screen. */
+const APP_HEADER_HEIGHT_PX = 48
 
 const SLOW_IMAGERY_LOADING_MESSAGE: LoadingMessage = {
   title: 'Still loading',
@@ -134,6 +140,15 @@ function MapRoute() {
   const notePoint =
     noteDraft?.stage === 'editing' ? noteDraft.point : (noteDraft?.previousPoint ?? null)
   const isSmallScreen = useIsSmallScreen()
+  // Read once: the first framing keeps the study area clear of the controls and the sheet.
+  const [mapFitPadding] = useState(() =>
+    initialFitPadding({
+      isSmallScreen: isSmallScreenNow(),
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+      mapTop: APP_HEADER_HEIGHT_PX,
+    }),
+  )
   const annotationFeatures = useMemo(
     () =>
       buildAnnotationMapFeatures(
@@ -213,6 +228,13 @@ function MapRoute() {
   } = useTrueColorLayer(trueColorSource, {
     resampling: arePixelsEnlarged ? 'nearest' : 'linear',
   })
+
+  // The credit the image on screen requires, in the map's attribution beside the basemap's.
+  const dataAttribution = !isImageryVisible
+    ? null
+    : isLandsatChosen && landsatPartner
+      ? usgsImageCredit(formatPlatform(landsatPartner.scene.platform))
+      : copernicusModifiedNotice(activeScene.acquiredAt)
 
   const loadFailureMessage =
     isLandsatChosen && hasLandsatTokenFailed && landsatToken === null
@@ -374,10 +396,13 @@ function MapRoute() {
 
   return (
     <div className="relative h-full min-h-0 md:grid md:grid-cols-[minmax(0,1fr)_var(--panel-width)] md:grid-rows-[minmax(0,1fr)]">
-      <div className="absolute inset-0 md:static md:h-full md:min-h-0">
+      {/* On phones, MapLibre's bottom controls (scale bar, attribution) sit above the sheet's peek. */}
+      <div className="absolute inset-0 max-md:[&_.maplibregl-ctrl-bottom-left]:bottom-[calc(var(--sheet-peek)+0.75rem)] max-md:[&_.maplibregl-ctrl-bottom-right]:bottom-[calc(var(--sheet-peek)+0.75rem)] md:static md:h-full md:min-h-0">
         <MapView
           initialCamera={currentCamera}
           onCameraChange={handleCameraChange}
+          initialFitPadding={mapFitPadding}
+          dataAttribution={dataAttribution}
           deckLayers={deckLayers}
           // The Web Mercator grid no longer matches the hard-edged squares, so it stays off
           // until Step 5 aligns it to each scene's real pixel grid.
@@ -413,9 +438,18 @@ function MapRoute() {
               hasAnnotations={annotationsInView.length > 0}
               isBlindSpotsView={isBlindSpotsView}
               leadingControl={
-                <BlindSpotsToggle isOn={isBlindSpotsView} onChange={handleBlindSpotsViewChange} />
+                // Below about 360 px the two buttons stack, so their labels stay visible.
+                <span className="flex items-center gap-2 max-[22.5rem]:flex-col max-[22.5rem]:items-end">
+                  {noteDraft === null ? (
+                    <AddNoteMapButton onClick={handleStartPlacingNote} />
+                  ) : null}
+                  <BlindSpotsToggle isOn={isBlindSpotsView} onChange={handleBlindSpotsViewChange} />
+                </span>
               }
             />
+          </div>
+          {/* The place and its size, just above the scale bar (bottom left), clear of the legend. */}
+          <div className="pointer-events-none absolute bottom-9 left-2.5 z-10 max-md:bottom-[calc(var(--sheet-peek)+0.75rem+2.25rem)]">
             <MapLocatorChip />
           </div>
         </MapView>

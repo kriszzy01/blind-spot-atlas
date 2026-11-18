@@ -6,7 +6,7 @@ import {
   useRef,
   useState,
 } from 'react'
-import { type SheetSnap, useSheetStore } from '@/app/shell/sheet-store'
+import { SHEET_HALF_SNAP_FRACTION, type SheetSnap, useSheetStore } from '@/app/shell/sheet-store'
 import { useIsSmallScreen } from '@/lib/small-screen'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +23,7 @@ const TAP_THRESHOLD_PX = 8
 // do), and so does the inline drag offset, so the two replace each other instead of adding.
 const SNAP_CLASSES: Record<SheetSnap, string> = {
   full: 'max-md:translate-y-0',
+  // 42% = SHEET_HALF_SNAP_FRACTION (Tailwind needs the literal).
   half: 'max-md:translate-y-[42%]',
   collapsed: 'max-md:sheet-collapsed',
 }
@@ -53,7 +54,7 @@ export function SidePanel({ children }: SidePanelProps) {
       case 'full':
         return 0
       case 'half':
-        return height * 0.42
+        return height * SHEET_HALF_SNAP_FRACTION
       case 'collapsed':
         return height - COLLAPSED_PEEK_PX
     }

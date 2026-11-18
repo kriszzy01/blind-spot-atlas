@@ -40,6 +40,7 @@ import {
   CHROME_ANCHOR_LAYER_ID,
   type MapChromeHandle,
 } from '@/features/map/map-chrome'
+import type { FitPadding } from '@/features/map/map-fit-padding'
 import type { CloudMask } from '@/features/uncertainty/cloud-mask-schema'
 
 // MapLibre v6 inside a bundler needs the worker URL set once, before any map is created.
@@ -60,6 +61,13 @@ interface MapViewProps {
   initialCamera: MapCamera | undefined
   /** Called after every pan or zoom ends. */
   onCameraChange: (camera: MapCamera) => void
+  /**
+   * Room kept clear when first framing the study area (no camera in the URL), so map
+   * controls and the phone sheet don't cover it. Read once on mount.
+   */
+  initialFitPadding: FitPadding
+  /** The credit for the imagery on screen (e.g. the Copernicus notice); null when none. */
+  dataAttribution: string | null
   /** deck.gl data layers, drawn beneath the basemap labels. Memoise to avoid needless updates. */
   deckLayers: readonly Layer[]
   /** Shows the ResolutionGhost pixel grid over the demo area (past the sensor's finest detail). */
@@ -107,6 +115,8 @@ interface DeckOverlayState {
 export function MapView({
   initialCamera,
   onCameraChange,
+  initialFitPadding,
+  dataAttribution,
   deckLayers,
   showPixelGrid,
   cloudMask,
@@ -127,6 +137,9 @@ export function MapView({
 }: MapViewProps) {
   const mapContainerRef = useRef<HTMLDivElement>(null)
   const initialCameraRef = useRef(initialCamera)
+  const initialFitPaddingRef = useRef(initialFitPadding)
+  const dataAttributionRef = useRef(dataAttribution)
+  const attributionControlRef = useRef<AttributionControl | null>(null)
   const [mapErrorMessage, setMapErrorMessage] = useState<string | null>(null)
   const [deckOverlayState, setDeckOverlayState] = useState<DeckOverlayState | null>(null)
   const mapChromeRef = useRef<MapChromeHandle | null>(null)
@@ -164,6 +177,21 @@ export function MapView({
     cloudMaskRef.current = cloudMask
     mapChromeRef.current?.setCloudMask(cloudMask)
   }, [cloudMask])
+
+  useEffect(() => {
+    // The control's custom text is fixed when it's made, so a new credit means a new control.
+    if (dataAttributionRef.current === dataAttribution) return
+    dataAttributionRef.current = dataAttribution
+    const map = mapRef.current
+    const previousControl = attributionControlRef.current
+    if (!map || !previousControl) return
+    map.removeControl(previousControl)
+    attributionControlRef.current = new AttributionControl({
+      compact: true,
+      customAttribution: dataAttribution ?? undefined,
+    })
+    map.addControl(attributionControlRef.current, 'bottom-right')
+  }, [dataAttribution])
 
   useEffect(() => {
     // Also read by the async load handler, like the cloud mask.
@@ -271,9 +299,9 @@ export function MapView({
           ? { center: [startingCamera.lng, startingCamera.lat], zoom: startingCamera.zoom }
           : {
               bounds: [demoWest, demoSouth, demoEast, demoNorth],
-              // Inset the demo area so its CoverageEdge outline reads as a frame,
-              // instead of landing exactly on the viewport edges.
-              fitBoundsOptions: { padding: { top: 40, bottom: 40, left: 40, right: 40 } },
+              // Inset the demo area so its CoverageEdge outline reads as a frame, clear of
+              // the map controls and (on phones) the sheet.
+              fitBoundsOptions: { padding: initialFitPaddingRef.current },
             }),
       })
     } catch {
@@ -290,7 +318,11 @@ export function MapView({
 
     map.addControl(new NavigationControl({ showCompass: false }), 'top-left')
     map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-left')
-    map.addControl(new AttributionControl({ compact: true }), 'bottom-right')
+    attributionControlRef.current = new AttributionControl({
+      compact: true,
+      customAttribution: dataAttributionRef.current ?? undefined,
+    })
+    map.addControl(attributionControlRef.current, 'bottom-right')
 
     const reportCamera = () => {
       const center = map.getCenter()

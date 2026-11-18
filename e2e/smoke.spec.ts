@@ -147,7 +147,11 @@ test('adds a note with the crosshair, then deletes it', async ({ page }) => {
   }
 
   await page.getByRole('tab', { name: /Notes/ }).click()
-  await page.getByRole('button', { name: 'Add a note' }).click()
+  // The Notes tab's button (the map has its own "Add a note" too; both start the same flow).
+  await page
+    .getByRole('complementary', { name: 'Map panel' })
+    .getByRole('button', { name: 'Add a note' })
+    .click()
   await page.getByRole('button', { name: 'Place here' }).click()
 
   const form = page.getByRole('form', { name: 'Add a note' })
