@@ -18,7 +18,9 @@ import { oklchToHex } from '@/lib/oklch'
  *   cloud), and
  * - the CoverageEdge outline of the demo area (the area this atlas studies; imagery continues
  *   beyond it, so it marks the study area, not where the data stops), and
- * - the ResolutionGhost grid: one line per Sentinel-2 pixel, shown past finest detail.
+ * - the ResolutionGhost grid: one line per Sentinel-2 pixel, shown past finest detail, and
+ * - the Blind spots view: a veil that dims the imagery so the gaps lead, and the NoData hatch
+ *   over everything outside the study area ("out of range").
  * Colours come from the uncertainty-grammar tokens and re-apply on colour-scheme change.
  */
 
@@ -31,14 +33,20 @@ export const GRID_LAYER_ID = 'atlas-pixel-grid-lines'
 export const CLOUD_MASK_SOURCE_ID = 'atlas-cloud-mask'
 export const CLOUD_MASK_HATCH_LAYER_ID = 'atlas-cloud-mask-hatch'
 export const CLOUD_MASK_STIPPLE_LAYER_ID = 'atlas-cloud-mask-stipple'
+export const BLIND_SPOTS_SOURCE_ID = 'atlas-blind-spots'
+export const BLIND_SPOTS_VEIL_LAYER_ID = 'atlas-blind-spots-veil'
+export const OUT_OF_RANGE_LAYER_ID = 'atlas-blind-spots-out-of-range'
 const HATCH_IMAGE_ID = 'atlas-grammar-nodata-hatch'
 const STIPPLE_IMAGE_ID = 'atlas-grammar-lowconfidence-stipple'
 
 /**
  * The lowest chrome layer. deck.gl imagery is inserted before it, so every chrome layer
- * (mask, outline, grid) draws above the imagery and below the basemap labels.
+ * (veil, mask, outline, grid) draws above the imagery and below the basemap labels.
  */
-export const CHROME_ANCHOR_LAYER_ID = CLOUD_MASK_HATCH_LAYER_ID
+export const CHROME_ANCHOR_LAYER_ID = BLIND_SPOTS_VEIL_LAYER_ID
+
+/** How far beyond the study area the out-of-range hatch reaches: past the map's pan limit. */
+const OUT_OF_RANGE_MARGIN_DEGREES = 1
 
 /** Patterns are drawn at 2× so they stay crisp on high-density screens. */
 const PATTERN_PIXEL_RATIO = 2
@@ -52,6 +60,7 @@ const FALLBACK_COVERAGE_COLOR = '#404040'
 const FALLBACK_COVERAGE_HALO = '#f7f7f7'
 const FALLBACK_COVERAGE_HALO_WIDTH = 0
 const FALLBACK_GRID_COLOR = '#00000059'
+const FALLBACK_BLIND_SPOTS_VEIL = '#f7f7f78c'
 const FALLBACK_COVERAGE_WIDTH = 2
 const FALLBACK_COVERAGE_DASH: [number, number] = [6, 4]
 
@@ -61,6 +70,8 @@ export interface MapChromeHandle {
   setGridVisible(isVisible: boolean): void
   /** Shows the mask for the scene on screen; null clears it (imagery hidden or no mask). */
   setCloudMask(cloudMask: CloudMask | null): void
+  /** Shows the Blind spots view: imagery dimmed, everything outside the study area hatched. */
+  setBlindSpotsView(isOn: boolean): void
   /** Stops listening for colour-scheme changes. The map's own teardown removes the layers. */
   detach(): void
 }
@@ -79,6 +90,44 @@ export function buildCoverageOutlineFeature(bbox: BoundingBox) {
     type: 'Feature' as const,
     properties: {},
     geometry: { type: 'Polygon' as const, coordinates: [ring] },
+  }
+}
+
+/**
+ * The Blind spots view's two shapes: the veil (a rectangle reaching `margin` degrees past the
+ * study area) and "out of range" (the same rectangle with the study area cut out as a hole).
+ */
+export function buildBlindSpotsFeatures(bbox: BoundingBox, marginDegrees: number) {
+  const [west, south, east, north] = bbox
+  const outerRing: Position[] = [
+    [west - marginDegrees, south - marginDegrees],
+    [east + marginDegrees, south - marginDegrees],
+    [east + marginDegrees, north + marginDegrees],
+    [west - marginDegrees, north + marginDegrees],
+    [west - marginDegrees, south - marginDegrees],
+  ]
+  // A hole winds the other way round from its outer ring (RFC 7946): clockwise.
+  const studyAreaHole: Position[] = [
+    [west, south],
+    [west, north],
+    [east, north],
+    [east, south],
+    [west, south],
+  ]
+  return {
+    type: 'FeatureCollection' as const,
+    features: [
+      {
+        type: 'Feature' as const,
+        properties: { role: 'veil' },
+        geometry: { type: 'Polygon' as const, coordinates: [outerRing] },
+      },
+      {
+        type: 'Feature' as const,
+        properties: { role: 'out-of-range' },
+        geometry: { type: 'Polygon' as const, coordinates: [outerRing, studyAreaHole] },
+      },
+    ],
   }
 }
 
@@ -246,6 +295,11 @@ function applyChromeColors(map: MaplibreMap): void {
   map.setPaintProperty(COVERAGE_LAYER_ID, 'line-dasharray', coverageDash ?? FALLBACK_COVERAGE_DASH)
   map.setPaintProperty(GRID_LAYER_ID, 'line-color', gridColor)
   map.setPaintProperty(GRID_LAYER_ID, 'line-width', 1)
+  map.setPaintProperty(
+    BLIND_SPOTS_VEIL_LAYER_ID,
+    'fill-color',
+    oklchToHex(readToken('--grammar-blind-spots-veil')) ?? FALLBACK_BLIND_SPOTS_VEIL,
+  )
 }
 
 /**
@@ -259,6 +313,33 @@ export function addMapChrome(map: MaplibreMap): MapChromeHandle {
   // Patterns must exist before layers reference them; colours are refreshed below too.
   setPatternImage(map, HATCH_IMAGE_ID, drawHatchPattern())
   setPatternImage(map, STIPPLE_IMAGE_ID, drawStipplePattern())
+  // The veil is the lowest chrome layer: it dims the imagery under it, never the gaps above it.
+  map.addSource(BLIND_SPOTS_SOURCE_ID, {
+    type: 'geojson',
+    data: buildBlindSpotsFeatures(DEMO_BBOX, OUT_OF_RANGE_MARGIN_DEGREES),
+  })
+  map.addLayer(
+    {
+      id: BLIND_SPOTS_VEIL_LAYER_ID,
+      type: 'fill',
+      source: BLIND_SPOTS_SOURCE_ID,
+      filter: ['==', ['get', 'role'], 'veil'],
+      layout: { visibility: 'none' },
+      paint: { 'fill-color': FALLBACK_BLIND_SPOTS_VEIL },
+    },
+    beforeId,
+  )
+  map.addLayer(
+    {
+      id: OUT_OF_RANGE_LAYER_ID,
+      type: 'fill',
+      source: BLIND_SPOTS_SOURCE_ID,
+      filter: ['==', ['get', 'role'], 'out-of-range'],
+      layout: { visibility: 'none' },
+      paint: { 'fill-pattern': HATCH_IMAGE_ID },
+    },
+    beforeId,
+  )
   map.addLayer(
     {
       id: CLOUD_MASK_HATCH_LAYER_ID,
@@ -337,6 +418,11 @@ export function addMapChrome(map: MaplibreMap): MapChromeHandle {
       const source = map.getSource(CLOUD_MASK_SOURCE_ID)
       if (source && 'setData' in source && typeof source.setData === 'function') {
         source.setData(cloudMask ?? emptyCollection)
+      }
+    },
+    setBlindSpotsView: (isOn) => {
+      for (const layerId of [BLIND_SPOTS_VEIL_LAYER_ID, OUT_OF_RANGE_LAYER_ID]) {
+        map.setLayoutProperty(layerId, 'visibility', isOn ? 'visible' : 'none')
       }
     },
     detach: () => window.removeEventListener(COLOR_SCHEME_CHANGE_EVENT, handleColorSchemeChange),

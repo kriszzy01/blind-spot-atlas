@@ -80,6 +80,10 @@
   --grammar-stale-badge-background: oklch(0.92 0.02 80);
   --grammar-stale-badge-foreground: oklch(0.3 0.03 80);
 
+  /* Blind spots view: a veil over the imagery, toward the page background, so the hatched
+     gaps and flagged notes lead. The two-tone hatch above it stays at full strength. */
+  --grammar-blind-spots-veil: oklch(0.97 0 0 / 0.55);
+
   /* ---------- Notes (annotations) ---------- */
   /* Each kind has its own hue AND its own shape: colour is a fast read, shape is the
      redundant cue (never colour alone), matching the legend and the list. */
@@ -148,6 +152,7 @@
   --grammar-resolution-ghost-color: oklch(0.95 0 0 / 0.35);
   --grammar-stale-badge-background: oklch(0.32 0.02 80);
   --grammar-stale-badge-foreground: oklch(0.92 0.02 80);
+  --grammar-blind-spots-veil: oklch(0.2 0 0 / 0.55);
 
   --annotation-marker-halo: oklch(0.2 0 0);
   /* Lighter hues so markers and swatches keep their contrast on dark ground. */

@@ -28,7 +28,7 @@ function withUnit(value: number, unit: string): string {
 }
 
 /** "22% cloud · 37% shadow", or just "0% cloud" when there is no shadow. */
-function describeAreaCover(areaCover: AreaCover): string {
+export function describeAreaCover(areaCover: AreaCover): string {
   const roundedShadowPercent = Math.round(areaCover.shadowPercent)
   return `${Math.round(areaCover.cloudPercent)}% cloud${roundedShadowPercent > 0 ? ` · ${roundedShadowPercent}% shadow` : ''}`
 }

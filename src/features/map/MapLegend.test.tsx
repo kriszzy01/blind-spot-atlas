@@ -74,6 +74,31 @@ describe('MapLegend', () => {
     expect(screen.getByText('One square = one 10 m pixel')).toBeInTheDocument()
   })
 
+  it('names out of range and the note filter only in the Blind spots view', () => {
+    const { rerender } = render(
+      <MapLegend
+        activeImagery={sentinel2}
+        arePixelsEnlarged={false}
+        maskGrammar={noMask}
+        hasAnnotations
+      />,
+    )
+    expect(screen.queryByText(/Out of range/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Only notes flagged as blind spots.')).not.toBeInTheDocument()
+
+    rerender(
+      <MapLegend
+        activeImagery={sentinel2}
+        arePixelsEnlarged={false}
+        maskGrammar={noMask}
+        hasAnnotations
+        isBlindSpotsView
+      />,
+    )
+    expect(screen.getByText(/Out of range/)).toHaveTextContent('Out of range · outside it')
+    expect(screen.getByText('Only notes flagged as blind spots.')).toBeInTheDocument()
+  })
+
   it('explains the mask grammars only when they are on the map', () => {
     const { rerender } = render(
       <MapLegend

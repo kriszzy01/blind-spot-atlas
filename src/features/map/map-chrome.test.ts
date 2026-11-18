@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { DEMO_BBOX } from '@/app/config'
 import {
+  buildBlindSpotsFeatures,
   buildCoverageOutlineFeature,
   buildPixelGridFeature,
   parseDashArray,
@@ -26,6 +27,31 @@ describe('buildCoverageOutlineFeature', () => {
       [DEMO_BBOX[2], DEMO_BBOX[3]],
       [DEMO_BBOX[0], DEMO_BBOX[3]],
       [DEMO_BBOX[0], DEMO_BBOX[1]],
+    ])
+  })
+})
+
+describe('buildBlindSpotsFeatures', () => {
+  it('veils past the study area and hatches only outside it', () => {
+    const [veil, outOfRange] = buildBlindSpotsFeatures(DEMO_BBOX, 1).features
+    const [west, south, east, north] = DEMO_BBOX
+    const outerRing = must(veil?.geometry.coordinates[0])
+
+    expect(veil?.properties.role).toBe('veil')
+    expect(veil?.geometry.coordinates).toHaveLength(1)
+    expect(outerRing[0]).toEqual([west - 1, south - 1])
+    expect(outerRing[2]).toEqual([east + 1, north + 1])
+
+    expect(outOfRange?.properties.role).toBe('out-of-range')
+    const [outOfRangeOuter, studyAreaHole] = must(outOfRange).geometry.coordinates
+    expect(outOfRangeOuter).toEqual(outerRing)
+    // The hole is the study area, wound clockwise (the outer ring runs anticlockwise).
+    expect(studyAreaHole).toEqual([
+      [west, south],
+      [west, north],
+      [east, north],
+      [east, south],
+      [west, south],
     ])
   })
 })

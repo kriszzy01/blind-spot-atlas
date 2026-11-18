@@ -108,6 +108,28 @@ describe('AnnotationList', () => {
     expect(screen.getByTestId('located')).toHaveTextContent(floodingCorner.id)
   })
 
+  it('says how many notes the current view hides, even when it shows none', () => {
+    const listProps = {
+      imageOnScreenSceneId: novemberSceneId,
+      selectedAnnotationId: null,
+      onToggle: () => {},
+      onLocate: () => {},
+      revealRequest: null,
+      onDelete: () => {},
+    }
+    const { rerender } = render(
+      <AnnotationList {...listProps} annotations={[floodingCorner]} hiddenNoteCount={3} />,
+    )
+    expect(screen.getByText('3 other notes hidden in this view')).toBeInTheDocument()
+
+    rerender(<AnnotationList {...listProps} annotations={[]} hiddenNoteCount={1} />)
+    expect(screen.getByText('No notes in this view.')).toBeInTheDocument()
+    expect(screen.getByText('1 other note hidden in this view')).toBeInTheDocument()
+
+    rerender(<AnnotationList {...listProps} annotations={[]} />)
+    expect(screen.getByText('No notes yet.')).toBeInTheDocument()
+  })
+
   describe('"More in panel"', () => {
     afterEach(() => {
       vi.restoreAllMocks()

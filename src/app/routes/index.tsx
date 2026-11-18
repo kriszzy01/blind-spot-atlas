@@ -45,6 +45,8 @@ import {
   mapSearchSchema,
   roundCameraForUrl,
 } from '@/features/map/map-camera'
+import { BlindSpotsPanel } from '@/features/uncertainty/BlindSpotsPanel'
+import { BlindSpotsToggle } from '@/features/uncertainty/BlindSpotsToggle'
 import { useCloudMask } from '@/features/uncertainty/cloud-mask'
 import { NO_DATA_GRAMMAR_CATEGORIES } from '@/features/uncertainty/cloud-mask-schema'
 import { useIsSmallScreen } from '@/lib/small-screen'
@@ -70,6 +72,7 @@ function MapRoute() {
   const landsatPartner = findLandsatPartner(activeScene.sceneId)
   const isLandsatChosen = mapRouteSearch.imagery === 'landsat' && landsatPartner !== null
   const imagerySource: ImagerySource = isLandsatChosen ? 'landsat' : 'sentinel2'
+  const isBlindSpotsView = mapRouteSearch.blindSpots === true
 
   // Fetched only while Landsat is on screen, so most visitors never contact Planetary Computer.
   const { token: landsatToken, hasFailed: hasLandsatTokenFailed } = usePlanetaryComputerToken(
@@ -100,8 +103,23 @@ function MapRoute() {
       : activeScene.sceneId
     : null
   const cloudMask = useCloudMask(imageOnScreenSceneId)
+  const imageOnScreenAreaCover = isImageryVisible
+    ? isLandsatChosen && landsatPartner
+      ? landsatPartner.scene.areaCover
+      : activeScene.areaCover
+    : null
 
   const annotations = useAnnotations()
+  // The Blind spots view shows only flagged notes, on the map and in the list alike.
+  const annotationsInView = useMemo(
+    () =>
+      isBlindSpotsView ? annotations.filter((annotation) => annotation.isBlindSpot) : annotations,
+    [annotations, isBlindSpotsView],
+  )
+  const flaggedNoteCount = useMemo(
+    () => annotations.filter((annotation) => annotation.isBlindSpot).length,
+    [annotations],
+  )
   const selectedAnnotationId = useAnnotationUiStore((state) => state.selectedAnnotationId)
   const toggleAnnotation = useAnnotationUiStore((state) => state.toggleAnnotation)
   const selectAnnotation = useAnnotationUiStore((state) => state.selectAnnotation)
@@ -127,12 +145,12 @@ function MapRoute() {
   const annotationFeatures = useMemo(
     () =>
       buildAnnotationMapFeatures(
-        annotations,
+        annotationsInView,
         imageOnScreenSceneId,
         selectedAnnotationId,
         hoveredAnnotationId,
       ),
-    [annotations, imageOnScreenSceneId, selectedAnnotationId, hoveredAnnotationId],
+    [annotationsInView, imageOnScreenSceneId, selectedAnnotationId, hoveredAnnotationId],
   )
   // Flying to a note is its own gesture ("Show on map"), never a side effect of reading it.
   const popupAnnotation = useMemo(() => {
@@ -242,6 +260,18 @@ function MapRoute() {
         ...previousSearch,
         imagery: nextImagerySource === 'landsat' ? 'landsat' : undefined,
       }),
+      replace: true,
+      resetScroll: false,
+    })
+  }
+
+  // The map button and the Layers switch both drive this one URL param.
+  const handleBlindSpotsViewChange = (isOn: boolean) => {
+    // A popup or tooltip may belong to a note the view is about to hide.
+    closePopup()
+    setHoveredAnnotation(null)
+    navigate({
+      search: (previousSearch) => ({ ...previousSearch, blindSpots: isOn ? true : undefined }),
       replace: true,
       resetScroll: false,
     })
@@ -361,6 +391,7 @@ function MapRoute() {
           // until Step 5 aligns it to each scene's real pixel grid.
           showPixelGrid={false}
           cloudMask={cloudMask}
+          isBlindSpotsView={isBlindSpotsView}
           annotationFeatures={annotationFeatures}
           onAnnotationSelect={handleMarkerSelect}
           onAnnotationHover={setHoveredAnnotation}
@@ -387,7 +418,11 @@ function MapRoute() {
               activeImagery={isImageryVisible ? activeImagery : null}
               arePixelsEnlarged={areEnlargedPixelsShown}
               maskGrammar={maskGrammar}
-              hasAnnotations={annotations.length > 0}
+              hasAnnotations={annotationsInView.length > 0}
+              isBlindSpotsView={isBlindSpotsView}
+              leadingControl={
+                <BlindSpotsToggle isOn={isBlindSpotsView} onChange={handleBlindSpotsViewChange} />
+              }
             />
             <MapLocatorChip />
           </div>
@@ -396,6 +431,14 @@ function MapRoute() {
       <SidePanel>
         <PanelTabs notesCount={annotations.length}>
           <PanelTabs.Layers>
+            <LayerGroup title="Blind spots">
+              <BlindSpotsPanel
+                isOn={isBlindSpotsView}
+                onChange={handleBlindSpotsViewChange}
+                imageAreaCover={imageOnScreenAreaCover}
+                flaggedNoteCount={flaggedNoteCount}
+              />
+            </LayerGroup>
             <LayerGroup title="Imagery">
               <ImageryControls
                 isVisible={isImageryVisible}
@@ -443,7 +486,8 @@ function MapRoute() {
                   {noteStatusMessage}
                 </p>
                 <AnnotationList
-                  annotations={annotations}
+                  annotations={annotationsInView}
+                  hiddenNoteCount={annotations.length - annotationsInView.length}
                   imageOnScreenSceneId={imageOnScreenSceneId}
                   selectedAnnotationId={selectedAnnotationId}
                   onToggle={toggleAnnotation}

@@ -28,6 +28,8 @@ interface AnnotationListProps {
   revealRequest: { annotationId: string; nonce: number } | null
   /** Deletes a note on this device (seeds included: hidden here from then on). */
   onDelete: (annotationId: string) => void
+  /** Notes left out by the current view (the Blind spots view shows only flagged ones). */
+  hiddenNoteCount?: number
 }
 
 /** The kind's required field, labelled. */
@@ -62,6 +64,7 @@ export function AnnotationList({
   onLocate,
   revealRequest,
   onDelete,
+  hiddenNoteCount = 0,
 }: AnnotationListProps) {
   const listId = useId()
   const listRef = useRef<HTMLUListElement>(null)
@@ -82,12 +85,27 @@ export function AnnotationList({
     })
   }, [revealRequest])
 
+  const hiddenNotesLine =
+    hiddenNoteCount > 0 ? (
+      <p className="text-xs text-muted-foreground">
+        {hiddenNoteCount} other {hiddenNoteCount === 1 ? 'note' : 'notes'} hidden in this view
+      </p>
+    ) : null
+
   if (annotations.length === 0) {
-    return <p className="text-xs text-muted-foreground">No notes yet.</p>
+    return hiddenNotesLine ? (
+      <div className="space-y-2">
+        <p className="text-xs text-muted-foreground">No notes in this view.</p>
+        {hiddenNotesLine}
+      </div>
+    ) : (
+      <p className="text-xs text-muted-foreground">No notes yet.</p>
+    )
   }
 
   return (
     <div className="space-y-2">
+      {hiddenNotesLine}
       {hasIllustrativeNotes ? (
         <p className="text-xs text-pretty text-muted-foreground">
           These are invented examples at real places, to show the four kinds of note. They are not

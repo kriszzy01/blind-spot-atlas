@@ -66,6 +66,8 @@ interface MapViewProps {
   showPixelGrid: boolean
   /** Where the scene on screen doesn't show the ground (null: none to draw). */
   cloudMask: CloudMask | null
+  /** The Blind spots view: imagery dimmed and everything outside the study area hatched. */
+  isBlindSpotsView: boolean
   /** Notes to draw: markers plus their "roughly how big?" circles. */
   annotationFeatures: AnnotationMapFeatures
   /** Called with a note's id when its marker is clicked. */
@@ -108,6 +110,7 @@ export function MapView({
   deckLayers,
   showPixelGrid,
   cloudMask,
+  isBlindSpotsView,
   annotationFeatures,
   onAnnotationSelect,
   onAnnotationHover,
@@ -129,6 +132,7 @@ export function MapView({
   const mapChromeRef = useRef<MapChromeHandle | null>(null)
   const showPixelGridRef = useRef(showPixelGrid)
   const cloudMaskRef = useRef(cloudMask)
+  const isBlindSpotsViewRef = useRef(isBlindSpotsView)
   const mapRef = useRef<MaplibreMap | null>(null)
   const annotationLayersRef = useRef<AnnotationLayersHandle | null>(null)
   const annotationFeaturesRef = useRef(annotationFeatures)
@@ -160,6 +164,12 @@ export function MapView({
     cloudMaskRef.current = cloudMask
     mapChromeRef.current?.setCloudMask(cloudMask)
   }, [cloudMask])
+
+  useEffect(() => {
+    // Also read by the async load handler, like the cloud mask.
+    isBlindSpotsViewRef.current = isBlindSpotsView
+    mapChromeRef.current?.setBlindSpotsView(isBlindSpotsView)
+  }, [isBlindSpotsView])
 
   useEffect(() => {
     // Also read by the load handler, which adds the note layers once the style is ready.
@@ -325,6 +335,7 @@ export function MapView({
               mapChromeRef.current = addMapChrome(map)
               mapChromeRef.current.setGridVisible(showPixelGridRef.current)
               mapChromeRef.current.setCloudMask(cloudMaskRef.current)
+              mapChromeRef.current.setBlindSpotsView(isBlindSpotsViewRef.current)
               anchorLayerId = CHROME_ANCHOR_LAYER_ID
             } catch {
               anchorLayerId = findFirstLabelLayerId(map)

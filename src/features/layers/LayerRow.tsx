@@ -12,8 +12,8 @@ interface LayerRowProps {
   title: string
   /** One-line summary under the title, e.g. finest detail and tile. */
   description: string
-  /** Short source attribution shown as a badge, e.g. "Copernicus". */
-  sourceName: string
+  /** Short source attribution shown as a badge, e.g. "Copernicus"; none for a view. */
+  sourceName?: string
   isVisible: boolean
   onVisibilityChange: (isVisible: boolean) => void
   /** The layer's data card, shown when the disclosure is open. */
@@ -49,9 +49,11 @@ export function LayerRow({
             <p id={titleId} className="text-sm font-medium">
               {title}
             </p>
-            <span className="rounded-full border border-border px-1.5 py-px text-xs font-medium tracking-wide text-muted-foreground uppercase">
-              {sourceName}
-            </span>
+            {sourceName ? (
+              <span className="rounded-full border border-border px-1.5 py-px text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                {sourceName}
+              </span>
+            ) : null}
           </div>
           <p id={descriptionId} className="mt-0.5 text-xs text-muted-foreground">
             {description}

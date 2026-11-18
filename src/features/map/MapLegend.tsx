@@ -22,6 +22,10 @@ interface MapLegendProps {
   maskGrammar: { hasNoData: boolean; hasLowConfidence: boolean }
   /** Whether any notes are on the map. */
   hasAnnotations: boolean
+  /** The Blind spots view: outside the study area is hatched and only flagged notes show. */
+  isBlindSpotsView?: boolean
+  /** A control shown left of the legend button, on the same row (the Blind spots toggle). */
+  leadingControl?: ReactNode
 }
 
 /**
@@ -34,6 +38,8 @@ export function MapLegend({
   arePixelsEnlarged,
   maskGrammar,
   hasAnnotations,
+  isBlindSpotsView = false,
+  leadingControl,
 }: MapLegendProps) {
   const legendId = useId()
   // Phones start collapsed: open, the legend plus the sheet would cover most of the map.
@@ -41,16 +47,19 @@ export function MapLegend({
 
   return (
     <div className="pointer-events-auto flex flex-col items-end gap-2">
-      <Button
-        variant="outline"
-        size="icon-sm"
-        aria-expanded={isOpen}
-        aria-controls={legendId}
-        aria-label="Map legend"
-        onClick={() => setIsOpen((wasOpen) => !wasOpen)}
-      >
-        <LayersIcon aria-hidden="true" />
-      </Button>
+      <div className="flex items-center gap-2">
+        {leadingControl}
+        <Button
+          variant="outline"
+          size="icon-sm"
+          aria-expanded={isOpen}
+          aria-controls={legendId}
+          aria-label="Map legend"
+          onClick={() => setIsOpen((wasOpen) => !wasOpen)}
+        >
+          <LayersIcon aria-hidden="true" />
+        </Button>
+      </div>
       {isOpen ? (
         <section
           id={legendId}
@@ -109,6 +118,13 @@ export function MapLegend({
                 >
                   Study area
                 </LegendEntry>
+                {isBlindSpotsView ? (
+                  <LegendEntry
+                    swatch={<span className={cn(SWATCH_CLASS_NAME, 'grammar-nodata-hatch')} />}
+                  >
+                    Out of range <span className="text-muted-foreground">· outside it</span>
+                  </LegendEntry>
+                ) : null}
                 {activeImagery && arePixelsEnlarged ? (
                   <LegendEntry
                     swatch={
@@ -149,6 +165,11 @@ export function MapLegend({
                     Roughly how big
                   </LegendEntry>
                 </ul>
+                {isBlindSpotsView ? (
+                  <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+                    Only notes flagged as blind spots.
+                  </p>
+                ) : null}
               </LegendSection>
             ) : null}
           </div>

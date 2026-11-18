@@ -34,6 +34,8 @@ export const layerSearchSchema = z.object({
     .catch(undefined),
   /** Which sensor draws the imagery. Absent means Sentinel-2. */
   imagery: z.enum(imagerySources).optional().catch(undefined),
+  /** The Blind spots view. Absent means off; only `true` is written to the URL. */
+  blindSpots: z.boolean().optional().catch(undefined),
 })
 
 /** The imagery sensors the two-option control switches between. */

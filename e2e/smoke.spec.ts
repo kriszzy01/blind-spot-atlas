@@ -80,7 +80,7 @@ test('layer panel is a bottom sheet on phones and a plain aside from tablet up',
   await page.keyboard.press('Enter')
   await expect(handle).toHaveAttribute('aria-expanded', 'false')
   await page.keyboard.press('Tab')
-  await expect(page.locator('aside button[role="switch"], aside [role="switch"]')).not.toBeFocused()
+  await expect(page.locator('aside [role="switch"]:focus')).toHaveCount(0)
   await handle.focus()
 
   // Dragging: the sheet follows the finger 1:1 (it used to move about 3×).
