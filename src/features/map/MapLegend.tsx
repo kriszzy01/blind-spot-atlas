@@ -96,7 +96,11 @@ export function MapLegend({
         <section
           id={legendId}
           aria-label="Map legend"
-          className="w-54 rounded-xl border border-border bg-background/95 px-3 pt-3 pb-2.5 text-xs shadow-md backdrop-blur-sm"
+          // Never taller than the map leaves room for (header, toolbar row, and on phones the
+          // sheet's peek): long legends scroll inside, reachable by keyboard.
+          // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region needs a tab stop so keyboard users can scroll it (axe: scrollable-region-focusable).
+          tabIndex={0}
+          className="max-h-[calc(100dvh-11rem)] w-54 overflow-y-auto overscroll-contain rounded-xl border border-border bg-background/95 px-3 pt-3 pb-2.5 text-xs shadow-md backdrop-blur-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-md:max-h-[calc(100dvh-8rem-var(--sheet-peek))]"
         >
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-heading text-[13px] font-semibold">Legend</h2>

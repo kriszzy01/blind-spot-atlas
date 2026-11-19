@@ -159,3 +159,17 @@
     max-width: calc(100% - 18rem);
   }
 }
+
+/* People who ask for less motion get none from the design system's enter and exit
+   animations (popovers, tooltips, menus) or its transitions; essential state still changes
+   instantly. Not in a layer, so it outranks the animation utilities. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    scroll-behavior: auto;
+  }
+}

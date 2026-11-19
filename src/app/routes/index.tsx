@@ -603,7 +603,7 @@ function MapRoute() {
             }}
             slowLoadingMessage={SLOW_IMAGERY_LOADING_MESSAGE}
           />
-          <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-col items-end gap-2">
+          <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-col items-end gap-2">
             <MapLegend
               activeImagery={isImageryVisible ? activeImagery : null}
               arePixelsEnlarged={areEnlargedPixelsShown}
