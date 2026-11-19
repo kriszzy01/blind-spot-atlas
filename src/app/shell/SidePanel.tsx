@@ -2,6 +2,7 @@ import { GripHorizontalIcon } from 'lucide-react'
 import {
   type ReactNode,
   type PointerEvent as ReactPointerEvent,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -48,6 +49,18 @@ export function SidePanel({ children }: SidePanelProps) {
   const { snap, setSnap, cycleSnap } = useSheetStore()
   const isSmallScreen = useIsSmallScreen()
   const isCollapsedSheet = isSmallScreen && snap === 'collapsed'
+  const [sheetHeight, setSheetHeight] = useState(0)
+
+  // The sheet's height, kept up to date (rotation, resize), for the half-snap padding below.
+  useEffect(() => {
+    const aside = asideRef.current
+    if (!aside || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry) setSheetHeight(entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height)
+    })
+    observer.observe(aside)
+    return () => observer.disconnect()
+  }, [])
 
   const snapToTranslate = (snapPoint: SheetSnap, height: number): number => {
     switch (snapPoint) {
@@ -123,6 +136,13 @@ export function SidePanel({ children }: SidePanelProps) {
   }
 
   const isDragging = dragTranslate !== null
+  // Half-raised (or mid-drag), the sheet is pushed partly below the screen but keeps its full
+  // height, so its scroll body runs past the screen edge too. Padding the body by the hidden
+  // part lets the end of either tab scroll up into view. Collapsed, the body is inert.
+  const hiddenBelowScreenPx =
+    !isSmallScreen || snap === 'collapsed'
+      ? 0
+      : (dragTranslate ?? (snap === 'half' ? sheetHeight * SHEET_HALF_SNAP_FRACTION : 0))
 
   return (
     <aside
@@ -168,6 +188,11 @@ export function SidePanel({ children }: SidePanelProps) {
         // Collapsed below the screen edge: keep its controls out of the tab order and away
         // from screen readers, so focus never lands somewhere nobody can see.
         inert={isCollapsedSheet}
+        style={
+          hiddenBelowScreenPx > 0
+            ? { paddingBottom: `calc(var(--space-panel) + ${Math.round(hiddenBelowScreenPx)}px)` }
+            : undefined
+        }
         className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain max-md:px-[var(--space-panel)] max-md:pb-[var(--space-panel)] md:contents"
       >
         <h1 id={headingId} className="sr-only">

@@ -1,4 +1,4 @@
-import { expect, type Page, test } from '@playwright/test'
+import { expect, type Locator, type Page, test } from '@playwright/test'
 import { expectNoAccessibilityViolations } from './axe.ts'
 
 /** On phones the panel is a bottom sheet that starts lowered: raise it before using it. */
@@ -282,4 +282,35 @@ test('nothing is wider than a 320 px screen', async ({ browser }, testInfo) => {
   await page.goto('/about')
   expect(await pageWidth()).toBeLessThanOrEqual(320)
   await context.close()
+})
+
+test('the half-raised sheet scrolls to the end of both tabs', async ({ page }) => {
+  // Half-raised, the sheet sits partly below the screen; its last content must still scroll
+  // into view (it used to stay cut off, with nothing to scroll).
+  test.skip((page.viewportSize()?.width ?? 1024) >= 768, 'The sheet exists on phones only')
+  await page.goto('/?panel=notes')
+  await page.getByRole('button', { name: 'Map panel' }).click() // collapsed → half
+  await page.waitForTimeout(400)
+
+  const bottomAfterScrollingToEnd = async (target: Locator) => {
+    await page.locator('aside > div').evaluate((body) => {
+      body.scrollTop = body.scrollHeight
+    })
+    return (await target.boundingBox())?.y ?? Number.POSITIVE_INFINITY
+  }
+  const screenHeight = page.viewportSize()?.height ?? 0
+  const panel = page.getByRole('complementary', { name: 'Map panel' })
+
+  const lastNote = panel.locator('li[data-annotation-id]').last()
+  const lastNoteHeight = (await lastNote.boundingBox())?.height ?? 0
+  expect((await bottomAfterScrollingToEnd(lastNote)) + lastNoteHeight).toBeLessThanOrEqual(
+    screenHeight,
+  )
+
+  await panel.getByRole('tab', { name: 'Layers' }).click()
+  const methodLink = panel.getByRole('link', { name: 'Sources and method' })
+  const linkHeight = (await methodLink.boundingBox())?.height ?? 0
+  expect((await bottomAfterScrollingToEnd(methodLink)) + linkHeight).toBeLessThanOrEqual(
+    screenHeight,
+  )
 })
