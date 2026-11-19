@@ -102,9 +102,12 @@ function AboutRoute() {
           Planetary Computer, as the coarser comparison for each Sentinel-2 scene.
         </li>
         <li>
-          GBIF biodiversity records and OpenAQ air-quality stations are planned; each will arrive
-          with its own data card and limitations.
+          OpenAQ air-quality stations within 2&nbsp;km of the study area, fetched at build time.
+          Each gets a 1&nbsp;km ring: an assumed reach, our simplification, since how far a
+          station&apos;s readings hold depends on its type. Outside the rings, air isn&apos;t
+          measured.
         </li>
+        <li>GBIF biodiversity records are planned, with their own data card and limitations.</li>
       </ul>
 
       <h2 className="mt-10 font-heading text-xl font-semibold tracking-tight text-balance">
@@ -114,7 +117,8 @@ function AboutRoute() {
         This is an early prototype. Today it has Sentinel-2 and Landsat imagery (flip between 10 m
         and 30 m over the same spot) with data cards, cloud masks, the scenes timeline, the Blind
         spots view, notes you can add, flag as blind spots and download, and layouts for phones,
-        tablets and desktop. GBIF and OpenAQ layers and a review queue for proposals come next. The{' '}
+        tablets and desktop, and OpenAQ air-quality stations with their assumed reach. A GBIF layer
+        and a review queue for proposals come next. The{' '}
         <Link to="/" className="text-primary underline underline-offset-4">
           map
         </Link>{' '}
