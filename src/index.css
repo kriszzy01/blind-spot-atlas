@@ -150,3 +150,12 @@
   text-decoration-line: underline;
   text-underline-offset: 2px;
 }
+
+/* From tablet up the credit line can wrap onto two lines when several sources are on. Keep
+   the bottom-right controls clear of the place chip (bottom left, about 17 rem wide with its
+   inset), so the credit wraps within its own column instead of running under the chip. */
+@media (width >= 48rem) {
+  .maplibregl-map .maplibregl-ctrl-bottom-right {
+    max-width: calc(100% - 18rem);
+  }
+}

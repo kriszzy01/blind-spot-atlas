@@ -641,7 +641,8 @@ function MapRoute() {
       </div>
       <SidePanel>
         <PanelTabs
-          notesCount={annotations.length}
+          // What the Notes tab will show: in the Blind spots view, only the flagged notes.
+          notesCount={annotationsInView.length}
           activeTab={activePanelTab}
           onActiveTabChange={setActivePanelTab}
         >
