@@ -55,7 +55,7 @@ export function LayerRow({
               </span>
             ) : null}
           </div>
-          <p id={descriptionId} className="mt-0.5 text-xs text-muted-foreground">
+          <p id={descriptionId} className="mt-0.5 text-xs text-pretty text-muted-foreground">
             {description}
           </p>
         </div>
