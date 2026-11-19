@@ -85,6 +85,29 @@ describe('toAirQualityStation', () => {
     expect(toAirQualityStation(makeLocation({ sensors: [] }), DEMO_BBOX)).toBeNull()
   })
 
+  it('keeps only pollutants, named without "mass"', () => {
+    const station = toAirQualityStation(
+      makeLocation({
+        sensors: [
+          { parameter: { name: 'no2', units: 'µg/m³', displayName: 'NO₂ mass' } },
+          { parameter: { name: 'relativehumidity', units: '%', displayName: 'RH' } },
+          { parameter: { name: 'um003', units: 'particles/cm³', displayName: 'PM0.3 count' } },
+        ],
+      }),
+      DEMO_BBOX,
+    )
+    expect(station?.parameters).toEqual([{ name: 'no2', displayName: 'NO₂', units: 'µg/m³' }])
+    // A sensor that measures only weather is not an air-quality station.
+    expect(
+      toAirQualityStation(
+        makeLocation({
+          sensors: [{ parameter: { name: 'temperature', units: 'c', displayName: 'Temperature' } }],
+        }),
+        DEMO_BBOX,
+      ),
+    ).toBeNull()
+  })
+
   it('keeps a licence without a valid attribution URL, without the URL', () => {
     const station = toAirQualityStation(
       makeLocation({

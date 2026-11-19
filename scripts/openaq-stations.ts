@@ -30,6 +30,22 @@ const LOCATIONS_PAGE_SIZE = 1000
 const MAX_LOCATION_PAGES = 10
 /** OpenAQ truncates bbox coordinates to 4 decimals; round the same way so the URL says so. */
 const BBOX_DECIMALS = 4
+/**
+ * OpenAQ parameter names for air pollutants. Low-cost sensors also report humidity,
+ * temperature and raw particle counts (um003); those aren't air quality, so they're left out.
+ */
+const AIR_POLLUTANT_PARAMETER_NAMES = new Set([
+  'pm1',
+  'pm25',
+  'pm10',
+  'no2',
+  'no',
+  'nox',
+  'o3',
+  'co',
+  'so2',
+  'bc',
+])
 
 const METERS_PER_DEGREE = EARTH_CIRCUMFERENCE_METERS / 360
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000
@@ -129,18 +145,19 @@ export function toAirQualityStation(
   }
   // One entry per pollutant: a station can carry several sensors for the same one.
   const parametersByName = new Map(
-    location.sensors.map(({ parameter }) => [
-      parameter.name,
-      {
-        name: parameter.name,
-        displayName: parameter.displayName?.trim() || parameter.name,
-        units: parameter.units,
-      },
-    ]),
+    location.sensors
+      .filter(({ parameter }) => AIR_POLLUTANT_PARAMETER_NAMES.has(parameter.name))
+      .map(({ parameter }) => [
+        parameter.name,
+        {
+          name: parameter.name,
+          // OpenAQ says "NO₂ mass"; the unit (µg/m³) already says it's a mass.
+          displayName: (parameter.displayName?.trim() || parameter.name).replace(/\s+mass$/i, ''),
+          units: parameter.units,
+        },
+      ]),
   )
-  const parameters = [...parametersByName.values()].filter(
-    (parameter) => parameter.name && parameter.units,
-  )
+  const parameters = [...parametersByName.values()].filter((parameter) => parameter.units)
   if (parameters.length === 0) return null
 
   const position: [number, number] = [longitude, latitude]

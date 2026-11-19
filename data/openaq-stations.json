@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T13:13:55.934Z",
+  "generatedAt": "2026-11-19T13:15:48.468Z",
   "apiUrl": "https://api.openaq.org/v3",
   "searchBbox": [
     13.3405,
@@ -28,12 +28,12 @@
       "parameters": [
         {
           "name": "no",
-          "displayName": "NO mass",
+          "displayName": "NO",
           "units": "µg/m³"
         },
         {
           "name": "no2",
-          "displayName": "NO₂ mass",
+          "displayName": "NO₂",
           "units": "µg/m³"
         },
         {
@@ -73,22 +73,22 @@
       "parameters": [
         {
           "name": "co",
-          "displayName": "CO mass",
+          "displayName": "CO",
           "units": "µg/m³"
         },
         {
           "name": "no",
-          "displayName": "NO mass",
+          "displayName": "NO",
           "units": "µg/m³"
         },
         {
           "name": "no2",
-          "displayName": "NO₂ mass",
+          "displayName": "NO₂",
           "units": "µg/m³"
         },
         {
           "name": "o3",
-          "displayName": "O₃ mass",
+          "displayName": "O₃",
           "units": "µg/m³"
         },
         {
@@ -140,21 +140,6 @@
           "name": "pm25",
           "displayName": "PM2.5",
           "units": "µg/m³"
-        },
-        {
-          "name": "relativehumidity",
-          "displayName": "RH",
-          "units": "%"
-        },
-        {
-          "name": "temperature",
-          "displayName": "Temperature (C)",
-          "units": "c"
-        },
-        {
-          "name": "um003",
-          "displayName": "PM0.3 count",
-          "units": "particles/cm³"
         }
       ],
       "firstMeasuredAt": "2025-01-04T08:00:00.000Z",
@@ -195,21 +180,6 @@
           "name": "pm25",
           "displayName": "PM2.5",
           "units": "µg/m³"
-        },
-        {
-          "name": "relativehumidity",
-          "displayName": "RH",
-          "units": "%"
-        },
-        {
-          "name": "temperature",
-          "displayName": "Temperature (C)",
-          "units": "c"
-        },
-        {
-          "name": "um003",
-          "displayName": "PM0.3 count",
-          "units": "particles/cm³"
         }
       ],
       "firstMeasuredAt": "2024-07-24T12:00:00.000Z",
@@ -238,12 +208,12 @@
       "parameters": [
         {
           "name": "no",
-          "displayName": "NO mass",
+          "displayName": "NO",
           "units": "µg/m³"
         },
         {
           "name": "no2",
-          "displayName": "NO₂ mass",
+          "displayName": "NO₂",
           "units": "µg/m³"
         },
         {
@@ -290,21 +260,6 @@
           "name": "pm25",
           "displayName": "PM2.5",
           "units": "µg/m³"
-        },
-        {
-          "name": "relativehumidity",
-          "displayName": "RH",
-          "units": "%"
-        },
-        {
-          "name": "temperature",
-          "displayName": "Temperature (C)",
-          "units": "c"
-        },
-        {
-          "name": "um003",
-          "displayName": "PM0.3 count",
-          "units": "particles/cm³"
         }
       ],
       "firstMeasuredAt": "2025-09-27T12:00:00.000Z",
