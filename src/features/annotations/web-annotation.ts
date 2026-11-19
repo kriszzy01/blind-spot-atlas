@@ -4,7 +4,12 @@ import {
   readableLayerLabels,
   roughSizeDiameterMeters,
 } from '@/features/annotations/annotation-format'
-import type { Annotation, AnnotationKind } from '@/features/annotations/annotation-schema'
+import type {
+  Annotation,
+  AnnotationKind,
+  ReviewAction,
+  ReviewStep,
+} from '@/features/annotations/annotation-schema'
 import { landsatManifest } from '@/features/layers/landsat-manifest'
 import { sceneManifest } from '@/features/layers/scene-manifest'
 
@@ -20,6 +25,8 @@ import { sceneManifest } from '@/features/layers/scene-manifest'
  *   rough size as its uncertainty radius. The standard has no map selector of its own;
  *   a geo URI is a plain, standard IRI, though tools may not draw it on a map.
  * - The title has no W3C property, so it travels as schema.org's `name`.
+ * - Each review step is its own annotation whose target is the note: "replying" for a reply,
+ *   "assessing" for starting a review, accepting or contesting, tagged with which it was.
  */
 
 const ANNOTATION_CONTEXT = 'http://www.w3.org/ns/anno.jsonld'
@@ -57,16 +64,31 @@ export const webAnnotationSchema = z.object({
   ]),
 })
 
-/** The download: every note, as one W3C annotation collection. */
+/** One review step in the export: an annotation on the note itself. */
+export const webReviewAnnotationSchema = z.object({
+  id: z.string().startsWith('urn:'),
+  type: z.literal('Annotation'),
+  motivation: z.enum(['assessing', 'replying']),
+  created: z.iso.datetime(),
+  creator: z.object({ type: z.literal('Person'), name: z.string().min(1) }),
+  body: z.array(textualBodySchema).min(1),
+  target: z.string().startsWith('urn:blind-spot-atlas:note:'),
+})
+
+/** The download: every note, then every review step, as one W3C annotation collection. */
 export const webAnnotationCollectionSchema = z.object({
   '@context': z.tuple([z.literal(ANNOTATION_CONTEXT), z.object({ schema: z.url() })]),
   type: z.literal('AnnotationCollection'),
   label: z.string(),
   total: z.number().int().nonnegative(),
-  first: z.object({ type: z.literal('AnnotationPage'), items: z.array(webAnnotationSchema) }),
+  first: z.object({
+    type: z.literal('AnnotationPage'),
+    items: z.array(z.union([webAnnotationSchema, webReviewAnnotationSchema])),
+  }),
 })
 
 export type WebAnnotation = z.infer<typeof webAnnotationSchema>
+export type WebReviewAnnotation = z.infer<typeof webReviewAnnotationSchema>
 export type WebAnnotationCollection = z.infer<typeof webAnnotationCollectionSchema>
 
 /** The STAC item of the image a note was made on (built from the id, so it outlives re-picks). */
@@ -101,10 +123,37 @@ function kindDetailLine(annotation: Annotation): string {
 const textBody = (value: string, purpose: 'describing' | 'tagging') =>
   ({ type: 'TextualBody', value, format: 'text/plain', purpose }) as const
 
+const noteUrn = (annotationId: string) => `urn:blind-spot-atlas:note:${annotationId}`
+
+/** The tag that says which review step it was. */
+const reviewActionTags: Record<ReviewAction, string> = {
+  'start-review': 'Review started',
+  accept: 'Accepted',
+  contest: 'Contested',
+  reply: 'Reply',
+}
+
+/** One review step as a W3C Web Annotation on the note it reviews. */
+export function toWebReviewAnnotation(annotationId: string, step: ReviewStep): WebReviewAnnotation {
+  return {
+    id: `urn:blind-spot-atlas:review:${step.id}`,
+    type: 'Annotation',
+    motivation: step.action === 'reply' ? 'replying' : 'assessing',
+    created: step.createdAt,
+    creator: { type: 'Person', name: step.authorName },
+    body: [
+      ...(step.text ? [textBody(step.text, 'describing')] : []),
+      textBody(reviewActionTags[step.action], 'tagging'),
+      ...(step.isIllustrative ? [textBody('Illustrative example', 'tagging')] : []),
+    ],
+    target: noteUrn(annotationId),
+  }
+}
+
 /** One note as a W3C Web Annotation. */
 export function toWebAnnotation(annotation: Annotation): WebAnnotation {
   return {
-    id: `urn:blind-spot-atlas:note:${annotation.id}`,
+    id: noteUrn(annotation.id),
     type: 'Annotation',
     'schema:name': annotation.title,
     motivation: motivationByKind[annotation.kind],
@@ -128,11 +177,17 @@ export function toWebAnnotation(annotation: Annotation): WebAnnotation {
 export function toWebAnnotationCollection(
   annotations: readonly Annotation[],
 ): WebAnnotationCollection {
+  const items = [
+    ...annotations.map(toWebAnnotation),
+    ...annotations.flatMap((annotation) =>
+      annotation.reviewThread.map((step) => toWebReviewAnnotation(annotation.id, step)),
+    ),
+  ]
   return {
     '@context': [ANNOTATION_CONTEXT, SCHEMA_ORG_CONTEXT],
     type: 'AnnotationCollection',
     label: 'Blind Spot Atlas notes',
-    total: annotations.length,
-    first: { type: 'AnnotationPage', items: annotations.map(toWebAnnotation) },
+    total: items.length,
+    first: { type: 'AnnotationPage', items },
   }
 }

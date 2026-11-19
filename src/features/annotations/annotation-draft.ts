@@ -82,7 +82,7 @@ export function buildAnnotationFromForm(values: NoteFormValues, context: NoteCon
     dataVersion: context.image,
     creator: { name: values.creatorName },
     isBlindSpot: values.isBlindSpot,
-    status: 'proposed',
+    reviewThread: [],
     createdAt: context.createdAt.toISOString(),
     isIllustrative: false,
   }

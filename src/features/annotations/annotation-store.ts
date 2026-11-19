@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from 'react'
 import { z } from 'zod'
-import { type Annotation, annotationSchema } from '@/features/annotations/annotation-schema'
+import {
+  type Annotation,
+  annotationSchema,
+  type ReviewStep,
+  reviewStepSchema,
+} from '@/features/annotations/annotation-schema'
 import seedAnnotationsJson from './seed-annotations.json'
 
 /**
@@ -14,6 +19,12 @@ export const ANNOTATION_STORAGE_KEY = 'blind-spot-atlas:annotations:v2'
  * here instead, and the seed stays hidden on this device (across refreshes) for good.
  */
 export const HIDDEN_SEEDS_STORAGE_KEY = 'blind-spot-atlas:hidden-seed-ids:v1'
+
+/**
+ * Review steps added on this device to seeds, keyed by seed id: the bundled file can't
+ * change, so they are kept here and appended to the seed's own (illustrative) thread.
+ */
+export const SEED_REVIEW_STEPS_STORAGE_KEY = 'blind-spot-atlas:seed-review-steps:v1'
 
 /**
  * Where notes live. The demo keeps them on this device (seeds + localStorage); a real
@@ -30,6 +41,11 @@ export interface AnnotationStore {
    * storage (it is gone for this session only).
    */
   remove(annotationId: string): { wasRemoved: boolean; wasSaved: boolean }
+  /**
+   * Appends a step to a note's review thread (it never rewrites one). `wasAdded` is false for
+   * unknown ids; `wasSaved` is false when the browser refused storage (this session only).
+   */
+  addReviewStep(annotationId: string, step: ReviewStep): { wasAdded: boolean; wasSaved: boolean }
   subscribe(onChange: () => void): () => void
 }
 
@@ -66,6 +82,47 @@ function readHiddenSeedIds(getStorage: () => Storage | null): Set<string> {
     return new Set(savedIds.success ? savedIds.data : [])
   } catch {
     return new Set()
+  }
+}
+
+/** Reads the review steps added to seeds on this device. Invalid entries are skipped. */
+function readSeedReviewSteps(getStorage: () => Storage | null): Map<string, ReviewStep[]> {
+  try {
+    const savedJson = getStorage()?.getItem(SEED_REVIEW_STEPS_STORAGE_KEY)
+    const savedEntries = z
+      .record(z.string(), z.array(z.unknown()))
+      .safeParse(savedJson ? JSON.parse(savedJson) : {})
+    if (!savedEntries.success) return new Map()
+    return new Map(
+      Object.entries(savedEntries.data).map(([annotationId, steps]) => [
+        annotationId,
+        steps.flatMap((step) => {
+          const parsedStep = reviewStepSchema.safeParse(step)
+          return parsedStep.success ? [parsedStep.data] : []
+        }),
+      ]),
+    )
+  } catch {
+    return new Map()
+  }
+}
+
+function writeSeedReviewSteps(
+  getStorage: () => Storage | null,
+  seedReviewSteps: Map<string, ReviewStep[]>,
+): boolean {
+  try {
+    const storage = getStorage()
+    if (!storage) {
+      return false
+    }
+    storage.setItem(
+      SEED_REVIEW_STEPS_STORAGE_KEY,
+      JSON.stringify(Object.fromEntries(seedReviewSteps)),
+    )
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -108,8 +165,14 @@ export function createLocalAnnotationStore({
 }): AnnotationStore {
   let savedAnnotations = readSavedAnnotations(getStorage)
   const hiddenSeedIds = readHiddenSeedIds(getStorage)
+  const seedReviewSteps = readSeedReviewSteps(getStorage)
   const listAll = () => [
-    ...seeds.filter((seed) => !hiddenSeedIds.has(seed.id)),
+    ...seeds
+      .filter((seed) => !hiddenSeedIds.has(seed.id))
+      .map((seed) => {
+        const addedSteps = seedReviewSteps.get(seed.id)
+        return addedSteps ? { ...seed, reviewThread: [...seed.reviewThread, ...addedSteps] } : seed
+      }),
     ...savedAnnotations,
   ]
   let allAnnotations: readonly Annotation[] = listAll()
@@ -148,6 +211,30 @@ export function createLocalAnnotationStore({
       allAnnotations = listAll()
       notifyListeners()
       return { wasRemoved: true, wasSaved }
+    },
+    addReviewStep: (annotationId, step) => {
+      const validStep = reviewStepSchema.parse(step)
+      let wasSaved: boolean
+      if (savedAnnotations.some((annotation) => annotation.id === annotationId)) {
+        savedAnnotations = savedAnnotations.map((annotation) =>
+          annotation.id === annotationId
+            ? { ...annotation, reviewThread: [...annotation.reviewThread, validStep] }
+            : annotation,
+        )
+        wasSaved = writeSavedAnnotations(getStorage, savedAnnotations)
+      } else if (
+        seeds.some((seed) => seed.id === annotationId) &&
+        !hiddenSeedIds.has(annotationId)
+      ) {
+        seedReviewSteps.set(annotationId, [...(seedReviewSteps.get(annotationId) ?? []), validStep])
+        wasSaved = writeSeedReviewSteps(getStorage, seedReviewSteps)
+      } else {
+        return { wasAdded: false, wasSaved: false }
+      }
+      // Kept in memory even when storage fails, so the step isn't lost this session.
+      allAnnotations = listAll()
+      notifyListeners()
+      return { wasAdded: true, wasSaved }
     },
     subscribe: (onChange) => {
       listeners.add(onChange)

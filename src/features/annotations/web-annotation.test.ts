@@ -6,6 +6,7 @@ import {
   placeGeoUri,
   toWebAnnotation,
   toWebAnnotationCollection,
+  toWebReviewAnnotation,
   webAnnotationCollectionSchema,
   webAnnotationSchema,
 } from '@/features/annotations/web-annotation'
@@ -83,11 +84,28 @@ describe('imageItemUrl and placeGeoUri', () => {
 })
 
 describe('toWebAnnotationCollection', () => {
-  it('wraps every note in one valid collection', () => {
+  it('wraps every note, then every review step, in one valid collection', () => {
     const collection = toWebAnnotationCollection(seedAnnotations)
+    const stepCount = seedAnnotations.reduce(
+      (total, annotation) => total + annotation.reviewThread.length,
+      0,
+    )
 
     expect(webAnnotationCollectionSchema.safeParse(collection).success).toBe(true)
-    expect(collection.total).toBe(seedAnnotations.length)
+    expect(collection.total).toBe(seedAnnotations.length + stepCount)
     expect(collection['@context'][0]).toBe('http://www.w3.org/ns/anno.jsonld')
+  })
+
+  it('exports a review step as an annotation on the note it reviews', () => {
+    const contested = seedAnnotations.find(
+      (annotation) => annotation.id === 'seed-interpretation-summer-grass',
+    )
+    const contest = contested?.reviewThread.find((step) => step.action === 'contest')
+    if (!contested || !contest) throw new Error('No contested example')
+    const review = toWebReviewAnnotation(contested.id, contest)
+    expect(review.target).toBe('urn:blind-spot-atlas:note:seed-interpretation-summer-grass')
+    expect(review.motivation).toBe('assessing')
+    expect(review.body.map((body) => body.value)).toContain('Contested')
+    expect(review.body.map((body) => body.value)).toContain('Illustrative example')
   })
 })

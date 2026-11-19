@@ -10,9 +10,10 @@ import {
   readableLayerLabels,
   roughSizeLabels,
 } from '@/features/annotations/annotation-format'
-import type { Annotation } from '@/features/annotations/annotation-schema'
+import { type Annotation, annotationStatus } from '@/features/annotations/annotation-schema'
 import { DeleteNoteButton } from '@/features/annotations/DeleteNoteButton'
 import { formatSceneDate } from '@/features/layers/scene-format'
+import { ReviewStatusLabel } from '@/features/review/ReviewStatusLabel'
 import { cn } from '@/lib/utils'
 
 interface AnnotationListProps {
@@ -153,6 +154,7 @@ export function AnnotationList({
                   <span className="block text-sm font-medium text-pretty">{annotation.title}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     <span>{annotationKindLabels[annotation.kind]}</span>
+                    <ReviewStatusLabel status={annotationStatus(annotation)} />
                     {annotation.isBlindSpot ? (
                       <span className="rounded-full border border-border px-1.5 font-medium text-foreground">
                         Blind spot

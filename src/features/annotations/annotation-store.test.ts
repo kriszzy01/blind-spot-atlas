@@ -3,11 +3,14 @@ import {
   type Annotation,
   annotationKinds,
   annotationSchema,
+  annotationStatus,
+  type ReviewStep,
 } from '@/features/annotations/annotation-schema'
 import {
   ANNOTATION_STORAGE_KEY,
   createLocalAnnotationStore,
   HIDDEN_SEEDS_STORAGE_KEY,
+  SEED_REVIEW_STEPS_STORAGE_KEY,
   seedAnnotations,
 } from '@/features/annotations/annotation-store'
 
@@ -164,5 +167,98 @@ describe('createLocalAnnotationStore', () => {
 
     expect(store.remove(firstSeed.id)).toEqual({ wasRemoved: true, wasSaved: false })
     expect(store.list()).toHaveLength(seedAnnotations.length - 1)
+  })
+})
+
+function makeStep(overrides: Partial<ReviewStep> = {}): ReviewStep {
+  return {
+    id: 'step-1',
+    action: 'start-review',
+    authorName: 'Ana',
+    createdAt: '2026-11-19T10:00:00.000Z',
+    text: '',
+    isIllustrative: false,
+    ...overrides,
+  }
+}
+
+describe('annotationStatus', () => {
+  it('is proposed with no review, then the latest status-changing step', () => {
+    expect(annotationStatus({ reviewThread: [] })).toBe('proposed')
+    expect(
+      annotationStatus({
+        reviewThread: [
+          makeStep(),
+          makeStep({ id: 'step-2', action: 'contest', text: 'It was mown.' }),
+          // A reply keeps the status it follows.
+          makeStep({ id: 'step-3', action: 'reply', text: 'Fair point.' }),
+        ],
+      }),
+    ).toBe('contested')
+  })
+
+  it('needs a reason to contest or reply', () => {
+    expect(() =>
+      annotationSchema.parse({ ...firstSeed, reviewThread: [makeStep({ action: 'contest' })] }),
+    ).toThrow()
+  })
+
+  it('gives every example a status, with illustrative steps only', () => {
+    const statuses = seedAnnotations.map(annotationStatus)
+    expect(new Set(statuses)).toEqual(
+      new Set(['proposed', 'under-review', 'accepted', 'contested']),
+    )
+    expect(
+      seedAnnotations.every((annotation) =>
+        annotation.reviewThread.every((step) => step.isIllustrative),
+      ),
+    ).toBe(true)
+  })
+})
+
+describe('addReviewStep', () => {
+  it("appends to a device note's own thread and saves it", () => {
+    const storage = createMemoryStorage({ [ANNOTATION_STORAGE_KEY]: JSON.stringify([deviceNote]) })
+    const store = createLocalAnnotationStore({ seeds: [], getStorage: () => storage })
+    const { wasAdded, wasSaved } = store.addReviewStep(
+      'device-note',
+      makeStep({ action: 'accept' }),
+    )
+    expect([wasAdded, wasSaved]).toEqual([true, true])
+    const reloaded = createLocalAnnotationStore({ seeds: [], getStorage: () => storage })
+    expect(reloaded.list()[0]?.reviewThread.at(-1)?.action).toBe('accept')
+  })
+
+  it("keeps a seed's added steps on this device, after its own, across a refresh", () => {
+    const storage = createMemoryStorage()
+    const store = createLocalAnnotationStore({ seeds: seedAnnotations, getStorage: () => storage })
+    const seedThreadLength = firstSeed?.reviewThread.length ?? 0
+    store.addReviewStep(
+      firstSeed?.id ?? '',
+      makeStep({ action: 'contest', text: 'Not repeatable.' }),
+    )
+    expect(storage.getItem(SEED_REVIEW_STEPS_STORAGE_KEY)).toContain('Not repeatable.')
+    const reloaded = createLocalAnnotationStore({
+      seeds: seedAnnotations,
+      getStorage: () => storage,
+    })
+    const reloadedSeed = reloaded.list().find((annotation) => annotation.id === firstSeed?.id)
+    expect(reloadedSeed?.reviewThread).toHaveLength(seedThreadLength + 1)
+    expect(reloadedSeed && annotationStatus(reloadedSeed)).toBe('contested')
+  })
+
+  it('keeps the step for the session when storage refuses it, and ignores unknown notes', () => {
+    const store = createLocalAnnotationStore({
+      seeds: seedAnnotations,
+      getStorage: () => createMemoryStorage({}, true),
+    })
+    expect(store.addReviewStep(firstSeed?.id ?? '', makeStep({ action: 'accept' }))).toEqual({
+      wasAdded: true,
+      wasSaved: false,
+    })
+    expect(store.addReviewStep('no-such-note', makeStep())).toEqual({
+      wasAdded: false,
+      wasSaved: false,
+    })
   })
 })

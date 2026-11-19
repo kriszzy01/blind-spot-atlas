@@ -70,7 +70,7 @@ describe('buildAnnotationFromForm', () => {
       creator: { name: 'Ada' },
       isIllustrative: false,
       isBlindSpot: false,
-      status: 'proposed',
+      reviewThread: [],
       createdAt: '2026-11-17T18:00:00.000Z',
     })
   })

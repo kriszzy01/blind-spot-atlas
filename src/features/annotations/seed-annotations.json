@@ -28,9 +28,26 @@
       "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": false,
-    "status": "proposed",
     "createdAt": "2026-11-17T12:00:00.000Z",
-    "isIllustrative": true
+    "isIllustrative": true,
+    "reviewThread": [
+      {
+        "id": "seed-review-soil-1",
+        "action": "start-review",
+        "authorName": "Example: field ecologist",
+        "createdAt": "2026-11-17T15:00:00.000Z",
+        "text": "Checking the method before this is used.",
+        "isIllustrative": true
+      },
+      {
+        "id": "seed-review-soil-2",
+        "action": "accept",
+        "authorName": "Example: field ecologist",
+        "createdAt": "2026-11-18T09:30:00.000Z",
+        "text": "The method is stated and someone else could repeat it.",
+        "isIllustrative": true
+      }
+    ]
   },
   {
     "id": "seed-interpretation-summer-grass",
@@ -61,9 +78,34 @@
       "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": false,
-    "status": "proposed",
     "createdAt": "2026-11-17T12:00:00.000Z",
-    "isIllustrative": true
+    "isIllustrative": true,
+    "reviewThread": [
+      {
+        "id": "seed-review-grass-1",
+        "action": "start-review",
+        "authorName": "Example: park volunteer",
+        "createdAt": "2026-11-17T16:00:00.000Z",
+        "text": "Looking at whether the colour means dry grass.",
+        "isIllustrative": true
+      },
+      {
+        "id": "seed-review-grass-2",
+        "action": "contest",
+        "authorName": "Example: neighbour",
+        "createdAt": "2026-11-18T10:00:00.000Z",
+        "text": "The meadow was mown that week: the pale colour could be cut grass, not drought.",
+        "isIllustrative": true
+      },
+      {
+        "id": "seed-review-grass-3",
+        "action": "reply",
+        "authorName": "Blind Spot Atlas (illustrative)",
+        "createdAt": "2026-11-18T11:00:00.000Z",
+        "text": "Fair point: a 10 m pixel cannot tell mown grass from dry grass.",
+        "isIllustrative": true
+      }
+    ]
   },
   {
     "id": "seed-situated-flooding-corner",
@@ -94,9 +136,18 @@
       "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": true,
-    "status": "proposed",
     "createdAt": "2026-11-17T12:00:00.000Z",
-    "isIllustrative": true
+    "isIllustrative": true,
+    "reviewThread": [
+      {
+        "id": "seed-review-flood-1",
+        "action": "start-review",
+        "authorName": "Example: park volunteer",
+        "createdAt": "2026-11-18T08:00:00.000Z",
+        "text": "Asking others who walk here whether they see the same.",
+        "isIllustrative": true
+      }
+    ]
   },
   {
     "id": "seed-speculation-night",
@@ -127,7 +178,6 @@
       "name": "Blind Spot Atlas (illustrative)"
     },
     "isBlindSpot": true,
-    "status": "proposed",
     "createdAt": "2026-11-17T12:00:00.000Z",
     "isIllustrative": true
   }

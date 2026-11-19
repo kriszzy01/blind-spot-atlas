@@ -22,8 +22,18 @@ export const roughSizes = ['spot', 'about-50-m', 'about-200-m'] as const
 
 export type RoughSize = (typeof roughSizes)[number]
 
-/** Review states (the review queue itself is Step 8). */
+/** Review states. A note's status is never stored: it comes from its review thread. */
 export const annotationStatuses = ['proposed', 'under-review', 'accepted', 'contested'] as const
+
+export type AnnotationStatus = (typeof annotationStatuses)[number]
+
+/**
+ * What someone can do to a note in review. The first three change its status; a reply adds to
+ * the conversation without changing it.
+ */
+export const reviewActions = ['start-review', 'accept', 'contest', 'reply'] as const
+
+export type ReviewAction = (typeof reviewActions)[number]
 
 /** Layers an interpretation can say it reads. */
 export const readableLayerIds = ['sentinel2', 'landsat', 'cloud-mask'] as const
@@ -75,6 +85,52 @@ export const annotationFieldSchemas = {
   }),
 }
 
+/**
+ * One step in a note's review thread. The thread only ever grows, so the note's status (the
+ * latest status-changing step) always comes with who changed it, when and why.
+ */
+export const reviewStepSchema = z
+  .object({
+    id: z.string().min(1),
+    action: z.enum(reviewActions),
+    /** Who did it: like a note's author, never anonymous. */
+    authorName: annotationFieldSchemas.creatorName,
+    createdAt: z.iso.datetime(),
+    /** Why: required to contest or reply, optional to start a review or accept. */
+    text: z.string().trim().max(1000, 'Keep this under 1000 characters.'),
+    /** Invented to show how review works; never a real review. */
+    isIllustrative: z.boolean().default(false),
+  })
+  .refine(
+    (step) => !(step.action === 'contest' || step.action === 'reply') || step.text.length > 0,
+    {
+      message: 'Say why.',
+      path: ['text'],
+    },
+  )
+
+export type ReviewStep = z.infer<typeof reviewStepSchema>
+
+/** The status a review action leads to; a reply leaves it as it was. */
+const statusAfter: Record<ReviewAction, AnnotationStatus | null> = {
+  'start-review': 'under-review',
+  accept: 'accepted',
+  contest: 'contested',
+  reply: null,
+}
+
+/** A note's status: the latest status-changing step in its thread, or proposed if none. */
+export function annotationStatus(annotation: {
+  reviewThread: readonly ReviewStep[]
+}): AnnotationStatus {
+  for (let index = annotation.reviewThread.length - 1; index >= 0; index--) {
+    const step = annotation.reviewThread[index]
+    const status = step ? statusAfter[step.action] : null
+    if (status) return status
+  }
+  return 'proposed'
+}
+
 const baseAnnotationSchema = z.object({
   id: z.string().min(1),
   /** Short heading for lists. */
@@ -106,8 +162,9 @@ const baseAnnotationSchema = z.object({
   creator: z.object({ name: annotationFieldSchemas.creatorName }),
   /** Adds the note to the Blind spots view, keeping its kind's look. */
   isBlindSpot: z.boolean(),
-  status: z.enum(annotationStatuses),
   createdAt: z.iso.datetime(),
+  /** Its review, oldest first; it only grows. Notes saved before review existed have none. */
+  reviewThread: z.array(reviewStepSchema).default([]),
   /** Invented to show how the atlas works; never a real observation. */
   isIllustrative: z.boolean(),
   /** True when the point was placed from a map source and not checked on site. */

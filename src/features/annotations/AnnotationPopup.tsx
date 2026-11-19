@@ -13,7 +13,8 @@ import {
   annotationKindLabels,
   describeSourceImage,
 } from '@/features/annotations/annotation-format'
-import type { Annotation } from '@/features/annotations/annotation-schema'
+import { type Annotation, annotationStatus } from '@/features/annotations/annotation-schema'
+import { ReviewStatusLabel } from '@/features/review/ReviewStatusLabel'
 
 /** A point on screen the popup hangs from (Base UI positions against it). */
 export interface PopupAnchor {
@@ -74,6 +75,7 @@ export function AnnotationPopup({
               <span>
                 {annotationKindLabels[annotation.kind]} · by {annotation.creator.name}
               </span>
+              <ReviewStatusLabel status={annotationStatus(annotation)} />
               {annotation.isBlindSpot ? (
                 <span className="rounded-full border border-border px-1.5 font-medium text-foreground">
                   Blind spot
