@@ -107,7 +107,11 @@ function AboutRoute() {
           station&apos;s readings hold depends on its type. Outside the rings, air isn&apos;t
           measured.
         </li>
-        <li>GBIF biodiversity records are planned, with their own data card and limitations.</li>
+        <li>
+          GBIF wildlife observations from 15&nbsp;days either side of each image, counted into
+          100&nbsp;m squares. They show where people looked, not where species live, and recent
+          records are still arriving. Berlin&apos;s tree register is left out.
+        </li>
       </ul>
 
       <h2 className="mt-10 font-heading text-xl font-semibold tracking-tight text-balance">
@@ -117,8 +121,8 @@ function AboutRoute() {
         This is an early prototype. Today it has Sentinel-2 and Landsat imagery (flip between 10 m
         and 30 m over the same spot) with data cards, cloud masks, the scenes timeline, the Blind
         spots view, notes you can add, flag as blind spots and download, and layouts for phones,
-        tablets and desktop, and OpenAQ air-quality stations with their assumed reach. A GBIF layer
-        and a review queue for proposals come next. The{' '}
+        tablets and desktop, plus OpenAQ air-quality stations and GBIF wildlife records that follow
+        the timeline. A review queue for proposals comes next. The{' '}
         <Link to="/" className="text-primary underline underline-offset-4">
           map
         </Link>{' '}
