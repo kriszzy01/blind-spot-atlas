@@ -1,10 +1,14 @@
 import { z } from 'zod'
+import { STUDY_GRID_CELL_METERS } from '../../lib/study-grid.ts'
 
 // Shared by scripts/gbif-records.ts (writes data/gbif-records.json) and the app (reads it).
-// Keep this file free of '@/' imports so the Node script can load it.
+// Keep this file free of '@/' imports (relative ones are fine) so the Node script can load it.
 
-/** The side of a square the records are counted in. */
-export const GBIF_CELL_METERS = 100
+/** The side of a square the records are counted in: the study grid's, shared with air quality. */
+export const GBIF_CELL_METERS = STUDY_GRID_CELL_METERS
+
+// The grid maths lives in the shared study grid; re-exported for the GBIF code that uses it.
+export { cellBounds, cellOf, gridSize } from '../../lib/study-grid.ts'
 
 /** The window is centred on each image's date: this many days either side. */
 export const GBIF_WINDOW_HALF_DAYS = 15
@@ -17,9 +21,6 @@ export const GBIF_BASIS_OF_RECORD = 'HUMAN_OBSERVATION'
  * along its streets, so it says nothing about where people look; it is left off the map.
  */
 export const BERLIN_TREE_REGISTER_DATASET_KEY = 'c16570d5-882f-4626-9511-3e8c0b288b08'
-
-const EARTH_CIRCUMFERENCE_METERS = 40_075_016.686
-const METERS_PER_DEGREE = EARTH_CIRCUMFERENCE_METERS / 360
 
 /** The licences GBIF records carry, in the card's order; "other" catches anything unexpected. */
 export const gbifLicences = ['CC0_1_0', 'CC_BY_4_0', 'CC_BY_NC_4_0', 'other'] as const
@@ -105,54 +106,6 @@ export type GbifCell = z.infer<typeof gbifCellSchema>
 export type GbifWindow = z.infer<typeof gbifWindowSchema>
 export type GbifDataset = z.infer<typeof gbifDatasetSchema>
 export type GbifManifest = z.infer<typeof gbifManifestSchema>
-
-type StudyArea = readonly [west: number, south: number, east: number, north: number]
-
-/** Metres per degree of longitude at the study area's middle latitude. */
-function metersPerLongitudeDegree([, south, , north]: StudyArea): number {
-  return METERS_PER_DEGREE * Math.cos((((south + north) / 2) * Math.PI) / 180)
-}
-
-/** How many squares fit across and up the study area (the last ones may stick out a little). */
-export function gridSize(studyArea: StudyArea, cellMeters: number) {
-  const [west, south, east, north] = studyArea
-  return {
-    columnCount: Math.ceil(((east - west) * metersPerLongitudeDegree(studyArea)) / cellMeters),
-    rowCount: Math.ceil(((north - south) * METERS_PER_DEGREE) / cellMeters),
-  }
-}
-
-/** The square a point falls in, counted from the study area's south-west corner; null outside. */
-export function cellOf(
-  [longitude, latitude]: readonly [number, number],
-  studyArea: StudyArea,
-  cellMeters: number,
-): [column: number, row: number] | null {
-  const [west, south, east, north] = studyArea
-  if (longitude < west || longitude > east || latitude < south || latitude > north) return null
-  const { columnCount, rowCount } = gridSize(studyArea, cellMeters)
-  const column = Math.floor(((longitude - west) * metersPerLongitudeDegree(studyArea)) / cellMeters)
-  const row = Math.floor(((latitude - south) * METERS_PER_DEGREE) / cellMeters)
-  return [Math.min(column, columnCount - 1), Math.min(row, rowCount - 1)]
-}
-
-/** A square's edges in lon/lat, [west, south, east, north], clipped to the study area. */
-export function cellBounds(
-  column: number,
-  row: number,
-  studyArea: StudyArea,
-  cellMeters: number,
-): [number, number, number, number] {
-  const [west, south, east, north] = studyArea
-  const longitudeStep = cellMeters / metersPerLongitudeDegree(studyArea)
-  const latitudeStep = cellMeters / METERS_PER_DEGREE
-  return [
-    west + column * longitudeStep,
-    south + row * latitudeStep,
-    Math.min(west + (column + 1) * longitudeStep, east),
-    Math.min(south + (row + 1) * latitudeStep, north),
-  ]
-}
 
 /** A licence URL as one of the three GBIF uses (anything else is "other"). */
 export function licenceFromUrl(licenceUrl: string | null | undefined): GbifLicence {
