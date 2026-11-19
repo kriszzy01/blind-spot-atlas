@@ -29,6 +29,7 @@ import {
 } from '@/features/layers/air-quality-map-layers'
 import type { AirQualityManifest } from '@/features/layers/openaq-stations-schema'
 import type { PixelGrid } from '@/features/layers/pixel-grid-schema'
+import { StationHoverTooltip } from '@/features/layers/StationHoverTooltip'
 import {
   attachDeckOverlay,
   findFirstLabelLayerId,
@@ -176,6 +177,8 @@ export function MapView({
   const annotationFeaturesRef = useRef(annotationFeatures)
   const airQualityLayersRef = useRef<AirQualityLayersHandle | null>(null)
   const airQualityManifestRef = useRef(airQualityManifest)
+  // Only the tooltip uses it, so it stays here rather than in the route (unlike notes).
+  const [hoveredStationLocationId, setHoveredStationLocationId] = useState<number | null>(null)
 
   const handleCameraChange = useEffectEvent((camera: MapCamera) => onCameraChange(camera))
   const handleAnnotationSelect = useEffectEvent((annotationId: string) =>
@@ -264,6 +267,11 @@ export function MapView({
     mapContainerRef,
     hoveredAnnotation?.annotation.target.point,
   )
+  const hoveredStation =
+    airQualityManifest?.stations.find(
+      (station) => station.locationId === hoveredStationLocationId,
+    ) ?? null
+  const stationHoverAnchor = useMarkerAnchor(mapRef, mapContainerRef, hoveredStation?.position)
 
   // While placing a note: track whether the crosshair (map centre) is in the study area,
   // and let a click on the map pick that spot directly.
@@ -378,7 +386,9 @@ export function MapView({
       reportCamera()
       // Stations don't wait for deck.gl either; added before the notes, so notes draw over them.
       try {
-        airQualityLayersRef.current = addAirQualityLayers(map)
+        airQualityLayersRef.current = addAirQualityLayers(map, {
+          onHover: setHoveredStationLocationId,
+        })
         airQualityLayersRef.current.setManifest(airQualityManifestRef.current)
       } catch {
         // The station list in the panel still names every station.
@@ -475,6 +485,14 @@ export function MapView({
           isStale={hoveredAnnotation.isStale}
           anchor={hoverAnchor}
         />
+      )}
+      {/* A note's tooltip wins when a note marker sits over a station. */}
+      {mapErrorMessage ||
+      hoveredAnnotation ||
+      isPlacingNote ||
+      !hoveredStation ||
+      !stationHoverAnchor ? null : (
+        <StationHoverTooltip station={hoveredStation} anchor={stationHoverAnchor} />
       )}
       {mapErrorMessage ? (
         <p

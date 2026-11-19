@@ -10,8 +10,9 @@ import { oklchToHex } from '@/lib/oklch'
  * monitor, hollow for a sensor) and a light dashed ring for the assumed reach around it. The
  * rings are our simplification, so they are lighter than anything measured, and unfilled:
  * overlapping fills would darken where rings meet, as if more were measured there. Added
- * before the notes, so notes stay on top. Keyboard and screen-reader access is the station
- * list in the panel's data card.
+ * before the notes, so notes stay on top. Hovering a diamond (or tapping it on touch screens)
+ * is reported for its tooltip and draws its own ring stronger, so overlapping rings can be
+ * told apart. Keyboard and screen-reader access is the station list in the panel's data card.
  */
 
 export const AIR_QUALITY_STATION_SOURCE_ID = 'atlas-air-quality-stations'
@@ -38,6 +39,16 @@ const FALLBACK_REACH_EDGE = '#3f4a5ccc'
 const FALLBACK_REACH_CASING = '#fcfcfc99'
 const REACH_EDGE_WIDTH = 1.25
 const REACH_CASING_WIDTH = 2.5
+const HOVERED_REACH_EDGE_WIDTH = 2.25
+const HOVERED_REACH_CASING_WIDTH = 4
+
+/** A width that grows while the ring's station is hovered (feature state "hovered"). */
+function widthWhileHovered(
+  width: number,
+  hoveredWidth: number,
+): ['case', ['boolean', ['feature-state', string], boolean], number, number] {
+  return ['case', ['boolean', ['feature-state', 'hovered'], false], hoveredWidth, width]
+}
 const FALLBACK_REACH_DASH: [number, number] = [3, 3]
 
 export interface AirQualityMapFeatures {
@@ -155,16 +166,41 @@ function applyAirQualityColors(map: MaplibreMap): void {
   )
 }
 
-/** Adds the (initially empty) station layers on top of the map and keeps them themed. */
-export function addAirQualityLayers(map: MaplibreMap): AirQualityLayersHandle {
+/** The station id in a map event's first feature, if any. */
+function locationIdFromEvent(event: { features?: Array<{ properties: unknown }> }): number | null {
+  const properties = event.features?.[0]?.properties
+  return properties &&
+    typeof properties === 'object' &&
+    'locationId' in properties &&
+    typeof properties.locationId === 'number'
+    ? properties.locationId
+    : null
+}
+
+/**
+ * Adds the (initially empty) station layers on top of the map and keeps them themed.
+ * `onHover` receives the hovered (or tapped) station's location id, or null.
+ */
+export function addAirQualityLayers(
+  map: MaplibreMap,
+  { onHover }: { onHover: (locationId: number | null) => void },
+): AirQualityLayersHandle {
   const { stations, reach } = emptyFeatures()
-  map.addSource(AIR_QUALITY_REACH_SOURCE_ID, { type: 'geojson', data: reach })
+  // promoteId lets a ring carry the "hovered" feature state under its station's id.
+  map.addSource(AIR_QUALITY_REACH_SOURCE_ID, {
+    type: 'geojson',
+    data: reach,
+    promoteId: 'locationId',
+  })
   map.addSource(AIR_QUALITY_STATION_SOURCE_ID, { type: 'geojson', data: stations })
   map.addLayer({
     id: AIR_QUALITY_REACH_CASING_LAYER_ID,
     type: 'line',
     source: AIR_QUALITY_REACH_SOURCE_ID,
-    paint: { 'line-color': FALLBACK_REACH_CASING, 'line-width': REACH_CASING_WIDTH },
+    paint: {
+      'line-color': FALLBACK_REACH_CASING,
+      'line-width': widthWhileHovered(REACH_CASING_WIDTH, HOVERED_REACH_CASING_WIDTH),
+    },
   })
   map.addLayer({
     id: AIR_QUALITY_REACH_EDGE_LAYER_ID,
@@ -172,7 +208,7 @@ export function addAirQualityLayers(map: MaplibreMap): AirQualityLayersHandle {
     source: AIR_QUALITY_REACH_SOURCE_ID,
     paint: {
       'line-color': FALLBACK_REACH_EDGE,
-      'line-width': REACH_EDGE_WIDTH,
+      'line-width': widthWhileHovered(REACH_EDGE_WIDTH, HOVERED_REACH_EDGE_WIDTH),
       'line-dasharray': FALLBACK_REACH_DASH,
     },
   })
@@ -193,12 +229,51 @@ export function addAirQualityLayers(map: MaplibreMap): AirQualityLayersHandle {
   const handleColorSchemeChange = () => applyAirQualityColors(map)
   window.addEventListener(COLOR_SCHEME_CHANGE_EVENT, handleColorSchemeChange)
 
+  let hoveredLocationId: number | null = null
+  // Report changes only (mousemove fires on every pixel), and move the ring's emphasis along.
+  const setHoveredLocation = (locationId: number | null) => {
+    if (locationId === hoveredLocationId) return
+    if (hoveredLocationId !== null) {
+      map.setFeatureState(
+        { source: AIR_QUALITY_REACH_SOURCE_ID, id: hoveredLocationId },
+        { hovered: false },
+      )
+    }
+    if (locationId !== null) {
+      map.setFeatureState(
+        { source: AIR_QUALITY_REACH_SOURCE_ID, id: locationId },
+        { hovered: true },
+      )
+    }
+    hoveredLocationId = locationId
+    onHover(locationId)
+  }
+  const handleStationHover = (event: { features?: Array<{ properties: unknown }> }) =>
+    setHoveredLocation(locationIdFromEvent(event))
+  const handleStationLeave = () => setHoveredLocation(null)
+  // Touch screens have no hover: a tap on a diamond shows its tooltip, a tap elsewhere hides it.
+  const handleMapClick = (event: { point: { x: number; y: number } }) => {
+    const [tappedStation] = map.queryRenderedFeatures([event.point.x, event.point.y], {
+      layers: [AIR_QUALITY_STATION_LAYER_ID],
+    })
+    setHoveredLocation(tappedStation ? locationIdFromEvent({ features: [tappedStation] }) : null)
+  }
+  map.on('mousemove', AIR_QUALITY_STATION_LAYER_ID, handleStationHover)
+  map.on('mouseleave', AIR_QUALITY_STATION_LAYER_ID, handleStationLeave)
+  map.on('click', handleMapClick)
+
   return {
     setManifest: (manifest) => {
+      setHoveredLocation(null)
       const features = manifest ? buildAirQualityMapFeatures(manifest) : emptyFeatures()
       map.getSource<GeoJSONSource>(AIR_QUALITY_STATION_SOURCE_ID)?.setData(features.stations)
       map.getSource<GeoJSONSource>(AIR_QUALITY_REACH_SOURCE_ID)?.setData(features.reach)
     },
-    detach: () => window.removeEventListener(COLOR_SCHEME_CHANGE_EVENT, handleColorSchemeChange),
+    detach: () => {
+      window.removeEventListener(COLOR_SCHEME_CHANGE_EVENT, handleColorSchemeChange)
+      map.off('mousemove', AIR_QUALITY_STATION_LAYER_ID, handleStationHover)
+      map.off('mouseleave', AIR_QUALITY_STATION_LAYER_ID, handleStationLeave)
+      map.off('click', handleMapClick)
+    },
   }
 }
