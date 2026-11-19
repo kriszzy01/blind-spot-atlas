@@ -128,4 +128,17 @@
   html {
     @apply font-sans;
     }
+  /* Tailwind v4 no longer gives buttons a pointer cursor; restore it for everything clickable.
+     Disabled controls keep their own cursor (e.g. data-disabled:cursor-not-allowed). */
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']),
+  [role='radio']:not([aria-disabled='true']),
+  [role='checkbox']:not([aria-disabled='true']),
+  [role='menuitem'],
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
 }
