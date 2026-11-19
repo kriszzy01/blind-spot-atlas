@@ -3,6 +3,7 @@ import { z } from 'zod'
 import {
   type Annotation,
   annotationSchema,
+  isReviewStepWithdrawable,
   type ReviewStep,
   reviewStepSchema,
 } from '@/features/annotations/annotation-schema'
@@ -214,6 +215,18 @@ export function createLocalAnnotationStore({
     },
     addReviewStep: (annotationId, step) => {
       const validStep = reviewStepSchema.parse(step)
+      // A withdrawal must take back a step still standing in this note's own thread.
+      if (validStep.withdrawsStepId !== undefined) {
+        const thread = allAnnotations.find(
+          (annotation) => annotation.id === annotationId,
+        )?.reviewThread
+        const withdrawnStep = thread?.find(
+          (threadStep) => threadStep.id === validStep.withdrawsStepId,
+        )
+        if (!thread || !withdrawnStep || !isReviewStepWithdrawable(withdrawnStep, thread)) {
+          return { wasAdded: false, wasSaved: false }
+        }
+      }
       let wasSaved: boolean
       if (savedAnnotations.some((annotation) => annotation.id === annotationId)) {
         savedAnnotations = savedAnnotations.map((annotation) =>

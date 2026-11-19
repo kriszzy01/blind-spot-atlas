@@ -5,6 +5,7 @@ import {
   annotationSchema,
   annotationStatus,
   type ReviewStep,
+  reviewStepSchema,
 } from '@/features/annotations/annotation-schema'
 import {
   ANNOTATION_STORAGE_KEY,
@@ -197,6 +198,23 @@ describe('annotationStatus', () => {
     ).toBe('contested')
   })
 
+  it('skips withdrawn steps, so a withdrawal returns the note to where it was', () => {
+    const reviewThread = [
+      makeStep(),
+      makeStep({ id: 'step-2', action: 'accept' }),
+      makeStep({ id: 'step-3', action: 'withdraw', withdrawsStepId: 'step-2' }),
+    ]
+    expect(annotationStatus({ reviewThread })).toBe('under-review')
+    expect(
+      annotationStatus({ reviewThread: [reviewThread[1], reviewThread[2]] as ReviewStep[] }),
+    ).toBe('proposed')
+  })
+
+  it('needs a withdrawal to name the step it takes back, and nothing else to name one', () => {
+    expect(() => reviewStepSchema.parse(makeStep({ action: 'withdraw' }))).toThrow()
+    expect(() => reviewStepSchema.parse(makeStep({ withdrawsStepId: 'step-0' }))).toThrow()
+  })
+
   it('needs a reason to contest or reply', () => {
     expect(() =>
       annotationSchema.parse({ ...firstSeed, reviewThread: [makeStep({ action: 'contest' })] }),
@@ -260,5 +278,30 @@ describe('addReviewStep', () => {
       wasAdded: false,
       wasSaved: false,
     })
+  })
+
+  it('withdraws a step once, and never an illustrative one, a withdrawal or a missing one', () => {
+    const unreviewedNote = { ...deviceNote, reviewThread: [] }
+    const storage = createMemoryStorage({
+      [ANNOTATION_STORAGE_KEY]: JSON.stringify([unreviewedNote]),
+    })
+    const store = createLocalAnnotationStore({ seeds: seedAnnotations, getStorage: () => storage })
+    store.addReviewStep('device-note', makeStep({ action: 'accept' }))
+    const withdraw = (id: string, withdrawsStepId: string, noteId = 'device-note') =>
+      store.addReviewStep(noteId, makeStep({ id, action: 'withdraw', withdrawsStepId })).wasAdded
+
+    expect(withdraw('step-2', 'step-1')).toBe(true)
+    expect(withdraw('step-3', 'step-1')).toBe(false)
+    expect(withdraw('step-4', 'step-2')).toBe(false)
+    expect(withdraw('step-5', 'no-such-step')).toBe(false)
+    const reviewedSeed = seedAnnotations.find((seed) => seed.reviewThread.length > 0)
+    const illustrativeStep = reviewedSeed?.reviewThread[0]
+    if (!reviewedSeed || !illustrativeStep) throw new Error('No illustrative step')
+    expect(withdraw('step-6', illustrativeStep.id, reviewedSeed.id)).toBe(false)
+
+    const reloaded = createLocalAnnotationStore({ seeds: [], getStorage: () => storage })
+    const reloadedNote = reloaded.list()[0]
+    expect(reloadedNote?.reviewThread.map((step) => step.action)).toEqual(['accept', 'withdraw'])
+    expect(reloadedNote && annotationStatus(reloadedNote)).toBe('proposed')
   })
 })

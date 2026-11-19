@@ -29,9 +29,10 @@ export type AnnotationStatus = (typeof annotationStatuses)[number]
 
 /**
  * What someone can do to a note in review. The first three change its status; a reply adds to
- * the conversation without changing it.
+ * the conversation without changing it. A withdrawal takes back an earlier step: the thread
+ * still grows (the step stays, marked withdrawn), and the status comes from the steps left.
  */
-export const reviewActions = ['start-review', 'accept', 'contest', 'reply'] as const
+export const reviewActions = ['start-review', 'accept', 'contest', 'reply', 'withdraw'] as const
 
 export type ReviewAction = (typeof reviewActions)[number]
 
@@ -100,6 +101,8 @@ export const reviewStepSchema = z
     text: z.string().trim().max(1000, 'Keep this under 1000 characters.'),
     /** Invented to show how review works; never a real review. */
     isIllustrative: z.boolean().default(false),
+    /** The step a withdrawal takes back: set on withdrawals, and only on them. */
+    withdrawsStepId: z.string().min(1).optional(),
   })
   .refine(
     (step) => !(step.action === 'contest' || step.action === 'reply') || step.text.length > 0,
@@ -108,24 +111,59 @@ export const reviewStepSchema = z
       path: ['text'],
     },
   )
+  .refine((step) => (step.action === 'withdraw') === (step.withdrawsStepId !== undefined), {
+    message: 'A withdrawal names the step it takes back, and only a withdrawal does.',
+    path: ['withdrawsStepId'],
+  })
 
 export type ReviewStep = z.infer<typeof reviewStepSchema>
 
-/** The status a review action leads to; a reply leaves it as it was. */
+/** The status a review action leads to; a reply or a withdrawal sets none of its own. */
 const statusAfter: Record<ReviewAction, AnnotationStatus | null> = {
   'start-review': 'under-review',
   accept: 'accepted',
   contest: 'contested',
   reply: null,
+  withdraw: null,
 }
 
-/** A note's status: the latest status-changing step in its thread, or proposed if none. */
+/** Which steps in a thread have been withdrawn, each with the withdrawal that took it back. */
+export function withdrawalsByStepId(
+  reviewThread: readonly ReviewStep[],
+): ReadonlyMap<string, ReviewStep> {
+  return new Map(
+    reviewThread.flatMap((step) =>
+      step.action === 'withdraw' && step.withdrawsStepId ? [[step.withdrawsStepId, step]] : [],
+    ),
+  )
+}
+
+/**
+ * Whether a step can still be withdrawn: one made on this device (never an illustrative one),
+ * not a withdrawal itself, and not already withdrawn.
+ */
+export function isReviewStepWithdrawable(
+  step: ReviewStep,
+  reviewThread: readonly ReviewStep[],
+): boolean {
+  return (
+    !step.isIllustrative &&
+    step.action !== 'withdraw' &&
+    !withdrawalsByStepId(reviewThread).has(step.id)
+  )
+}
+
+/**
+ * A note's status: the latest status-changing step in its thread that hasn't been withdrawn,
+ * or proposed if none.
+ */
 export function annotationStatus(annotation: {
   reviewThread: readonly ReviewStep[]
 }): AnnotationStatus {
+  const withdrawals = withdrawalsByStepId(annotation.reviewThread)
   for (let index = annotation.reviewThread.length - 1; index >= 0; index--) {
     const step = annotation.reviewThread[index]
-    const status = step ? statusAfter[step.action] : null
+    const status = step && !withdrawals.has(step.id) ? statusAfter[step.action] : null
     if (status) return status
   }
   return 'proposed'

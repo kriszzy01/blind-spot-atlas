@@ -20,6 +20,7 @@ export const reviewActionVerbs: Record<ReviewAction, string> = {
   accept: 'accepted it',
   contest: 'contested it',
   reply: 'replied',
+  withdraw: 'withdrew a step',
 }
 
 /** The buttons that open each step's form. */
@@ -28,6 +29,7 @@ export const reviewActionButtonLabels: Record<ReviewAction, string> = {
   accept: 'Accept',
   contest: 'Contest',
   reply: 'Reply',
+  withdraw: 'Withdraw',
 }
 
 /** The form's text field: a reason is required to contest or reply, optional otherwise. */
@@ -36,6 +38,7 @@ export const reviewTextLabels: Record<ReviewAction, string> = {
   accept: 'Why accept it? (optional)',
   contest: 'Why do you contest it?',
   reply: 'Your reply',
+  withdraw: 'Why withdraw it? (optional)',
 }
 
 /** The questions this demo leaves open, for LAS's community to decide. */
@@ -48,13 +51,13 @@ export const openReviewQuestions = [
 ] as const
 
 /** The form's rules, with messages for people. The name follows a note author's rules. */
-export function reviewStepFormSchema(action: ReviewAction) {
-  return z.object({
 /** Whether a review step needs written text: a reason to contest, or the reply itself. */
 export function isReviewTextRequired(action: ReviewAction): boolean {
   return action === 'contest' || action === 'reply'
 }
 
+export function reviewStepFormSchema(action: ReviewAction) {
+  return z.object({
     authorName: annotationFieldSchemas.creatorName,
     text: isReviewTextRequired(action)
       ? z
@@ -72,7 +75,7 @@ export type ReviewStepFormValues = z.infer<ReturnType<typeof reviewStepFormSchem
 export function buildReviewStep(
   action: ReviewAction,
   values: ReviewStepFormValues,
-  context: { id: string; createdAt: Date },
+  context: { id: string; createdAt: Date; withdrawsStepId?: string },
 ): ReviewStep {
   return {
     id: context.id,
@@ -81,5 +84,6 @@ export function buildReviewStep(
     createdAt: context.createdAt.toISOString(),
     text: values.text.trim(),
     isIllustrative: false,
+    ...(context.withdrawsStepId ? { withdrawsStepId: context.withdrawsStepId } : {}),
   }
 }

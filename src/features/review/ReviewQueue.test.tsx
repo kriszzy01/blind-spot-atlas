@@ -58,4 +58,36 @@ describe('ReviewQueue', () => {
       'Ana contested it',
     )
   })
+
+  it('withdraws a step made here: it stays in the thread, marked, and the note moves back', async () => {
+    const user = userEvent.setup()
+    renderRoute('/review')
+    // Under review, with one illustrative step, and untouched by the other tests here.
+    const title = 'Example: water collects in this corner after heavy rain'
+    const note = await screen.findByRole('article', { name: title })
+    // Illustrative steps can't be withdrawn.
+    expect(within(note).queryByRole('button', { name: /^Withdraw/ })).not.toBeInTheDocument()
+
+    await user.click(within(note).getByRole('button', { name: 'Accept' }))
+    const acceptForm = within(note).getByRole('form', { name: /^Accept:/ })
+    await user.type(within(acceptForm).getByRole('textbox', { name: 'Your name' }), 'Ana')
+    await user.click(within(acceptForm).getByRole('button', { name: 'Accept' }))
+
+    const accepted = screen.getByRole('region', { name: /^Accepted/ })
+    const acceptedNote = await within(accepted).findByRole('article', { name: title })
+    await user.click(
+      within(acceptedNote).getByRole('button', { name: 'Withdraw: Ana accepted it' }),
+    )
+    const withdrawForm = within(acceptedNote).getByRole('form', { name: /^Withdraw:/ })
+    await user.type(within(withdrawForm).getByRole('textbox', { name: 'Your name' }), 'Ana')
+    await user.click(within(withdrawForm).getByRole('button', { name: 'Withdraw' }))
+
+    const movedBack = await within(
+      screen.getByRole('region', { name: /^Under review/ }),
+    ).findByRole('article', { name: title })
+    const thread = within(movedBack).getByRole('list', { name: 'Review so far' })
+    expect(thread).toHaveTextContent('Ana accepted it')
+    expect(thread).toHaveTextContent('withdrawn by Ana')
+    expect(within(movedBack).queryByRole('button', { name: /^Withdraw/ })).not.toBeInTheDocument()
+  })
 })

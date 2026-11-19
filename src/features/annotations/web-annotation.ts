@@ -27,6 +27,7 @@ import { sceneManifest } from '@/features/layers/scene-manifest'
  * - The title has no W3C property, so it travels as schema.org's `name`.
  * - Each review step is its own annotation whose target is the note: "replying" for a reply,
  *   "assessing" for starting a review, accepting or contesting, tagged with which it was.
+ *   A withdrawal is "assessing", tagged "Withdrawn", and targets the step it takes back.
  */
 
 const ANNOTATION_CONTEXT = 'http://www.w3.org/ns/anno.jsonld'
@@ -72,7 +73,10 @@ export const webReviewAnnotationSchema = z.object({
   created: z.iso.datetime(),
   creator: z.object({ type: z.literal('Person'), name: z.string().min(1) }),
   body: z.array(textualBodySchema).min(1),
-  target: z.string().startsWith('urn:blind-spot-atlas:note:'),
+  target: z.union([
+    z.string().startsWith('urn:blind-spot-atlas:note:'),
+    z.string().startsWith('urn:blind-spot-atlas:review:'),
+  ]),
 })
 
 /** The download: every note, then every review step, as one W3C annotation collection. */
@@ -124,6 +128,7 @@ const textBody = (value: string, purpose: 'describing' | 'tagging') =>
   ({ type: 'TextualBody', value, format: 'text/plain', purpose }) as const
 
 const noteUrn = (annotationId: string) => `urn:blind-spot-atlas:note:${annotationId}`
+const reviewUrn = (stepId: string) => `urn:blind-spot-atlas:review:${stepId}`
 
 /** The tag that says which review step it was. */
 const reviewActionTags: Record<ReviewAction, string> = {
@@ -131,12 +136,16 @@ const reviewActionTags: Record<ReviewAction, string> = {
   accept: 'Accepted',
   contest: 'Contested',
   reply: 'Reply',
+  withdraw: 'Withdrawn',
 }
 
-/** One review step as a W3C Web Annotation on the note it reviews. */
+/**
+ * One review step as a W3C Web Annotation on the note it reviews; a withdrawal targets the
+ * step it takes back instead.
+ */
 export function toWebReviewAnnotation(annotationId: string, step: ReviewStep): WebReviewAnnotation {
   return {
-    id: `urn:blind-spot-atlas:review:${step.id}`,
+    id: reviewUrn(step.id),
     type: 'Annotation',
     motivation: step.action === 'reply' ? 'replying' : 'assessing',
     created: step.createdAt,
@@ -146,7 +155,7 @@ export function toWebReviewAnnotation(annotationId: string, step: ReviewStep): W
       textBody(reviewActionTags[step.action], 'tagging'),
       ...(step.isIllustrative ? [textBody('Illustrative example', 'tagging')] : []),
     ],
-    target: noteUrn(annotationId),
+    target: step.withdrawsStepId ? reviewUrn(step.withdrawsStepId) : noteUrn(annotationId),
   }
 }
 

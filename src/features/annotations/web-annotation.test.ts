@@ -108,4 +108,18 @@ describe('toWebAnnotationCollection', () => {
     expect(review.body.map((body) => body.value)).toContain('Contested')
     expect(review.body.map((body) => body.value)).toContain('Illustrative example')
   })
+
+  it('exports a withdrawal as an annotation on the step it takes back', () => {
+    const withdrawal = toWebReviewAnnotation('device-note', {
+      id: 'step-2',
+      action: 'withdraw',
+      authorName: 'Ana',
+      createdAt: '2026-11-19T10:00:00.000Z',
+      text: '',
+      isIllustrative: false,
+      withdrawsStepId: 'step-1',
+    })
+    expect(withdrawal.target).toBe('urn:blind-spot-atlas:review:step-1')
+    expect(withdrawal.body.map((body) => body.value)).toEqual(['Withdrawn'])
+  })
 })

@@ -30,10 +30,19 @@ export function ReviewQueue() {
     ]),
   )
 
-  const addStep = (annotation: Annotation, action: ReviewAction, values: ReviewStepFormValues) =>
+  const addStep = (
+    annotation: Annotation,
+    action: ReviewAction,
+    values: ReviewStepFormValues,
+    withdrawsStepId?: string,
+  ) =>
     annotationStore.addReviewStep(
       annotation.id,
-      buildReviewStep(action, values, { id: crypto.randomUUID(), createdAt: new Date() }),
+      buildReviewStep(action, values, {
+        id: crypto.randomUUID(),
+        createdAt: new Date(),
+        withdrawsStepId,
+      }),
     ).wasSaved
 
   return (
@@ -73,7 +82,9 @@ export function ReviewQueue() {
                   <ReviewNoteCard
                     key={annotation.id}
                     annotation={annotation}
-                    onAddStep={(action, values) => addStep(annotation, action, values)}
+                    onAddStep={(action, values, withdrawsStepId) =>
+                      addStep(annotation, action, values, withdrawsStepId)
+                    }
                   />
                 ))}
               </div>
