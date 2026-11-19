@@ -23,9 +23,9 @@ import { copernicusModifiedNotice, usgsImageCredit } from '@/features/layers/dat
 import { GbifControls } from '@/features/layers/GbifControls'
 import {
   gbifCredit,
-  gbifManifest,
   gbifWindowFor,
   squaresWithRecordsPercent,
+  useGbifManifest,
 } from '@/features/layers/gbif-records'
 import { ImageryControls } from '@/features/layers/ImageryControls'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
@@ -237,6 +237,9 @@ function MapRoute() {
   const areEnlargedPixelsShown = isImageryVisible && arePixelsEnlarged
   // The real pixel edges, Sentinel-2 only for now (Landsat's grid waits until after the LOI).
   const pixelGrid = usePixelGrid(areEnlargedPixelsShown && imagerySource === 'sentinel2')
+  // Wildlife records load after the map paints; until then nothing GBIF is drawn or credited.
+  const gbifManifestState = useGbifManifest()
+  const gbifManifest = gbifManifestState.status === 'ready' ? gbifManifestState.manifest : null
 
   const trueColorSource = useMemo((): TrueColorSource | 'pending' | null => {
     if (!isImageryVisible) {
@@ -289,7 +292,7 @@ function MapRoute() {
   const dataAttribution =
     [
       imageryCredit,
-      isGbifShown ? gbifCredit(gbifManifest) : null,
+      isGbifShown && gbifManifest ? gbifCredit(gbifManifest) : null,
       isAirQualityShown ? airQualityCredit(airQualityManifest) : null,
     ]
       .filter((credit) => credit !== null)
@@ -362,19 +365,24 @@ function MapRoute() {
   // The Blind spots view's ground gaps, counted on the same squares the map draws.
   const groundGaps = useMemo(() => {
     if (!isBlindSpotsView || (!isAirQualityShown && !isGbifShown)) return null
-    const gbifWindow = gbifWindowFor(gbifManifest, stationsImage.sceneId)
+    const isGbifReady = isGbifShown && gbifManifest !== null
     return {
       airNotMeasuredPercent: isAirQualityShown
         ? 100 - reachedPercentOn(airQualityManifest, stationsImage.sceneId)
         : null,
-      wildlifeNoRecordsPercent: isGbifShown
-        ? 100 - squaresWithRecordsPercent(gbifManifest, gbifWindow)
+      wildlifeNoRecordsPercent: isGbifReady
+        ? 100 -
+          squaresWithRecordsPercent(
+            gbifManifest,
+            gbifWindowFor(gbifManifest, stationsImage.sceneId),
+          )
         : null,
-      isRecentWindow:
-        new Date(stationsImage.acquiredAt).getUTCFullYear() >=
-        gbifManifest.publishingDelay.currentYear,
+      isRecentWindow: isGbifReady
+        ? new Date(stationsImage.acquiredAt).getUTCFullYear() >=
+          gbifManifest.publishingDelay.currentYear
+        : false,
     }
-  }, [isBlindSpotsView, isAirQualityShown, isGbifShown, stationsImage])
+  }, [isBlindSpotsView, isAirQualityShown, isGbifShown, stationsImage, gbifManifest])
 
   const handleGbifChange = (isShown: boolean) => {
     // A card or outline would point at a square no longer on the map.
@@ -614,7 +622,7 @@ function MapRoute() {
                 isAirQualityShown ? formatMeters(airQualityManifest.assumedReachMeters) : null
               }
               gbifWindowLabel={
-                isGbifShown
+                isGbifShown && gbifManifest
                   ? `Within ${gbifManifest.windowHalfDays} days of ${formatSceneDate(stationsImage.acquiredAt)}`
                   : null
               }
@@ -670,6 +678,7 @@ function MapRoute() {
                 image={stationsImage}
                 isVisible={isGbifShown}
                 onVisibilityChange={handleGbifChange}
+                manifestState={gbifManifestState}
               />
               <AirQualityControls
                 image={stationsImage}

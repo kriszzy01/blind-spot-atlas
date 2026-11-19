@@ -3,8 +3,9 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/design-system/components/ui/tooltip'
 import { GbifControls } from '@/features/layers/GbifControls'
-import { gbifManifest } from '@/features/layers/gbif-records'
+import type { GbifManifestState } from '@/features/layers/gbif-records'
 import { GBIF_LAYER_ID, useLayerUiStore } from '@/features/layers/layer-ui-store'
+import { gbifManifest } from '@/test/gbif-fixture'
 
 // The busiest window in the committed snapshot: it has more than ten squares.
 const [busiestWindow] = gbifManifest.windows.toSorted(
@@ -16,7 +17,10 @@ const image = {
   acquiredAt: `${busiestWindow.firstDay}T10:00:00.000Z`,
 }
 
-function renderControls(isVisible = true) {
+function renderControls(
+  isVisible = true,
+  manifestState: GbifManifestState = { status: 'ready', manifest: gbifManifest },
+) {
   const onShowSquareOnMap = vi.fn()
   render(
     <TooltipProvider>
@@ -25,6 +29,7 @@ function renderControls(isVisible = true) {
         onVisibilityChange={vi.fn()}
         image={image}
         onShowSquareOnMap={onShowSquareOnMap}
+        manifestState={manifestState}
       />
     </TooltipProvider>,
   )
@@ -39,6 +44,13 @@ describe('GbifControls', () => {
       popupSquareIndex: null,
       squareFocusRequest: null,
     })
+  })
+
+  it('says the records are loading, or could not load, and keeps the switch meanwhile', () => {
+    renderControls(false, { status: 'loading' })
+    expect(screen.getByText('Loading wildlife records…')).toBeInTheDocument()
+    expect(screen.getByRole('switch', { name: 'Wildlife records' })).toBeEnabled()
+    expect(screen.queryByRole('region', { name: 'Busiest squares' })).not.toBeInTheDocument()
   })
 
   it('lists the ten busiest squares, busiest first, each opening its square on the map', async () => {

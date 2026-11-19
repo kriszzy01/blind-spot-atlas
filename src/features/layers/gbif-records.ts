@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import {
   cellBounds,
   type GbifCell,
@@ -7,10 +8,48 @@ import {
   gbifManifestSchema,
 } from '@/features/layers/gbif-records-schema'
 import { formatSceneDate } from '@/features/layers/scene-format'
-import gbifManifestJson from '../../../data/gbif-records.json'
 
-/** The build-time GBIF snapshot (data/gbif-records.json), validated once at load. */
-export const gbifManifest = gbifManifestSchema.parse(gbifManifestJson)
+let gbifManifestPromise: Promise<GbifManifest> | null = null
+
+/**
+ * Loads and validates the build-time GBIF snapshot (data/gbif-records.json, a lazy chunk of
+ * about 160 kB, kept out of the map's first load). Loaded once and shared; a failed load can
+ * be tried again.
+ */
+export function loadGbifManifest(): Promise<GbifManifest> {
+  gbifManifestPromise ??= import('../../../data/gbif-records.json')
+    .then(({ default: gbifManifestJson }) => gbifManifestSchema.parse(gbifManifestJson))
+    .catch((error: unknown) => {
+      gbifManifestPromise = null
+      throw error
+    })
+  return gbifManifestPromise
+}
+
+/** The GBIF snapshot while it loads, once it has, or that it couldn't. */
+export type GbifManifestState =
+  | { status: 'loading' }
+  | { status: 'ready'; manifest: GbifManifest }
+  | { status: 'failed' }
+
+/** Starts loading the GBIF snapshot after the first paint, so the basemap comes first. */
+export function useGbifManifest(): GbifManifestState {
+  const [manifestState, setManifestState] = useState<GbifManifestState>({ status: 'loading' })
+  useEffect(() => {
+    let isCancelled = false
+    loadGbifManifest()
+      .then((manifest) => {
+        if (!isCancelled) setManifestState({ status: 'ready', manifest })
+      })
+      .catch(() => {
+        if (!isCancelled) setManifestState({ status: 'failed' })
+      })
+    return () => {
+      isCancelled = true
+    }
+  }, [])
+  return manifestState
+}
 
 /** How the card and legend name each licence. */
 export const gbifLicenceLabels: Record<GbifLicence, string> = {

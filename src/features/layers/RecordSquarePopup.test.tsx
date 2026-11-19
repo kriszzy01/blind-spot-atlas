@@ -2,9 +2,9 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { gbifManifest } from '@/features/layers/gbif-records'
 import type { GbifCell, GbifWindow } from '@/features/layers/gbif-records-schema'
 import { RecordSquarePopup } from '@/features/layers/RecordSquarePopup'
+import { gbifManifest } from '@/test/gbif-fixture'
 
 const squareAnchor = {
   getBoundingClientRect: () => DOMRect.fromRect({ x: 200, y: 200, width: 0, height: 0 }),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildGbifDataCard } from '@/features/layers/gbif-data-card'
-import { gbifManifest } from '@/features/layers/gbif-records'
 import type { GbifManifest } from '@/features/layers/gbif-records-schema'
+import { gbifManifest } from '@/test/gbif-fixture'
 
 const plainSpaces = (text: string) => text.replace(/ /g, ' ')
 

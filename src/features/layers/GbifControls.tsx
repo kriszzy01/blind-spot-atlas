@@ -5,7 +5,7 @@ import {
   busiestSquares,
   describeGbifWindow,
   formatRecordCount,
-  gbifManifest,
+  type GbifManifestState,
   gbifWindowFor,
   squareAt,
   squareCompassLabel,
@@ -26,22 +26,64 @@ interface GbifControlsProps {
   image: StationsImage
   /** Opens a square's card on the map and moves the map to it. */
   onShowSquareOnMap: (squareIndex: number) => void
-  manifest?: GbifManifest
+  /** The GBIF snapshot, loaded after the map paints. */
+  manifestState: GbifManifestState
 }
 
 /**
  * The wildlife-records row: its switch, how many records fall within 15 days of the image on
- * the timeline and in how few squares, the busiest squares (each opens its card on the map,
- * the keyboard route to the squares), and the data card that says why (where people looked,
- * records arriving late) and credits every dataset.
+ * the timeline and in how few squares, and its details. Until the snapshot has loaded (or if
+ * it can't), the row says so and keeps its switch, so the layer can be turned on and fills in
+ * when the data arrives; the row stays mounted, so focus on the switch isn't lost.
  */
 export function GbifControls({
   isVisible,
   onVisibilityChange,
   image,
   onShowSquareOnMap,
-  manifest = gbifManifest,
+  manifestState,
 }: GbifControlsProps) {
+  const manifest = manifestState.status === 'ready' ? manifestState.manifest : null
+  const description = manifest
+    ? // Two lines, so the tab fits a 900 px window; the card and legend say what records show.
+      `${describeGbifWindow(manifest, gbifWindowFor(manifest, image.sceneId), image.acquiredAt)}.`
+    : manifestState.status === 'loading'
+      ? 'Loading wildlife records…'
+      : 'Wildlife records could not load. Reload to try again.'
+  return (
+    <LayerRow
+      layerId={GBIF_LAYER_ID}
+      title="Wildlife records"
+      sourceName="GBIF"
+      description={description}
+      isVisible={isVisible}
+      onVisibilityChange={onVisibilityChange}
+    >
+      {manifest ? (
+        <GbifRecordsDetails
+          isVisible={isVisible}
+          image={image}
+          onShowSquareOnMap={onShowSquareOnMap}
+          manifest={manifest}
+        />
+      ) : null}
+    </LayerRow>
+  )
+}
+
+/**
+ * The row's details: the busiest squares (each opens its card on the map, the keyboard route
+ * to the squares), and the data card that says why (where people looked, records arriving
+ * late) and credits every dataset.
+ */
+function GbifRecordsDetails({
+  isVisible,
+  image,
+  onShowSquareOnMap,
+  manifest,
+}: Pick<GbifControlsProps, 'isVisible' | 'image' | 'onShowSquareOnMap'> & {
+  manifest: GbifManifest
+}) {
   const listHeadingId = useId()
   const selectedHeadingId = useId()
   const selectedSquareIndex = useLayerUiStore((state) => state.selectedSquareIndex)
@@ -94,44 +136,32 @@ export function GbifControls({
     )
   }
   return (
-    <LayerRow
-      layerId={GBIF_LAYER_ID}
-      title="Wildlife records"
-      sourceName="GBIF"
-      // Two lines, so the tab fits a 900 px window; the card and legend say what records show.
-      description={`${describeGbifWindow(manifest, window, image.acquiredAt)}.`}
-      isVisible={isVisible}
-      onVisibilityChange={onVisibilityChange}
-    >
-      <div ref={detailsRef} className="space-y-3">
-        {selectedOutsideBusiest ? (
-          <section aria-labelledby={selectedHeadingId}>
-            <h3 id={selectedHeadingId} className="text-xs font-medium text-muted-foreground">
-              Selected square
-            </h3>
-            <ul className="mt-1.5 text-xs">{renderSquareRow(selectedOutsideBusiest)}</ul>
-          </section>
-        ) : null}
-        {busiest.length > 0 ? (
-          <section aria-labelledby={listHeadingId}>
-            <h3 id={listHeadingId} className="text-xs font-medium text-muted-foreground">
-              Busiest squares
-            </h3>
-            <ul className="mt-1.5 divide-y divide-border text-xs">
-              {busiest.map(renderSquareRow)}
-            </ul>
-            {isVisible ? null : (
-              <p className="mt-1 text-xs text-muted-foreground">
-                Switch the layer on to see a square on the map.
-              </p>
-            )}
-          </section>
-        ) : null}
-        <div className={busiest.length > 0 ? 'border-t border-border pt-3' : undefined}>
-          <DataCard dataCard={dataCard} />
-        </div>
+    <div ref={detailsRef} className="space-y-3">
+      {selectedOutsideBusiest ? (
+        <section aria-labelledby={selectedHeadingId}>
+          <h3 id={selectedHeadingId} className="text-xs font-medium text-muted-foreground">
+            Selected square
+          </h3>
+          <ul className="mt-1.5 text-xs">{renderSquareRow(selectedOutsideBusiest)}</ul>
+        </section>
+      ) : null}
+      {busiest.length > 0 ? (
+        <section aria-labelledby={listHeadingId}>
+          <h3 id={listHeadingId} className="text-xs font-medium text-muted-foreground">
+            Busiest squares
+          </h3>
+          <ul className="mt-1.5 divide-y divide-border text-xs">{busiest.map(renderSquareRow)}</ul>
+          {isVisible ? null : (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Switch the layer on to see a square on the map.
+            </p>
+          )}
+        </section>
+      ) : null}
+      <div className={busiest.length > 0 ? 'border-t border-border pt-3' : undefined}>
+        <DataCard dataCard={dataCard} />
       </div>
-    </LayerRow>
+    </div>
   )
 }
 
