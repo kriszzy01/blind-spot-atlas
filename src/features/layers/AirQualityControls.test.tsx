@@ -36,18 +36,14 @@ describe('AirQualityControls', () => {
   it('leads with how many stations reported on the date and how much their reach covers', () => {
     renderControls()
     expect(
-      screen.getByText(
-        /^2 of 2 stations reported PM2\.5 on 08 Aug 2026\. Their assumed 1 km reach covers \d+% of the area\.$/,
-      ),
+      screen.getByText(/^2 of 2 reported PM2\.5 on 08 Aug 2026; assumed 1 km reach covers \d+%\.$/),
     ).toBeInTheDocument()
   })
 
   it('follows the date: a station silent then is counted out and said to be silent', async () => {
     const user = userEvent.setup()
     renderControls(vi.fn(), march)
-    expect(
-      screen.getByText(/^1 of 2 stations reported PM2\.5 on 23 Mar 2026\./),
-    ).toBeInTheDocument()
+    expect(screen.getByText(/^1 of 2 reported PM2\.5 on 23 Mar 2026;/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Air-quality stations data card' }))
     const [, sensorRow] = within(
       screen.getByRole('region', { name: 'Stations, nearest first' }),

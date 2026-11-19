@@ -98,7 +98,8 @@ export function GbifControls({
       layerId={GBIF_LAYER_ID}
       title="Wildlife records"
       sourceName="GBIF"
-      description={`${describeGbifWindow(manifest, window, image.acquiredAt)}. They show where people looked.`}
+      // Two lines, so the tab fits a 900 px window; the card and legend say what records show.
+      description={`${describeGbifWindow(manifest, window, image.acquiredAt)}.`}
       isVisible={isVisible}
       onVisibilityChange={onVisibilityChange}
     >

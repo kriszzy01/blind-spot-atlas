@@ -154,6 +154,9 @@ export function SidePanel({ children }: SidePanelProps) {
         // Desktop / tablet: scrolling column beside the map. `relative` keeps absolutely
         // positioned children (e.g. sr-only labels) inside the scroller, not the page.
         'md:relative md:overflow-y-auto md:border-l md:p-[var(--space-panel)]',
+        // Less space under the last line than around the content (16 px, not 24), so the Layers
+        // tab fits a 900 px-high window without a sliver of scroll.
+        'md:pb-4',
         // Small screens: floating sheet over the full-screen map.
         'max-md:fixed max-md:inset-x-3 max-md:top-20 max-md:bottom-3 max-md:z-20 max-md:overflow-hidden max-md:rounded-2xl max-md:border max-md:shadow-xl',
         // Animate snaps, but follow the finger exactly while dragging.

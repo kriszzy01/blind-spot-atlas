@@ -128,6 +128,20 @@ export function describeReportedCount(manifest: AirQualityManifest, image: Stati
   return `${reportedCount} of ${running.length} ${running.length === 1 ? 'station' : 'stations'} reported PM2.5 on ${date}`
 }
 
+/** The panel row's short form: "5 of 6 reported PM2.5 on 08 Aug 2026". */
+export function describeReportedCountShort(
+  manifest: AirQualityManifest,
+  image: StationsImage,
+): string {
+  const running = manifest.stations.filter((station) => isRunningOn(station, image.sceneId))
+  const reportedCount = running.filter(
+    (station) => stationReadingOn(station, image.sceneId).status === 'reported',
+  ).length
+  const date = formatSceneDate(image.acquiredAt)
+  if (running.length === 0) return `No station running on ${date}`
+  return `${reportedCount} of ${running.length} reported PM2.5 on ${date}`
+}
+
 /** "10:00–11:00 UTC": the hour a reading averages, never split across lines. */
 export function formatReadingHour(hourStartsAt: string, hourEndsAt: string): string {
   return `${hourStartsAt.slice(11, 16)}–${hourEndsAt.slice(11, 16)} UTC`

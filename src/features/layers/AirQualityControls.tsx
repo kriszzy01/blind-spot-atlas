@@ -5,7 +5,7 @@ import { LayerRow } from '@/features/layers/LayerRow'
 import { AIR_QUALITY_LAYER_ID, useLayerUiStore } from '@/features/layers/layer-ui-store'
 import {
   airQualityManifest,
-  describeReportedCount,
+  describeReportedCountShort,
   describeStationReading,
   formatMeters,
   formatStationDistance,
@@ -82,7 +82,8 @@ export function AirQualityControls({
       layerId={AIR_QUALITY_LAYER_ID}
       title="Air-quality stations"
       sourceName="OpenAQ"
-      description={`${describeReportedCount(manifest, image)}. Their assumed ${reach} reach covers ${reachedPercent}% of the area.`}
+      // Two lines, so the tab fits a 900 px window; the card gives the full counts.
+      description={`${describeReportedCountShort(manifest, image)}; assumed ${reach} reach covers ${reachedPercent}%.`}
       isVisible={isVisible}
       onVisibilityChange={onVisibilityChange}
     >

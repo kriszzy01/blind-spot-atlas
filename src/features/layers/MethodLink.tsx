@@ -19,9 +19,6 @@ export function MethodLink() {
         <BookOpenIcon aria-hidden="true" className="size-4" />
         Sources and method
       </Link>
-      <p className="mt-0.5 text-xs text-pretty text-muted-foreground">
-        Where every layer comes from, and how the scenes were picked.
-      </p>
     </div>
   )
 }
