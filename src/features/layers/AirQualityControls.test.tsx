@@ -21,7 +21,12 @@ function renderControls(onVisibilityChange = vi.fn()) {
 
 describe('AirQualityControls', () => {
   beforeEach(() => {
-    useLayerUiStore.setState({ openLayerDetails: {} })
+    useLayerUiStore.setState({
+      openLayerDetails: {},
+      selectedStationId: null,
+      popupStationId: null,
+      stationRevealRequest: null,
+    })
   })
 
   it('leads with how much of the area any station reaches', () => {
@@ -54,5 +59,14 @@ describe('AirQualityControls', () => {
     expect(items[1]).toHaveTextContent('Sensor (AirGradient)')
     expect(items[1]).toHaveTextContent('Sensor · 1.2 km away')
     expect(list).not.toHaveTextContent('Backyard on Example Street')
+  })
+
+  it('marks the station selected on the map as the current row', async () => {
+    useLayerUiStore.getState().revealStationInPanel(2)
+    renderControls()
+    const list = await screen.findByRole('region', { name: 'Stations, nearest first' })
+    const [monitorRow, sensorRow] = within(list).getAllByRole('listitem')
+    expect(sensorRow).toHaveAttribute('aria-current', 'true')
+    expect(monitorRow).not.toHaveAttribute('aria-current')
   })
 })

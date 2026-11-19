@@ -24,6 +24,7 @@ import { ImageryControls } from '@/features/layers/ImageryControls'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { LayerGroup } from '@/features/layers/LayerGroup'
 import { findLandsatPartner, landsatManifest } from '@/features/layers/landsat-manifest'
+import { useLayerUiStore } from '@/features/layers/layer-ui-store'
 import { MethodLink } from '@/features/layers/MethodLink'
 import {
   airQualityCredit,
@@ -142,6 +143,12 @@ function MapRoute() {
   const revealRequest = useAnnotationUiStore((state) => state.revealRequest)
   const locateRequest = useAnnotationUiStore((state) => state.locateRequest)
   const setSheetSnap = useSheetStore((state) => state.setSnap)
+  const selectedStationId = useLayerUiStore((state) => state.selectedStationId)
+  const popupStationId = useLayerUiStore((state) => state.popupStationId)
+  const openStationPopup = useLayerUiStore((state) => state.openStationPopup)
+  const closeStationPopup = useLayerUiStore((state) => state.closeStationPopup)
+  const revealStationInPanel = useLayerUiStore((state) => state.revealStationInPanel)
+  const clearStationSelection = useLayerUiStore((state) => state.clearStationSelection)
   const activePanelTab: PanelTab = mapRouteSearch.panel ?? 'layers'
   const noteDraft = useAnnotationUiStore((state) => state.noteDraft)
   const startPlacingNote = useAnnotationUiStore((state) => state.startPlacingNote)
@@ -319,6 +326,8 @@ function MapRoute() {
   }
 
   const handleAirQualityChange = (isShown: boolean) => {
+    // A card or highlight would point at a station no longer on the map.
+    if (!isShown) clearStationSelection()
     navigate({
       search: (previousSearch) => ({ ...previousSearch, airQuality: isShown ? true : undefined }),
       replace: true,
@@ -330,9 +339,31 @@ function MapRoute() {
   const handleMarkerSelect = (annotationId: string) => {
     // While aiming a new note, a click picks the spot; it doesn't open other notes.
     if (noteDraft?.stage === 'placing') return
+    // One card on the map at a time.
+    closeStationPopup()
     selectAnnotation(annotationId)
     if (isSmallScreen) {
       setSheetSnap('collapsed')
+    }
+  }
+
+  // A station's diamond works like a note's marker: a card on the map, then the panel.
+  const handleStationSelect = (locationId: number) => {
+    if (noteDraft?.stage === 'placing') return
+    closePopup()
+    openStationPopup(locationId)
+    if (isSmallScreen) {
+      setSheetSnap('collapsed')
+    }
+  }
+
+  const handleStationMoreInPanel = () => {
+    if (popupStationId !== null) {
+      revealStationInPanel(popupStationId)
+    }
+    setActivePanelTab('layers')
+    if (isSmallScreen) {
+      setSheetSnap('half')
     }
   }
 
@@ -444,6 +475,11 @@ function MapRoute() {
           cloudMask={cloudMask}
           isBlindSpotsView={isBlindSpotsView}
           airQualityManifest={isAirQualityShown ? airQualityManifest : null}
+          selectedStationId={selectedStationId}
+          popupStationId={popupStationId}
+          onStationSelect={handleStationSelect}
+          onStationPopupClose={closeStationPopup}
+          onStationMoreInPanel={handleStationMoreInPanel}
           annotationFeatures={annotationFeatures}
           onAnnotationSelect={handleMarkerSelect}
           onAnnotationHover={setHoveredAnnotation}

@@ -30,6 +30,7 @@ import {
 import type { AirQualityManifest } from '@/features/layers/openaq-stations-schema'
 import type { PixelGrid } from '@/features/layers/pixel-grid-schema'
 import { StationHoverTooltip } from '@/features/layers/StationHoverTooltip'
+import { StationPopup } from '@/features/layers/StationPopup'
 import {
   attachDeckOverlay,
   findFirstLabelLayerId,
@@ -50,6 +51,7 @@ import {
 } from '@/features/map/map-chrome'
 import type { FitPadding } from '@/features/map/map-fit-padding'
 import type { CloudMask } from '@/features/uncertainty/cloud-mask-schema'
+import { circleRing } from '@/lib/geo'
 
 // MapLibre v6 inside a bundler needs the worker URL set once, before any map is created.
 setWorkerUrl(maplibreWorkerUrl)
@@ -86,6 +88,14 @@ interface MapViewProps {
   isBlindSpotsView: boolean
   /** Air-quality stations and their assumed reach to draw; null hides them. */
   airQualityManifest: AirQualityManifest | null
+  /** The station drawn with a strong ring (selected), and the one whose card is open; or null. */
+  selectedStationId: number | null
+  popupStationId: number | null
+  /** Called with a station's location id when its diamond is clicked. */
+  onStationSelect: (locationId: number) => void
+  onStationPopupClose: () => void
+  /** Hands the card's station to the panel's data card. */
+  onStationMoreInPanel: () => void
   /** Notes to draw: markers plus their "roughly how big?" circles. */
   annotationFeatures: AnnotationMapFeatures
   /** Called with a note's id when its marker is clicked. */
@@ -148,6 +158,11 @@ export function MapView({
   cloudMask,
   isBlindSpotsView,
   airQualityManifest,
+  selectedStationId,
+  popupStationId,
+  onStationSelect,
+  onStationPopupClose,
+  onStationMoreInPanel,
   annotationFeatures,
   onAnnotationSelect,
   onAnnotationHover,
@@ -180,6 +195,8 @@ export function MapView({
   const airQualityManifestRef = useRef(airQualityManifest)
   // Only the tooltip uses it, so it stays here rather than in the route (unlike notes).
   const [hoveredStationLocationId, setHoveredStationLocationId] = useState<number | null>(null)
+  const selectedStationIdRef = useRef(selectedStationId)
+  const handleStationSelect = useEffectEvent((locationId: number) => onStationSelect(locationId))
 
   const handleCameraChange = useEffectEvent((camera: MapCamera) => onCameraChange(camera))
   const handleAnnotationSelect = useEffectEvent((annotationId: string) =>
@@ -239,6 +256,12 @@ export function MapView({
   }, [airQualityManifest])
 
   useEffect(() => {
+    // Also read by the load handler, like the manifest.
+    selectedStationIdRef.current = selectedStationId
+    airQualityLayersRef.current?.setSelectedStation(selectedStationId)
+  }, [selectedStationId])
+
+  useEffect(() => {
     // Also read by the load handler, which adds the note layers once the style is ready.
     annotationFeaturesRef.current = annotationFeatures
     annotationLayersRef.current?.setFeatures(annotationFeatures)
@@ -274,6 +297,37 @@ export function MapView({
       (station) => station.locationId === hoveredStationLocationId,
     ) ?? null
   const stationHoverAnchor = useMarkerAnchor(mapRef, mapContainerRef, hoveredStation?.position)
+  const popupStation =
+    airQualityManifest?.stations.find((station) => station.locationId === popupStationId) ?? null
+  // Like a note's card, it closes when its diamond is panned out of the map.
+  const stationPopupAnchor = useMarkerAnchor(
+    mapRef,
+    mapContainerRef,
+    popupStation?.position,
+    onStationPopupClose,
+  )
+
+  // "Zoom to reach": fit the station's assumed-reach ring, clear of the controls and sheet.
+  const handleZoomToReach = () => {
+    const map = mapRef.current
+    if (!map || !popupStation || !airQualityManifest) return
+    const ring = circleRing(popupStation.position, airQualityManifest.assumedReachMeters)
+    const longitudes = ring.map(([longitude]) => longitude)
+    const latitudes = ring.map(([, latitude]) => latitude)
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    map.fitBounds(
+      [
+        [Math.min(...longitudes), Math.min(...latitudes)],
+        [Math.max(...longitudes), Math.max(...latitudes)],
+      ],
+      {
+        padding: initialFitPaddingRef.current,
+        duration: prefersReducedMotion ? 0 : NOTE_FOCUS_DURATION_MS,
+      },
+    )
+  }
 
   // While placing a note: track whether the crosshair (map centre) is in the study area,
   // and let a click on the map pick that spot directly.
@@ -390,8 +444,10 @@ export function MapView({
       try {
         airQualityLayersRef.current = addAirQualityLayers(map, {
           onHover: setHoveredStationLocationId,
+          onSelect: handleStationSelect,
         })
         airQualityLayersRef.current.setManifest(airQualityManifestRef.current)
+        airQualityLayersRef.current.setSelectedStation(selectedStationIdRef.current)
         airQualityLayersRef.current.setBlindSpotsView(isBlindSpotsViewRef.current)
       } catch {
         // The station list in the panel still names every station.
@@ -493,12 +549,24 @@ export function MapView({
           anchor={hoverAnchor}
         />
       )}
-      {/* A note's tooltip wins when a note marker sits over a station. */}
+      {mapErrorMessage || !popupStation || !stationPopupAnchor ? null : (
+        <StationPopup
+          station={popupStation}
+          anchor={stationPopupAnchor}
+          finalFocus={mapCanvasRef}
+          onClose={onStationPopupClose}
+          onZoomToReach={handleZoomToReach}
+          onMoreInPanel={onStationMoreInPanel}
+        />
+      )}
+      {/* A note's tooltip wins when a note marker sits over a station; the open card hides its
+          own station's tooltip, as a note's does. */}
       {mapErrorMessage ||
       hoveredAnnotation ||
       isPlacingNote ||
       !hoveredStation ||
-      !stationHoverAnchor ? null : (
+      !stationHoverAnchor ||
+      hoveredStation.locationId === popupStationId ? null : (
         <StationHoverTooltip station={hoveredStation} anchor={stationHoverAnchor} />
       )}
       {mapErrorMessage ? (
