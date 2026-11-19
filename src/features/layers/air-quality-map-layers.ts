@@ -41,6 +41,12 @@ const REACH_EDGE_WIDTH = 1.25
 const REACH_CASING_WIDTH = 2.5
 const HOVERED_REACH_EDGE_WIDTH = 2.25
 const HOVERED_REACH_CASING_WIDTH = 4
+/**
+ * In the Blind spots view, a station outside the study area is muted by the out-of-range
+ * veil; its whole ring fades to about the same strength, the part inside the study area too,
+ * so ring and diamond match. Still drawn: that reach counts toward the area's coverage.
+ */
+const MUTED_REACH_OPACITY = 0.35
 
 /** A width that grows while the ring's station is hovered (feature state "hovered"). */
 function widthWhileHovered(
@@ -59,6 +65,13 @@ export interface AirQualityMapFeatures {
 export interface AirQualityLayersHandle {
   /** Draws these stations and their assumed reach; null hides them. */
   setManifest(manifest: AirQualityManifest | null): void
+  /**
+   * Moves the station layers just beneath this layer, keeping their order. Used to put them
+   * under the Blind spots view's out-of-range veil, which arrives after them.
+   */
+  placeBeneath(beforeLayerId: string): void
+  /** In the Blind spots view, fades the rings of stations outside the study area. */
+  setBlindSpotsView(isOn: boolean): void
   /** Stops listening for colour-scheme changes. The map's own teardown removes the layers. */
   detach(): void
 }
@@ -82,7 +95,10 @@ export function buildAirQualityMapFeatures(manifest: AirQualityManifest): AirQua
     })
     features.reach.features.push({
       type: 'Feature',
-      properties: { locationId: station.locationId },
+      properties: {
+        locationId: station.locationId,
+        isOutsideStudyArea: station.distanceToStudyAreaMeters > 0,
+      },
       geometry: {
         type: 'Polygon',
         coordinates: [
@@ -268,6 +284,26 @@ export function addAirQualityLayers(
       const features = manifest ? buildAirQualityMapFeatures(manifest) : emptyFeatures()
       map.getSource<GeoJSONSource>(AIR_QUALITY_STATION_SOURCE_ID)?.setData(features.stations)
       map.getSource<GeoJSONSource>(AIR_QUALITY_REACH_SOURCE_ID)?.setData(features.reach)
+    },
+    setBlindSpotsView: (isOn) => {
+      for (const layerId of [AIR_QUALITY_REACH_CASING_LAYER_ID, AIR_QUALITY_REACH_EDGE_LAYER_ID]) {
+        map.setPaintProperty(
+          layerId,
+          'line-opacity',
+          isOn ? ['case', ['get', 'isOutsideStudyArea'], MUTED_REACH_OPACITY, 1] : 1,
+        )
+      }
+    },
+    placeBeneath: (beforeLayerId) => {
+      if (!map.getLayer(beforeLayerId)) return
+      // Bottom to top, each moved just under the target, so they keep their own order.
+      for (const layerId of [
+        AIR_QUALITY_REACH_CASING_LAYER_ID,
+        AIR_QUALITY_REACH_EDGE_LAYER_ID,
+        AIR_QUALITY_STATION_LAYER_ID,
+      ]) {
+        map.moveLayer(layerId, beforeLayerId)
+      }
     },
     detach: () => {
       window.removeEventListener(COLOR_SCHEME_CHANGE_EVENT, handleColorSchemeChange)

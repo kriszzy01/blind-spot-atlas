@@ -46,6 +46,7 @@ import {
   addMapChrome,
   CHROME_ANCHOR_LAYER_ID,
   type MapChromeHandle,
+  OUT_OF_RANGE_LAYER_ID,
 } from '@/features/map/map-chrome'
 import type { FitPadding } from '@/features/map/map-fit-padding'
 import type { CloudMask } from '@/features/uncertainty/cloud-mask-schema'
@@ -228,6 +229,7 @@ export function MapView({
     // Also read by the async load handler, like the cloud mask.
     isBlindSpotsViewRef.current = isBlindSpotsView
     mapChromeRef.current?.setBlindSpotsView(isBlindSpotsView)
+    airQualityLayersRef.current?.setBlindSpotsView(isBlindSpotsView)
   }, [isBlindSpotsView])
 
   useEffect(() => {
@@ -390,6 +392,7 @@ export function MapView({
           onHover: setHoveredStationLocationId,
         })
         airQualityLayersRef.current.setManifest(airQualityManifestRef.current)
+        airQualityLayersRef.current.setBlindSpotsView(isBlindSpotsViewRef.current)
       } catch {
         // The station list in the panel still names every station.
       }
@@ -420,6 +423,10 @@ export function MapView({
               mapChromeRef.current.setPixelGrid(pixelGridRef.current)
               mapChromeRef.current.setCloudMask(cloudMaskRef.current)
               mapChromeRef.current.setBlindSpotsView(isBlindSpotsViewRef.current)
+              // Stations go under the out-of-range veil, so the Blind spots view mutes them
+              // outside the study area like everything else there (and above the dimming veil,
+              // so rings inside it stay clear).
+              airQualityLayersRef.current?.placeBeneath(OUT_OF_RANGE_LAYER_ID)
               anchorLayerId = CHROME_ANCHOR_LAYER_ID
             } catch {
               anchorLayerId = findFirstLabelLayerId(map)
