@@ -26,11 +26,11 @@ const SENSOR_ICON_ID = 'atlas-air-quality-sensor'
 
 /** Icons are drawn at 2× so they stay crisp on high-density screens. */
 const ICON_PIXEL_RATIO = 2
-const ICON_CANVAS_CSS_PIXELS = 20
-/** Half the diamond's diagonal. */
-const DIAMOND_HALF_CSS_PIXELS = 6.5
-const DIAMOND_HALO_CSS_PIXELS = 2
-const SENSOR_STROKE_CSS_PIXELS = 2
+const ICON_CANVAS_CSS_PIXELS = 26
+/** Half the diamond's diagonal: 18 px across, close to the 24 px note badges without competing. */
+const DIAMOND_HALF_CSS_PIXELS = 9
+const DIAMOND_HALO_CSS_PIXELS = 2.5
+const SENSOR_STROKE_CSS_PIXELS = 2.5
 const REACH_RING_VERTICES = 64
 
 const FALLBACK_STATION_COLOR = '#3f4a5c'
