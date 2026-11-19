@@ -5,6 +5,7 @@ import { useLayerUiStore } from '@/features/layers/layer-ui-store'
 import {
   describeImageAge,
   formatSceneDate,
+  formatSceneDayMonth,
   selectionReasonExplanations,
   selectionReasonLabels,
 } from '@/features/layers/scene-format'
@@ -64,6 +65,22 @@ describe('Imagery controls', () => {
       // Starts with the age; a stale one also carries hidden text ("…, older than 30 days").
       within(panel).getByText(new RegExp(`^${describeImageAge(defaultScene.acquiredAt).label}`)),
     ).toBeInTheDocument()
+  })
+
+  it('picks a scene from its date label too, not only its dot', async () => {
+    const user = userEvent.setup()
+    const { router } = renderRoute('/')
+    const otherScene = sceneManifest.sentinel2Scenes.find(
+      (scene) => scene.sceneId !== sceneManifest.defaultSceneId,
+    )
+    if (!otherScene) return
+
+    const scenes = await screen.findByRole('radiogroup', { name: 'Scenes' })
+    await user.click(within(scenes).getByText(formatSceneDayMonth(otherScene.acquiredAt)))
+
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({ scene: otherScene.sceneId }),
+    )
   })
 
   it('ends the Layers tab with a link to the sources and method on About', async () => {

@@ -80,12 +80,18 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
 
   return (
     <div className="space-y-2.5">
-      <p id={headingId} className="text-sm font-medium text-pretty">
-        {sentinel2Scenes.length} scenes picked from {scenesCoveringArea} passes in the last{' '}
-        {MONTHS_PER_YEAR} months
-      </p>
+      <div className="space-y-0.5">
+        <p id={headingId} className="text-sm font-medium text-pretty">
+          {sentinel2Scenes.length} scenes picked from {scenesCoveringArea} passes in the last{' '}
+          {MONTHS_PER_YEAR} months
+        </p>
+        {/* Says the dots are controls: hollow dots alone read like chart markers. */}
+        <p className="text-xs text-pretty text-muted-foreground">
+          Select a date to view that scene — or press ←→
+        </p>
+      </div>
       <div ref={trackRef} className={cn('relative', hasSecondRow ? 'h-29' : 'h-20')}>
-        {/* The axis, month ticks and labels are drawing only; the radios carry the meaning. */}
+        {/* The axis and month ticks are drawing only; each scene's button carries its label. */}
         <div aria-hidden="true">
           <span className="absolute inset-x-0 top-7.5 h-0.5 rounded-full bg-border" />
           {timelineMonthTicks(searchPeriod).map((tick) => {
@@ -104,40 +110,6 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
               </span>
             )
           })}
-          {timelineScenes.map(({ scene, fraction, cloudLine }, index) => {
-            const placement = labelPlacements[index]
-            const isSelected = scene.sceneId === activeSceneId
-            const left = `${fraction * 100}%`
-            return (
-              <span key={scene.sceneId}>
-                {placement?.row === 1 ? (
-                  <span className="absolute top-10.5 h-10.5 w-px bg-border" style={{ left }} />
-                ) : null}
-                <span
-                  className={cn(
-                    'absolute text-xs leading-tight whitespace-nowrap',
-                    placement?.row === 1 ? 'top-21' : 'top-12.5',
-                    placement?.align === 'center' && '-translate-x-1/2 text-center',
-                    placement?.align === 'end' && '-translate-x-full text-right',
-                    isSelected && 'font-semibold',
-                  )}
-                  style={{ left }}
-                >
-                  <span className="block tabular-nums">
-                    {formatSceneDayMonth(scene.acquiredAt)}
-                  </span>
-                  <span
-                    className={cn(
-                      'block text-[11px] tabular-nums',
-                      isSelected ? 'font-medium' : 'font-normal text-muted-foreground',
-                    )}
-                  >
-                    {cloudLine}
-                  </span>
-                </span>
-              </span>
-            )
-          })}
         </div>
         <RadioGroup
           aria-label="Scenes"
@@ -150,21 +122,60 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
           }}
           className="pointer-events-none absolute inset-0 block"
         >
-          {timelineScenes.map(({ scene, fraction, cloudLine }) => (
-            <RadioPrimitive.Root
-              key={scene.sceneId}
-              value={scene.sceneId}
-              // The tag isn't on the dot label, so screen readers hear it here.
-              aria-label={`${formatSceneDate(scene.acquiredAt)}, ${selectionReasonLabels[scene.selectionReason]}, ${cloudLine}`}
-              className="group/dot pointer-events-auto absolute top-7.75 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
-              style={{ left: `${fraction * 100}%` }}
-            >
-              <span
-                aria-hidden="true"
-                className="size-3 rounded-full border-2 border-foreground bg-background group-data-checked/dot:size-4 group-data-checked/dot:border-primary group-data-checked/dot:bg-primary group-data-checked/dot:ring-2 group-data-checked/dot:ring-primary group-data-checked/dot:ring-offset-2 group-data-checked/dot:ring-offset-background"
-              />
-            </RadioPrimitive.Root>
-          ))}
+          {timelineScenes.map(({ scene, fraction, cloudLine }, index) => {
+            const placement = labelPlacements[index]
+            const isSelected = scene.sceneId === activeSceneId
+            return (
+              <RadioPrimitive.Root
+                key={scene.sceneId}
+                value={scene.sceneId}
+                // The tag isn't on the dot label, so screen readers hear it here.
+                aria-label={`${formatSceneDate(scene.acquiredAt)}, ${selectionReasonLabels[scene.selectionReason]}, ${cloudLine}`}
+                // One target per scene: the dot and its label (positioned from the 28 px dot box,
+                // whose top sits 17 px down the track). Hovering an unselected scene fills its dot
+                // and underlines its label, so the dots read as controls, not chart markers.
+                className={cn(
+                  'group/dot pointer-events-auto absolute top-7.75 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                  '[&:hover_.scene-label]:underline [&:hover_.scene-label]:underline-offset-2',
+                  '[&:not([data-checked]):hover_.scene-cloud]:text-foreground [&:not([data-checked]):hover_.scene-dot]:size-3.5 [&:not([data-checked]):hover_.scene-dot]:bg-muted-foreground',
+                )}
+                style={{ left: `${fraction * 100}%` }}
+              >
+                <span
+                  aria-hidden="true"
+                  className="scene-dot size-3 rounded-full border-2 border-foreground bg-background group-data-checked/dot:size-4 group-data-checked/dot:border-primary group-data-checked/dot:bg-primary group-data-checked/dot:ring-2 group-data-checked/dot:ring-primary group-data-checked/dot:ring-offset-2 group-data-checked/dot:ring-offset-background"
+                />
+                {placement?.row === 1 ? (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-[25px] left-1/2 h-10.5 w-px bg-border"
+                  />
+                ) : null}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'scene-label absolute left-1/2 text-xs leading-tight whitespace-nowrap',
+                    placement?.row === 1 ? 'top-[67px]' : 'top-[33px]',
+                    placement?.align === 'center' && '-translate-x-1/2 text-center',
+                    placement?.align === 'end' && '-translate-x-full text-right',
+                    isSelected && 'font-semibold',
+                  )}
+                >
+                  <span className="block tabular-nums">
+                    {formatSceneDayMonth(scene.acquiredAt)}
+                  </span>
+                  <span
+                    className={cn(
+                      'scene-cloud block text-[11px] tabular-nums',
+                      isSelected ? 'font-medium' : 'font-normal text-muted-foreground',
+                    )}
+                  >
+                    {cloudLine}
+                  </span>
+                </span>
+              </RadioPrimitive.Root>
+            )
+          })}
         </RadioGroup>
       </div>
       <p id={footnoteId} className="text-xs text-pretty text-muted-foreground">
