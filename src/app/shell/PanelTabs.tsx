@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react'
-import { isPanelTab, usePanelTabsStore } from '@/app/shell/panel-tabs-store'
+import { isPanelTab, type PanelTab } from '@/app/shell/panel-tab'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/design-system/components/ui/tabs'
 
 interface PanelTabsRootProps {
   /** Shown on the Notes tab, so people can tell at a glance whether notes exist. */
   notesCount: number
+  /** The open section (the route keeps it in the URL). */
+  activeTab: PanelTab
+  onActiveTabChange: (tab: PanelTab) => void
   /**
    * A small control shown right of the Layers tab's label (the sources-and-method link).
    * It sits beside the tabs, not inside one: a link inside a tab button is invalid HTML and
@@ -29,15 +32,18 @@ interface PanelTabsSectionProps {
  *     <PanelTabs.Notes>…</PanelTabs.Notes>
  *   </PanelTabs>
  */
-function PanelTabsRoot({ notesCount, layersTabAction, children }: PanelTabsRootProps) {
-  const activeTab = usePanelTabsStore((state) => state.activeTab)
-  const setActiveTab = usePanelTabsStore((state) => state.setActiveTab)
-
+function PanelTabsRoot({
+  notesCount,
+  activeTab,
+  onActiveTabChange,
+  layersTabAction,
+  children,
+}: PanelTabsRootProps) {
   return (
     <Tabs
       value={activeTab}
       onValueChange={(value) => {
-        if (isPanelTab(value)) setActiveTab(value)
+        if (isPanelTab(value)) onActiveTabChange(value)
       }}
       // Grows with its content (no flex-1/min-h-0 squeeze), so the panel's own bottom padding
       // lands after the last control instead of being lost under overflowing content.

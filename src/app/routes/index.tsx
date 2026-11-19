@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { PlusIcon } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { PanelTabs } from '@/app/shell/PanelTabs'
-import { usePanelTabsStore } from '@/app/shell/panel-tabs-store'
+import { type PanelTab, panelSearchSchema } from '@/app/shell/panel-tab'
 import { SidePanel } from '@/app/shell/SidePanel'
 import { useSheetStore } from '@/app/shell/sheet-store'
 import { Button } from '@/design-system/components/ui/button'
@@ -59,7 +59,9 @@ import {
 } from '@/features/uncertainty/cloud-mask-schema'
 import { isSmallScreen as isSmallScreenNow, useIsSmallScreen } from '@/lib/small-screen'
 
-const mapRouteSearchSchema = mapSearchSchema.extend(layerSearchSchema.shape)
+const mapRouteSearchSchema = mapSearchSchema
+  .extend(layerSearchSchema.shape)
+  .extend(panelSearchSchema.shape)
 
 /** The app header's height (AppHeader's h-12): where the map starts on screen. */
 const APP_HEADER_HEIGHT_PX = 48
@@ -134,7 +136,7 @@ function MapRoute() {
   const revealRequest = useAnnotationUiStore((state) => state.revealRequest)
   const locateRequest = useAnnotationUiStore((state) => state.locateRequest)
   const setSheetSnap = useSheetStore((state) => state.setSnap)
-  const setActivePanelTab = usePanelTabsStore((state) => state.setActiveTab)
+  const activePanelTab: PanelTab = mapRouteSearch.panel ?? 'layers'
   const noteDraft = useAnnotationUiStore((state) => state.noteDraft)
   const startPlacingNote = useAnnotationUiStore((state) => state.startPlacingNote)
   const placeNoteAt = useAnnotationUiStore((state) => state.placeNoteAt)
@@ -280,6 +282,15 @@ function MapRoute() {
         ...previousSearch,
         imagery: nextImagerySource === 'landsat' ? 'landsat' : undefined,
       }),
+      replace: true,
+      resetScroll: false,
+    })
+  }
+
+  // The open panel tab is in the URL, so a shared link opens the same tab.
+  const setActivePanelTab = (tab: PanelTab) => {
+    navigate({
+      search: (previousSearch) => ({ ...previousSearch, panel: tab === 'notes' ? tab : undefined }),
       replace: true,
       resetScroll: false,
     })
@@ -460,7 +471,12 @@ function MapRoute() {
         </MapView>
       </div>
       <SidePanel>
-        <PanelTabs notesCount={annotations.length} layersTabAction={<MethodLink />}>
+        <PanelTabs
+          notesCount={annotations.length}
+          activeTab={activePanelTab}
+          onActiveTabChange={setActivePanelTab}
+          layersTabAction={<MethodLink />}
+        >
           <PanelTabs.Layers>
             {/* Its own groups: Now viewing, Sensor and Scenes. */}
             <ImageryControls
