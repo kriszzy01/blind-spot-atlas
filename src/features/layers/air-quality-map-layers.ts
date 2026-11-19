@@ -1,11 +1,19 @@
 import type { GeoJSONSource, Map as MaplibreMap } from 'maplibre-gl'
+import { DEMO_BBOX } from '@/app/config'
 import { ANNOTATION_MARKER_LAYER_ID } from '@/features/annotations/annotation-map-layers'
-import { stationReadingOn } from '@/features/layers/openaq-stations'
+import {
+  isSquareReached,
+  reachTouchesStudyArea,
+  stationReadingOn,
+  stationsWithReachOn,
+} from '@/features/layers/openaq-stations'
 import type { AirQualityManifest } from '@/features/layers/openaq-stations-schema'
 import { parseDashArray, readToken } from '@/features/map/map-chrome'
 import { COLOR_SCHEME_CHANGE_EVENT } from '@/lib/color-scheme'
 import { circleRing } from '@/lib/geo'
+import { buildGridGapFeatures } from '@/lib/grid-gaps'
 import { oklchToHex } from '@/lib/oklch'
+import { STUDY_GRID_CELL_METERS } from '@/lib/study-grid'
 
 /**
  * Air-quality stations on the map, drawn with MapLibre: a diamond per station (filled for a
@@ -16,6 +24,12 @@ import { oklchToHex } from '@/lib/oklch'
  * click (or tap) for its card; the hovered or selected station's ring draws stronger, so
  * overlapping rings can be told apart. Keyboard and screen-reader access is the station list
  * in the panel's data card.
+ *
+ * In the Blind spots view the layer leads with its own gap: only stations whose ring (the one
+ * they'd have when reporting) touches the study area stay; silent ones stand out and reporting
+ * ones fade back; and the study grid's squares beyond every reporting station's reach get a
+ * faint tint with a dashed outer edge, "air not measured". The panel and legend count the same
+ * squares, so the map and the figures match.
  */
 
 export const AIR_QUALITY_STATION_SOURCE_ID = 'atlas-air-quality-stations'
@@ -24,6 +38,11 @@ export const AIR_QUALITY_REACH_SOURCE_ID = 'atlas-air-quality-reach'
 export const AIR_QUALITY_REACH_EDGE_LAYER_ID = 'atlas-air-quality-reach-edge'
 /** A light line under the dashes, so the ring reads on dark imagery as well as the basemap. */
 export const AIR_QUALITY_REACH_CASING_LAYER_ID = 'atlas-air-quality-reach-casing'
+/** Blind spots view: the study grid's squares beyond every reporting station's reach. */
+export const AIR_NOT_MEASURED_SOURCE_ID = 'atlas-air-not-measured'
+export const AIR_NOT_MEASURED_EDGE_SOURCE_ID = 'atlas-air-not-measured-edge'
+export const AIR_NOT_MEASURED_FILL_LAYER_ID = 'atlas-air-not-measured-fill'
+export const AIR_NOT_MEASURED_EDGE_LAYER_ID = 'atlas-air-not-measured-edge'
 const MONITOR_ICON_ID = 'atlas-air-quality-monitor'
 const SENSOR_ICON_ID = 'atlas-air-quality-sensor'
 
@@ -46,12 +65,12 @@ const REACH_EDGE_WIDTH = 1.25
 const REACH_CASING_WIDTH = 2.5
 const HOVERED_REACH_EDGE_WIDTH = 2.25
 const HOVERED_REACH_CASING_WIDTH = 4
-/**
- * In the Blind spots view, a station outside the study area is muted by the out-of-range
- * veil; its whole ring fades to about the same strength, the part inside the study area too,
- * so ring and diamond match. Still drawn: that reach counts toward the area's coverage.
- */
-const MUTED_REACH_OPACITY = 0.35
+/** Blind spots view: reporting stations and their rings fade back; silent ones stand out. */
+const FADED_STATION_OPACITY = 0.45
+const FADED_REACH_OPACITY = 0.35
+const SILENT_STAND_OUT_SIZE = 1.2
+const FALLBACK_NOT_MEASURED_FILL = '#3f4a5c1a'
+const FALLBACK_NOT_MEASURED_EDGE = '#3f4a5cb3'
 
 type FeatureStateFlag = ['boolean', ['feature-state', string], boolean]
 
@@ -76,17 +95,24 @@ const FALLBACK_REACH_DASH: [number, number] = [3, 3]
 export interface AirQualityMapFeatures {
   stations: GeoJSON.FeatureCollection<GeoJSON.Point>
   reach: GeoJSON.FeatureCollection<GeoJSON.Polygon>
+  /** The squares beyond every reporting station's reach, and their patches' outer edge. */
+  notMeasured: GeoJSON.FeatureCollection<GeoJSON.Polygon>
+  notMeasuredEdges: GeoJSON.FeatureCollection<GeoJSON.MultiLineString>
 }
 
 export interface AirQualityLayersHandle {
   /** Draws these stations and their assumed reach; null hides them. */
   setManifest(manifest: AirQualityManifest | null, sceneId: string): void
   /**
-   * Moves the station layers just beneath this layer, keeping their order. Used to put them
-   * under the Blind spots view's out-of-range veil, which arrives after them.
+   * Moves the rings and "air not measured" squares just beneath this layer, keeping their
+   * order: under the Blind spots view's out-of-range veil, which arrives after them. The
+   * diamonds stay on top.
    */
   placeBeneath(beforeLayerId: string): void
-  /** In the Blind spots view, fades the rings of stations outside the study area. */
+  /**
+   * The Blind spots view: keep only stations whose ring touches the study area, let silent ones
+   * stand out and reporting ones fade, and show the "air not measured" squares.
+   */
   setBlindSpotsView(isOn: boolean): void
   /** Draws the selected station's ring strong, as while hovered; null clears it. */
   setSelectedStation(locationId: number | null): void
@@ -97,6 +123,8 @@ export interface AirQualityLayersHandle {
 const emptyFeatures = (): AirQualityMapFeatures => ({
   stations: { type: 'FeatureCollection', features: [] },
   reach: { type: 'FeatureCollection', features: [] },
+  notMeasured: { type: 'FeatureCollection', features: [] },
+  notMeasuredEdges: { type: 'FeatureCollection', features: [] },
 })
 
 /**
@@ -113,11 +141,14 @@ export function buildAirQualityMapFeatures(
     const { status } = stationReadingOn(station, sceneId)
     if (status === 'not-running-yet') continue
     const isSilent = status === 'silent'
+    const touchesStudyArea = reachTouchesStudyArea(station, manifest)
     features.stations.features.push({
       type: 'Feature',
       properties: {
         locationId: station.locationId,
         iconId: stationIconId(station.isReferenceMonitor, isSilent),
+        isSilent,
+        touchesStudyArea,
       },
       geometry: { type: 'Point', coordinates: [...station.position] },
     })
@@ -125,10 +156,7 @@ export function buildAirQualityMapFeatures(
     if (isSilent) continue
     features.reach.features.push({
       type: 'Feature',
-      properties: {
-        locationId: station.locationId,
-        isOutsideStudyArea: station.distanceToStudyAreaMeters > 0,
-      },
+      properties: { locationId: station.locationId, touchesStudyArea },
       geometry: {
         type: 'Polygon',
         coordinates: [
@@ -137,6 +165,20 @@ export function buildAirQualityMapFeatures(
       },
     })
   }
+  // The same squares the coverage figures count: beyond every station with a reading.
+  const isReached = isSquareReached(
+    stationsWithReachOn(manifest, sceneId),
+    manifest.assumedReachMeters,
+    DEMO_BBOX,
+    STUDY_GRID_CELL_METERS,
+  )
+  const gaps = buildGridGapFeatures(
+    (column, row) => !isReached(column, row),
+    DEMO_BBOX,
+    STUDY_GRID_CELL_METERS,
+  )
+  features.notMeasured = gaps.squares
+  features.notMeasuredEdges = gaps.edges
   return features
 }
 
@@ -148,11 +190,18 @@ function stationIconId(isMonitor: boolean, isSilent: boolean): string {
   return `${isMonitor ? MONITOR_ICON_ID : SENSOR_ICON_ID}${isSilent ? '-silent' : ''}`
 }
 
+/** The Blind spots view's silent look: struck through at full strength, not muted. */
+const STAND_OUT_ICON_SUFFIX = '-strong'
+
 /**
  * A diamond with a halo: filled for a monitor, hollow (halo inside) for a sensor. A station
  * silent that day is muted and struck through, so silence reads by shape, not colour alone.
  */
-function drawStationIcon(isMonitor: boolean, isSilent: boolean): ImageData | null {
+function drawStationIcon(
+  isMonitor: boolean,
+  isSilent: boolean,
+  isStandingOut = false,
+): ImageData | null {
   const ratio = ICON_PIXEL_RATIO
   const size = ICON_CANVAS_CSS_PIXELS * ratio
   const context = document.createElement('canvas').getContext('2d')
@@ -160,9 +209,10 @@ function drawStationIcon(isMonitor: boolean, isSilent: boolean): ImageData | nul
   context.canvas.width = size
   context.canvas.height = size
   const centre = size / 2
-  const stationColor = isSilent
-    ? tokenHex('--air-quality-station-silent', FALLBACK_SILENT_STATION_COLOR)
-    : tokenHex('--air-quality-station', FALLBACK_STATION_COLOR)
+  const stationColor =
+    isSilent && !isStandingOut
+      ? tokenHex('--air-quality-station-silent', FALLBACK_SILENT_STATION_COLOR)
+      : tokenHex('--air-quality-station', FALLBACK_STATION_COLOR)
   const haloColor = tokenHex('--air-quality-station-halo', FALLBACK_STATION_HALO)
   const traceDiamond = (halfDiagonal: number) => {
     context.beginPath()
@@ -203,9 +253,13 @@ function drawStationIcon(isMonitor: boolean, isSilent: boolean): ImageData | nul
 /** Adds or replaces the station icons (replacing is how they follow the theme). */
 function setStationIcons(map: MaplibreMap): void {
   for (const isMonitor of [true, false]) {
-    for (const isSilent of [false, true]) {
-      const iconId = stationIconId(isMonitor, isSilent)
-      const icon = drawStationIcon(isMonitor, isSilent)
+    for (const [isSilent, isStandingOut] of [
+      [false, false],
+      [true, false],
+      [true, true],
+    ] as const) {
+      const iconId = `${stationIconId(isMonitor, isSilent)}${isStandingOut ? STAND_OUT_ICON_SUFFIX : ''}`
+      const icon = drawStationIcon(isMonitor, isSilent, isStandingOut)
       if (!icon) continue
       if (map.hasImage(iconId)) {
         map.removeImage(iconId)
@@ -217,6 +271,22 @@ function setStationIcons(map: MaplibreMap): void {
 
 function applyAirQualityColors(map: MaplibreMap): void {
   setStationIcons(map)
+  map.setPaintProperty(
+    AIR_NOT_MEASURED_FILL_LAYER_ID,
+    'fill-color',
+    tokenHex('--ground-gap-air-fill', FALLBACK_NOT_MEASURED_FILL),
+  )
+  map.setPaintProperty(
+    AIR_NOT_MEASURED_EDGE_LAYER_ID,
+    'line-color',
+    tokenHex('--ground-gap-air-edge', FALLBACK_NOT_MEASURED_EDGE),
+  )
+  // Dashed like the reach rings, so it reads as air without relying on colour.
+  map.setPaintProperty(
+    AIR_NOT_MEASURED_EDGE_LAYER_ID,
+    'line-dasharray',
+    parseDashArray(readToken('--air-quality-reach-dash')) ?? FALLBACK_REACH_DASH,
+  )
   map.setPaintProperty(
     AIR_QUALITY_REACH_CASING_LAYER_ID,
     'line-color',
@@ -256,7 +326,28 @@ export function addAirQualityLayers(
     onSelect,
   }: { onHover: (locationId: number | null) => void; onSelect: (locationId: number) => void },
 ): AirQualityLayersHandle {
-  const { stations, reach } = emptyFeatures()
+  const { stations, reach, notMeasured, notMeasuredEdges } = emptyFeatures()
+  // The "air not measured" squares sit under the rings and stations; hidden until the view.
+  map.addSource(AIR_NOT_MEASURED_SOURCE_ID, { type: 'geojson', data: notMeasured })
+  map.addSource(AIR_NOT_MEASURED_EDGE_SOURCE_ID, { type: 'geojson', data: notMeasuredEdges })
+  map.addLayer({
+    id: AIR_NOT_MEASURED_FILL_LAYER_ID,
+    type: 'fill',
+    source: AIR_NOT_MEASURED_SOURCE_ID,
+    layout: { visibility: 'none' },
+    paint: { 'fill-color': FALLBACK_NOT_MEASURED_FILL, 'fill-antialias': false },
+  })
+  map.addLayer({
+    id: AIR_NOT_MEASURED_EDGE_LAYER_ID,
+    type: 'line',
+    source: AIR_NOT_MEASURED_EDGE_SOURCE_ID,
+    layout: { visibility: 'none' },
+    paint: {
+      'line-color': FALLBACK_NOT_MEASURED_EDGE,
+      'line-width': 1.25,
+      'line-dasharray': FALLBACK_REACH_DASH,
+    },
+  })
   // promoteId lets a ring carry the "hovered" feature state under its station's id.
   map.addSource(AIR_QUALITY_REACH_SOURCE_ID, {
     type: 'geojson',
@@ -367,26 +458,64 @@ export function addAirQualityLayers(
       const features = manifest ? buildAirQualityMapFeatures(manifest, sceneId) : emptyFeatures()
       map.getSource<GeoJSONSource>(AIR_QUALITY_STATION_SOURCE_ID)?.setData(features.stations)
       map.getSource<GeoJSONSource>(AIR_QUALITY_REACH_SOURCE_ID)?.setData(features.reach)
+      map.getSource<GeoJSONSource>(AIR_NOT_MEASURED_SOURCE_ID)?.setData(features.notMeasured)
+      map
+        .getSource<GeoJSONSource>(AIR_NOT_MEASURED_EDGE_SOURCE_ID)
+        ?.setData(features.notMeasuredEdges)
       // New data: the selection's feature state is re-applied under the same id.
       setSelectedLocation(selectedLocationId)
     },
     setSelectedStation: setSelectedLocation,
     setBlindSpotsView: (isOn) => {
-      for (const layerId of [AIR_QUALITY_REACH_CASING_LAYER_ID, AIR_QUALITY_REACH_EDGE_LAYER_ID]) {
-        map.setPaintProperty(
-          layerId,
-          'line-opacity',
-          isOn ? ['case', ['get', 'isOutsideStudyArea'], MUTED_REACH_OPACITY, 1] : 1,
-        )
+      // Only stations whose ring touches the study area stay, silent or reporting.
+      const touchesFilter = isOn ? ['==', ['get', 'touchesStudyArea'], true] : null
+      for (const layerId of [
+        AIR_QUALITY_REACH_CASING_LAYER_ID,
+        AIR_QUALITY_REACH_EDGE_LAYER_ID,
+        AIR_QUALITY_STATION_LAYER_ID,
+      ]) {
+        map.setFilter(layerId, touchesFilter as Parameters<typeof map.setFilter>[1])
+        if (layerId !== AIR_QUALITY_STATION_LAYER_ID) {
+          map.setPaintProperty(layerId, 'line-opacity', isOn ? FADED_REACH_OPACITY : 1)
+        }
+      }
+      // Silent stations are the gap: full strength and a little larger; reporting ones fade.
+      map.setLayoutProperty(
+        AIR_QUALITY_STATION_LAYER_ID,
+        'icon-image',
+        isOn
+          ? [
+              'case',
+              ['get', 'isSilent'],
+              ['concat', ['get', 'iconId'], STAND_OUT_ICON_SUFFIX],
+              ['get', 'iconId'],
+            ]
+          : ['get', 'iconId'],
+      )
+      map.setLayoutProperty(
+        AIR_QUALITY_STATION_LAYER_ID,
+        'icon-size',
+        isOn ? ['case', ['get', 'isSilent'], SILENT_STAND_OUT_SIZE, 1] : 1,
+      )
+      map.setPaintProperty(
+        AIR_QUALITY_STATION_LAYER_ID,
+        'icon-opacity',
+        isOn ? ['case', ['get', 'isSilent'], 1, FADED_STATION_OPACITY] : 1,
+      )
+      for (const layerId of [AIR_NOT_MEASURED_FILL_LAYER_ID, AIR_NOT_MEASURED_EDGE_LAYER_ID]) {
+        map.setLayoutProperty(layerId, 'visibility', isOn ? 'visible' : 'none')
       }
     },
     placeBeneath: (beforeLayerId) => {
       if (!map.getLayer(beforeLayerId)) return
       // Bottom to top, each moved just under the target, so they keep their own order.
+      // The diamonds stay above the veil: in the Blind spots view only stations whose ring
+      // touches the study area remain, and a silent one just outside must still stand out.
       for (const layerId of [
+        AIR_NOT_MEASURED_FILL_LAYER_ID,
+        AIR_NOT_MEASURED_EDGE_LAYER_ID,
         AIR_QUALITY_REACH_CASING_LAYER_ID,
         AIR_QUALITY_REACH_EDGE_LAYER_ID,
-        AIR_QUALITY_STATION_LAYER_ID,
       ]) {
         map.moveLayer(layerId, beforeLayerId)
       }

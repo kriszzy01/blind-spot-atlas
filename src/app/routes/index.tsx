@@ -21,7 +21,12 @@ import { DownloadNotesButton } from '@/features/annotations/DownloadNotesButton'
 import { AirQualityControls } from '@/features/layers/AirQualityControls'
 import { copernicusModifiedNotice, usgsImageCredit } from '@/features/layers/data-card-sources'
 import { GbifControls } from '@/features/layers/GbifControls'
-import { gbifCredit, gbifManifest } from '@/features/layers/gbif-records'
+import {
+  gbifCredit,
+  gbifManifest,
+  gbifWindowFor,
+  squaresWithRecordsPercent,
+} from '@/features/layers/gbif-records'
 import { ImageryControls } from '@/features/layers/ImageryControls'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { LayerGroup } from '@/features/layers/LayerGroup'
@@ -32,6 +37,7 @@ import {
   airQualityCredit,
   airQualityManifest,
   formatMeters,
+  reachedPercentOn,
   stationReadingOn,
 } from '@/features/layers/openaq-stations'
 import { usePixelGrid } from '@/features/layers/pixel-grid'
@@ -353,6 +359,23 @@ function MapRoute() {
     })
   }
 
+  // The Blind spots view's ground gaps, counted on the same squares the map draws.
+  const groundGaps = useMemo(() => {
+    if (!isBlindSpotsView || (!isAirQualityShown && !isGbifShown)) return null
+    const gbifWindow = gbifWindowFor(gbifManifest, stationsImage.sceneId)
+    return {
+      airNotMeasuredPercent: isAirQualityShown
+        ? 100 - reachedPercentOn(airQualityManifest, stationsImage.sceneId)
+        : null,
+      wildlifeNoRecordsPercent: isGbifShown
+        ? 100 - squaresWithRecordsPercent(gbifManifest, gbifWindow)
+        : null,
+      isRecentWindow:
+        new Date(stationsImage.acquiredAt).getUTCFullYear() >=
+        gbifManifest.publishingDelay.currentYear,
+    }
+  }, [isBlindSpotsView, isAirQualityShown, isGbifShown, stationsImage])
+
   const handleGbifChange = (isShown: boolean) => {
     // A card or outline would point at a square no longer on the map.
     if (!isShown) clearSquareSelection()
@@ -595,6 +618,7 @@ function MapRoute() {
                   ? `Within ${gbifManifest.windowHalfDays} days of ${formatSceneDate(stationsImage.acquiredAt)}`
                   : null
               }
+              groundGaps={groundGaps}
               hasSilentStation={airQualityManifest.stations.some(
                 (station) => stationReadingOn(station, stationsImage.sceneId).status === 'silent',
               )}

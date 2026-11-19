@@ -118,6 +118,43 @@ describe('MapLegend', () => {
     ).toBeInTheDocument()
   })
 
+  it('names the gaps on the ground, with their shares, only in the Blind spots view', () => {
+    const groundGaps = {
+      airNotMeasuredPercent: 88,
+      wildlifeNoRecordsPercent: 86,
+      isRecentWindow: true,
+    }
+    const { rerender } = render(
+      <MapLegend
+        activeImagery={sentinel2}
+        arePixelsEnlarged={false}
+        maskGrammar={noMask}
+        hasAnnotations={false}
+        groundGaps={groundGaps}
+      />,
+    )
+    expect(screen.queryByText('Not measured on the ground')).not.toBeInTheDocument()
+
+    rerender(
+      <MapLegend
+        activeImagery={sentinel2}
+        arePixelsEnlarged={false}
+        maskGrammar={noMask}
+        hasAnnotations={false}
+        groundGaps={groundGaps}
+        isBlindSpotsView
+      />,
+    )
+    expect(screen.getByText('Not measured on the ground')).toBeInTheDocument()
+    expect(screen.getByText(/^Air not measured/)).toHaveTextContent(
+      'Air not measured · 88% of the area',
+    )
+    expect(screen.getByText(/^No wildlife records published for this window/)).toHaveTextContent(
+      'No wildlife records published for this window · 86%',
+    )
+    expect(screen.getByText(/Recent records are still being published/)).toBeInTheDocument()
+  })
+
   it('names out of range and the note filter only in the Blind spots view', () => {
     const { rerender } = render(
       <MapLegend

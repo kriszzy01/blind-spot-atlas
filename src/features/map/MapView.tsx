@@ -288,6 +288,7 @@ export function MapView({
     isBlindSpotsViewRef.current = isBlindSpotsView
     mapChromeRef.current?.setBlindSpotsView(isBlindSpotsView)
     airQualityLayersRef.current?.setBlindSpotsView(isBlindSpotsView)
+    gbifLayersRef.current?.setBlindSpotsView(isBlindSpotsView)
   }, [isBlindSpotsView])
 
   useEffect(() => {
@@ -559,6 +560,7 @@ export function MapView({
         })
         gbifLayersRef.current.setManifest(gbifManifestRef.current, airQualitySceneIdRef.current)
         gbifLayersRef.current.setSelectedSquare(selectedSquareIndexRef.current)
+        gbifLayersRef.current.setBlindSpotsView(isBlindSpotsViewRef.current)
       } catch {
         // The data card still states every count.
       }
@@ -604,10 +606,9 @@ export function MapView({
               mapChromeRef.current.setPixelGrid(pixelGridRef.current)
               mapChromeRef.current.setCloudMask(cloudMaskRef.current)
               mapChromeRef.current.setBlindSpotsView(isBlindSpotsViewRef.current)
-              // Stations go under the out-of-range veil, so the Blind spots view mutes them
-              // outside the study area like everything else there (and above the dimming veil,
-              // so rings inside it stay clear).
-              // Squares first, then stations: each moves just under the veil, so stations stay on top.
+              // Wildlife squares, reach rings and the ground-gap squares go under the out-of-range
+              // veil (and above the dimming veil, so the study area stays clear). Wildlife first,
+              // then air, so the rings draw over the squares; station diamonds stay on top.
               gbifLayersRef.current?.placeBeneath(OUT_OF_RANGE_LAYER_ID)
               airQualityLayersRef.current?.placeBeneath(OUT_OF_RANGE_LAYER_ID)
               anchorLayerId = CHROME_ANCHOR_LAYER_ID

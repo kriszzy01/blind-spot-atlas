@@ -5,11 +5,15 @@
 export function StationSwatch({
   isMonitor,
   isSilent = false,
+  isStandingOut = false,
 }: {
   isMonitor: boolean
   isSilent?: boolean
+  /** The Blind spots view's look: a silent station at full strength, as on the map there. */
+  isStandingOut?: boolean
 }) {
-  const color = isSilent ? 'var(--air-quality-station-silent)' : 'var(--air-quality-station)'
+  const color =
+    isSilent && !isStandingOut ? 'var(--air-quality-station-silent)' : 'var(--air-quality-station)'
   return (
     <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5 shrink-0">
       <path

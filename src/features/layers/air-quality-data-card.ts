@@ -4,12 +4,12 @@ import {
   describeReportedCount,
   describeStationCounts,
   formatMeters,
+  reachedPercentOn,
   type StationsImage,
-  shareOfAreaWithinReach,
-  stationsWithReachOn,
 } from '@/features/layers/openaq-stations'
 import type { AirQualityManifest } from '@/features/layers/openaq-stations-schema'
 import { formatSceneDate } from '@/features/layers/scene-format'
+import { STUDY_GRID_CELL_METERS } from '@/lib/study-grid'
 
 /** "a, b and c". */
 function joinWithAnd(items: readonly string[]): string {
@@ -37,12 +37,7 @@ export function buildAirQualityDataCard(
   const sensorCount = stations.length - monitorCount
   const reach = formatMeters(manifest.assumedReachMeters)
   const imageDate = formatSceneDate(image.acquiredAt)
-  const reachedPercent = Math.round(
-    shareOfAreaWithinReach(
-      stationsWithReachOn(manifest, image.sceneId),
-      manifest.assumedReachMeters,
-    ) * 100,
-  )
+  const reachedPercent = reachedPercentOn(manifest, image.sceneId)
   const firstReadingSensorId = stations.find(
     (station) => station.readingSensorId !== null,
   )?.readingSensorId
@@ -128,7 +123,7 @@ export function buildAirQualityDataCard(
       },
       {
         term: 'Assumed reach',
-        value: `a fixed ${reach} ring around each station that reported, our simplification, not a property of the station. On ${imageDate}, ${reachedPercent}% of the study area lies inside a ring; the rest is not measured at all`,
+        value: `a fixed ${reach} ring around each station that reported, our simplification, not a property of the station. On ${imageDate}, ${reachedPercent}% of the study area lies inside a ring; the rest is not measured at all. Counted on the study area's ${formatMeters(STUDY_GRID_CELL_METERS)} grid: a square counts as reached when its centre is within ${reach} of a station that reported, the same squares the Blind spots view shows`,
         sourceIds: ['reach-rule', 'readings'],
         needsVerification: false,
       },

@@ -23,7 +23,7 @@ describe('buildAirQualityDataCard', () => {
 
   it('calls the ring our simplification and says how much of the area is left unmeasured', () => {
     expect(field('Assumed reach')?.value).toMatch(
-      /^a fixed 1 km ring around each station that reported, our simplification, not a property of the station\. On 08 Aug 2026, \d+% of the study area lies inside a ring; the rest is not measured at all$/,
+      /^a fixed 1 km ring around each station that reported, our simplification, not a property of the station\. On 08 Aug 2026, \d+% of the study area lies inside a ring; the rest is not measured at all\. Counted on the study area's 100 m grid: a square counts as reached when its centre is within 1 km of a station that reported, the same squares the Blind spots view shows$/,
     )
   })
 

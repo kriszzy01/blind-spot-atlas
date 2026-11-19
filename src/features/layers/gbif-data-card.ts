@@ -7,6 +7,7 @@ import {
   gbifSquareCount,
   gbifWindowFor,
   isWindowCutShort,
+  squaresWithRecordsPercent,
 } from '@/features/layers/gbif-records'
 import { type GbifManifest, gbifLicences } from '@/features/layers/gbif-records-schema'
 import type { StationsImage } from '@/features/layers/openaq-stations'
@@ -24,7 +25,7 @@ const CITED_DATASET_COUNT = 3
 export function buildGbifDataCard(manifest: GbifManifest, image: StationsImage): DataCardContent {
   const window = gbifWindowFor(manifest, image.sceneId)
   const squareCount = gbifSquareCount(manifest)
-  const squarePercent = Math.round((window.cells.length / squareCount) * 100)
+  const squarePercent = squaresWithRecordsPercent(manifest, window)
   const accessDate = formatSceneDate(manifest.generatedAt)
   const cutShort = isWindowCutShort(manifest, window, image.acquiredAt)
   const { publishingDelay, excludedTreeRegister } = manifest

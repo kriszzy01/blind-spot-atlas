@@ -7,40 +7,78 @@ import {
 } from '@/features/layers/openaq-stations-schema'
 import { formatSceneDate } from '@/features/layers/scene-format'
 import { distanceMeters } from '@/lib/geo'
+import { cellCentre, gridSize, STUDY_GRID_CELL_METERS } from '@/lib/study-grid'
 import airQualityManifestJson from '../../../data/openaq-stations.json'
 
 /** The build-time station snapshot (data/openaq-stations.json), validated once at load. */
 export const airQualityManifest = airQualityManifestSchema.parse(airQualityManifestJson)
 
-/** Points per side of the grid that samples the study area for the share within reach. */
-const REACH_SAMPLES_PER_SIDE = 100
+/**
+ * Whether each square of the study grid is reached: its centre lies within `reachMeters` of
+ * any of these stations. The same squares the Blind spots view draws as "air not measured", so
+ * the map and every coverage figure always agree.
+ */
+export function isSquareReached(
+  stations: readonly AirQualityStation[],
+  reachMeters: number,
+  studyArea: BoundingBox = DEMO_BBOX,
+  cellMeters = STUDY_GRID_CELL_METERS,
+): (column: number, row: number) => boolean {
+  const { columnCount, rowCount } = gridSize(studyArea, cellMeters)
+  const reached = new Set<number>()
+  for (let row = 0; row < rowCount; row++) {
+    for (let column = 0; column < columnCount; column++) {
+      const centre = cellCentre(column, row, studyArea, cellMeters)
+      if (stations.some((station) => distanceMeters(station.position, centre) <= reachMeters)) {
+        reached.add(row * columnCount + column)
+      }
+    }
+  }
+  return (column, row) => reached.has(row * columnCount + column)
+}
 
 /**
- * The share (0–1) of the study area within `reachMeters` of any station, sampled on an even
- * grid of points. With no stations it is 0: nothing here is measured.
+ * The share (0–1) of the study grid's squares reached by these stations (see isSquareReached).
+ * With no stations it is 0: nothing here is measured.
  */
 export function shareOfAreaWithinReach(
   stations: readonly AirQualityStation[],
   reachMeters: number,
   studyArea: BoundingBox = DEMO_BBOX,
-  samplesPerSide = REACH_SAMPLES_PER_SIDE,
+  cellMeters = STUDY_GRID_CELL_METERS,
 ): number {
-  const [west, south, east, north] = studyArea
+  const { columnCount, rowCount } = gridSize(studyArea, cellMeters)
+  const isReached = isSquareReached(stations, reachMeters, studyArea, cellMeters)
   let reachedCount = 0
-  for (let column = 0; column < samplesPerSide; column++) {
-    for (let row = 0; row < samplesPerSide; row++) {
-      const samplePoint: [number, number] = [
-        west + ((column + 0.5) / samplesPerSide) * (east - west),
-        south + ((row + 0.5) / samplesPerSide) * (north - south),
-      ]
-      if (
-        stations.some((station) => distanceMeters(station.position, samplePoint) <= reachMeters)
-      ) {
-        reachedCount++
-      }
+  for (let row = 0; row < rowCount; row++) {
+    for (let column = 0; column < columnCount; column++) {
+      if (isReached(column, row)) reachedCount++
     }
   }
-  return reachedCount / samplesPerSide ** 2
+  return reachedCount / (columnCount * rowCount)
+}
+
+/**
+ * The whole-number share of the study area within reach of a station that reported around this
+ * image. The row, card and legend all use it, so "covers 12%" and "not measured 88%" add up.
+ */
+export function reachedPercentOn(manifest: AirQualityManifest, sceneId: string): number {
+  return Math.round(
+    shareOfAreaWithinReach(stationsWithReachOn(manifest, sceneId), manifest.assumedReachMeters) *
+      100,
+  )
+}
+
+/**
+ * Whether the station's ring (the one it has when it reports) touches the study area. In the
+ * Blind spots view only these stay on the map, silent ones included: they could have measured
+ * here.
+ */
+export function reachTouchesStudyArea(
+  station: AirQualityStation,
+  manifest: AirQualityManifest,
+): boolean {
+  return station.distanceToStudyAreaMeters < manifest.assumedReachMeters
 }
 
 /** "1 km", "500 m": a reach or margin for display, never split between number and unit. */

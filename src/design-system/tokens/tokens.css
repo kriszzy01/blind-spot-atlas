@@ -116,6 +116,14 @@
   --gbif-record: oklch(0.45 0.13 340);
   /* The hovered or selected square's outline: darker than any fill step. */
   --gbif-record-outline: oklch(0.3 0.1 340);
+  /* Blind spots view: gaps on the ground, apart from the satellite's hatch and dots. A faint
+     tint in the layer's own hue, with only the outer edge of each patch drawn: dashed for "air
+     not measured" (like the reach rings), solid for "no wildlife records", so the two differ by
+     line as well as colour when both are on. */
+  --ground-gap-air-fill: oklch(0.36 0.04 250 / 0.1);
+  --ground-gap-air-edge: oklch(0.36 0.04 250 / 0.75);
+  --ground-gap-wildlife-fill: oklch(0.45 0.13 340 / 0.1);
+  --ground-gap-wildlife-edge: oklch(0.45 0.13 340 / 0.75);
   /* A station silent on the chosen date: muted and struck through, with no ring. */
   --air-quality-station-silent: oklch(0.68 0.01 250);
   --air-quality-reach-edge: oklch(0.36 0.04 250 / 0.8);
@@ -200,6 +208,10 @@
   --air-quality-station-silent: oklch(0.58 0.01 250);
   --gbif-record: oklch(0.72 0.14 340);
   --gbif-record-outline: oklch(0.9 0.08 340);
+  --ground-gap-air-fill: oklch(0.86 0.03 250 / 0.12);
+  --ground-gap-air-edge: oklch(0.86 0.03 250 / 0.75);
+  --ground-gap-wildlife-fill: oklch(0.72 0.14 340 / 0.12);
+  --ground-gap-wildlife-edge: oklch(0.72 0.14 340 / 0.75);
   --air-quality-reach-edge: oklch(0.86 0.03 250 / 0.85);
   --air-quality-reach-casing: oklch(0.15 0 0 / 0.6);
 }

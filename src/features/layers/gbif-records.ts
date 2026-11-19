@@ -45,6 +45,14 @@ export function gbifSquareCount(manifest: GbifManifest): number {
   return manifest.columnCount * manifest.rowCount
 }
 
+/**
+ * The whole-number share of the study area's squares holding a record in the window. The card
+ * and legend both use it, so "2% hold a record" and "98% no records" add up.
+ */
+export function squaresWithRecordsPercent(manifest: GbifManifest, window: GbifWindow): number {
+  return Math.round((window.cells.length / gbifSquareCount(manifest)) * 100)
+}
+
 /** "1,394": counts read better grouped. */
 export function formatCount(count: number): string {
   return count.toLocaleString('en-GB')

@@ -9,13 +9,12 @@ import {
   describeStationReading,
   formatMeters,
   formatStationDistance,
+  reachedPercentOn,
   SENSOR_PRECISION_NOTE,
   type StationsImage,
-  shareOfAreaWithinReach,
   stationDisplayName,
   stationKindLabel,
   stationReadingOn,
-  stationsWithReachOn,
 } from '@/features/layers/openaq-stations'
 import type { AirQualityManifest } from '@/features/layers/openaq-stations-schema'
 import { StationSwatch } from '@/features/layers/StationSwatch'
@@ -65,13 +64,7 @@ export function AirQualityControls({
   // Both sample the study area on a grid; the map route re-renders on every pan, so keep them.
   // Only stations with a reading that day count: a silent station has no reach.
   const reachedPercent = useMemo(
-    () =>
-      Math.round(
-        shareOfAreaWithinReach(
-          stationsWithReachOn(manifest, image.sceneId),
-          manifest.assumedReachMeters,
-        ) * 100,
-      ),
+    () => reachedPercentOn(manifest, image.sceneId),
     [manifest, image.sceneId],
   )
   const dataCard = useMemo(() => buildAirQualityDataCard(manifest, image), [manifest, image])

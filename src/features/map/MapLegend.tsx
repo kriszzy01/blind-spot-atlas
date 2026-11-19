@@ -38,6 +38,16 @@ interface MapLegendProps {
   hasSilentStation?: boolean
   /** While the wildlife records are on: their window, e.g. "24 Jul – 23 Aug 2026"; else null. */
   gbifWindowLabel?: string | null
+  /**
+   * Blind spots view only: the gaps on the ground, as shares of the study grid's squares (the
+   * same squares the map draws); null for a layer that is off.
+   */
+  groundGaps?: {
+    airNotMeasuredPercent: number | null
+    wildlifeNoRecordsPercent: number | null
+    /** The image is from this year, whose records are still being published. */
+    isRecentWindow: boolean
+  } | null
   /** Controls shown left of the legend button, on the same row (Add a note, Blind spots). */
   leadingControl?: ReactNode
 }
@@ -56,6 +66,7 @@ export function MapLegend({
   airQualityReach = null,
   hasSilentStation = false,
   gbifWindowLabel = null,
+  groundGaps = null,
   leadingControl,
 }: MapLegendProps) {
   const legendId = useId()
@@ -177,7 +188,9 @@ export function MapLegend({
                   <LegendEntry swatch={<StationSwatch isMonitor />}>Monitor</LegendEntry>
                   <LegendEntry swatch={<StationSwatch isMonitor={false} />}>Sensor</LegendEntry>
                   {hasSilentStation ? (
-                    <LegendEntry swatch={<StationSwatch isMonitor isSilent />}>
+                    <LegendEntry
+                      swatch={<StationSwatch isMonitor isSilent isStandingOut={isBlindSpotsView} />}
+                    >
                       Silent that day <span className="text-muted-foreground">· no ring</span>
                     </LegendEntry>
                   ) : null}
@@ -209,6 +222,58 @@ export function MapLegend({
                 <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
                   {gbifWindowLabel}. No square: no records, not no wildlife.
                 </p>
+              </LegendSection>
+            ) : null}
+            {isBlindSpotsView &&
+            groundGaps &&
+            (groundGaps.airNotMeasuredPercent !== null ||
+              groundGaps.wildlifeNoRecordsPercent !== null) ? (
+              // Not the satellite's hatch or dots: these are gaps on the ground, a different kind.
+              <LegendSection title="Not measured on the ground">
+                <ul className="space-y-1.25">
+                  {groundGaps.airNotMeasuredPercent !== null ? (
+                    <LegendEntry
+                      swatch={
+                        <span
+                          className="h-3 w-4 rounded-[2px] border-[1.5px] border-dashed"
+                          style={{
+                            backgroundColor: 'var(--ground-gap-air-fill)',
+                            borderColor: 'var(--ground-gap-air-edge)',
+                          }}
+                        />
+                      }
+                    >
+                      Air not measured{' '}
+                      <span className="text-muted-foreground">
+                        · {groundGaps.airNotMeasuredPercent}% of the area
+                      </span>
+                    </LegendEntry>
+                  ) : null}
+                  {groundGaps.wildlifeNoRecordsPercent !== null ? (
+                    <LegendEntry
+                      swatch={
+                        <span
+                          className="h-3 w-4 rounded-[2px] border-[1.5px]"
+                          style={{
+                            backgroundColor: 'var(--ground-gap-wildlife-fill)',
+                            borderColor: 'var(--ground-gap-wildlife-edge)',
+                          }}
+                        />
+                      }
+                    >
+                      No wildlife records published for this window{' '}
+                      <span className="text-muted-foreground">
+                        · {groundGaps.wildlifeNoRecordsPercent}%
+                      </span>
+                    </LegendEntry>
+                  ) : null}
+                </ul>
+                {groundGaps.wildlifeNoRecordsPercent !== null && groundGaps.isRecentWindow ? (
+                  <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+                    Recent records are still being published, so this window looks emptier than it
+                    was.
+                  </p>
+                ) : null}
               </LegendSection>
             ) : null}
             {hasAnnotations ? (
