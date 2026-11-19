@@ -142,3 +142,11 @@
     cursor: pointer;
   }
 }
+/* The map's credit links. MapLibre's stylesheet removes their underline, and it isn't in a
+   cascade layer, so it beats any Tailwind class (those are layered). This rule isn't layered
+   either, and is more specific, so the links are told apart from the credit text by more than
+   colour (WCAG 1.4.1). */
+.maplibregl-map .maplibregl-ctrl-attrib a {
+  text-decoration-line: underline;
+  text-underline-offset: 2px;
+}

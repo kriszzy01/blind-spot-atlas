@@ -40,6 +40,18 @@ test('the review queue groups notes by status, takes a step and has no axe viola
   await expectNoAccessibilityViolations(page)
 })
 
+test("the map's credit links are underlined and pass axe once the credits have loaded", async ({
+  page,
+}) => {
+  await page.goto('/?gbif=true&airQuality=true')
+  // The basemap's credit arrives with its style; the data credits once the layers are on.
+  const creditLink = page.locator('.maplibregl-ctrl-attrib a').first()
+  await expect(creditLink).toBeAttached({ timeout: 20_000 })
+  await expect(page.locator('.maplibregl-ctrl-attrib')).toContainText('GBIF.org')
+  await expect(creditLink).toHaveCSS('text-decoration-line', 'underline')
+  await expectNoAccessibilityViolations(page)
+})
+
 test('map camera is read from and written to the URL', async ({ page }) => {
   await page.goto('/?lng=13.4&lat=52.475&zoom=14')
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
