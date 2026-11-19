@@ -22,6 +22,24 @@ test('app shell loads, navigates and has no axe violations', async ({ page }) =>
   await expectNoAccessibilityViolations(page)
 })
 
+test('the review queue groups notes by status, takes a step and has no axe violations', async ({
+  page,
+}) => {
+  await page.goto('/review')
+  await expect(page.getByRole('heading', { level: 1, name: 'Review queue' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: /^Contested/ })).toBeVisible()
+  await expectNoAccessibilityViolations(page)
+
+  const note = page.getByRole('article', { name: 'Example: what happens on the field at night?' })
+  await note.getByRole('button', { name: 'Reply' }).click()
+  await note.getByRole('textbox', { name: 'Your name' }).fill('Ana')
+  await note.getByRole('textbox', { name: 'Your reply' }).fill('Worth asking the night walkers.')
+  await note.getByRole('button', { name: 'Reply' }).click()
+  await expect(note.getByRole('list', { name: 'Review so far' })).toContainText('Ana replied')
+  await expect(note.getByRole('status')).toContainText('Reply saved on this device.')
+  await expectNoAccessibilityViolations(page)
+})
+
 test('map camera is read from and written to the URL', async ({ page }) => {
   await page.goto('/?lng=13.4&lat=52.475&zoom=14')
   await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible()
