@@ -175,18 +175,13 @@ export function NowViewing({
         areaCover={image.areaCover}
         sensor={image.sensor}
         isDimmed={!isImageryVisible}
-        // On a cloudy scene, where the numbers come from, under the shadow bar like the
-        // cloud breakdown.
-        note={isClear ? null : "From the scene's quality band."}
       />
-      {isClear ? (
-        // A measured finding about both bars, so it spans them both (not the shadow row). It
-        // names its source and speaks only of cloud and shadow: resolution and revisit gaps
-        // remain, shown elsewhere.
-        <p className="mt-2 text-xs text-pretty text-muted-foreground">
-          Quality band found no cloud or shadow here.
-        </p>
-      ) : null}
+      {/* A measured finding about both bars, so it spans them both (not the shadow row). It
+        names its source and speaks only of cloud and shadow: resolution and revisit gaps
+        remain, shown elsewhere. */}
+      <p className="mt-2 text-xs text-pretty text-muted-foreground">
+        {isClear ? 'Quality band found no cloud or shadow here.' : "From the scene's quality band."}
+      </p>
       {/* Supporting information: quieter than the date, at the details line's size and colour. */}
       {/* The curation rule is named here, where the reason is explained (not as a pill by
           the date, where it competed with it). */}
@@ -210,13 +205,10 @@ function AreaCoverBars({
   areaCover,
   sensor,
   isDimmed,
-  note,
 }: {
   areaCover: AreaCover
   sensor: CloudSensor
   isDimmed: boolean
-  /** The line under the shadow bar, in the same place and style as the cloud breakdown. */
-  note: string | null
 }) {
   const cloud = splitCloudCover(areaCover, sensor)
   const shadowPercent = Math.round(areaCover.shadowPercent)
@@ -232,8 +224,14 @@ function AreaCoverBars({
         label="Cloud"
         totalPercent={cloud.totalPercent}
         segments={[
-          { percent: cloud.certainPercent, patternClassName: 'grammar-nodata-hatch' },
-          { percent: cloud.possiblePercent, patternClassName: 'grammar-lowconfidence-stipple' },
+          {
+            percent: cloud.certainPercent,
+            patternClassName: 'grammar-nodata-hatch',
+          },
+          {
+            percent: cloud.possiblePercent,
+            patternClassName: 'grammar-lowconfidence-stipple',
+          },
         ]}
         breakdown={`${cloud.certainPercent}% certain · ${cloud.possiblePercent}% possible`}
       />
@@ -241,7 +239,6 @@ function AreaCoverBars({
         label="Shadow"
         totalPercent={shadowPercent}
         segments={[{ percent: shadowPercent, patternClassName: 'grammar-nodata-hatch' }]}
-        breakdown={note ?? undefined}
       />
     </div>
   )
