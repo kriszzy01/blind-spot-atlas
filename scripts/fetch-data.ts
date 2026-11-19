@@ -15,7 +15,8 @@
  *
  * Only metadata, links and small masks are saved; the browser streams pixels later. Landsat
  * links are saved unsigned: the browser adds its own short-lived token. Last, it writes the
- * OpenAQ air-quality stations around the study area (data/openaq-stations.json).
+ * OpenAQ air-quality stations around the study area (data/openaq-stations.json) and the GBIF
+ * records around each image (data/gbif-records.json).
  */
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { DEMO_BBOX } from '../src/app/config.ts'
@@ -34,6 +35,7 @@ import {
 } from '../src/features/layers/scene-manifest-schema.ts'
 import { type CloudMask, cloudMaskSchema } from '../src/features/uncertainty/cloud-mask-schema.ts'
 import { polygonContainsBoundingBox } from '../src/lib/geo.ts'
+import { describeGbifManifest, writeGbifRecords } from './gbif-records.ts'
 import {
   describeAirQualityManifest,
   readingImagesFromManifests,
@@ -413,12 +415,7 @@ console.info(
 console.info(
   `data:fetch: wrote ${pixelGridLineCount} pixel-edge lines to data/pixel-grid-sentinel2.json`,
 )
-// Readings for exactly the images just picked, so the stations follow the timeline.
-console.info(
-  describeAirQualityManifest(
-    await writeOpenAqStations(
-      openAqApiKey,
-      readingImagesFromManifests(sceneManifest, landsatManifest),
-    ),
-  ),
-)
+// Readings and records for exactly the images just picked, so both follow the timeline.
+const shownImages = readingImagesFromManifests(sceneManifest, landsatManifest)
+console.info(describeAirQualityManifest(await writeOpenAqStations(openAqApiKey, shownImages)))
+console.info(describeGbifManifest(await writeGbifRecords(shownImages)))
