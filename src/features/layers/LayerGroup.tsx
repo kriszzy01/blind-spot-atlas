@@ -16,9 +16,12 @@ interface LayerGroupProps {
 export function LayerGroup({ title, action, children }: LayerGroupProps) {
   const headingId = useId()
   return (
-    // Clear space between groups and no boxes: the labels do the separating. Tight (20 px) keeps
-    // the Layers tab from scrolling on most laptop screens.
-    <section aria-labelledby={headingId} className="mt-5 space-y-2 first:mt-0">
+    // A hairline between groups, no boxes. 10 px either side of it keeps the same 20 px as
+    // before, so the Layers tab still fits a 900 px-high window without scrolling.
+    <section
+      aria-labelledby={headingId}
+      className="mt-2.5 space-y-2 border-t border-border pt-2.5 first:mt-0 first:border-t-0 first:pt-0"
+    >
       <div className="flex min-h-5 items-center justify-between gap-3">
         <h2
           id={headingId}
