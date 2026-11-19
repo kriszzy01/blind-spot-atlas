@@ -4,20 +4,14 @@ import { ImageAgeBadge } from '@/features/layers/ImageAgeBadge'
 import type { LandsatPartner } from '@/features/layers/landsat-manifest'
 import {
   type CloudSensor,
-  describeAreaCover,
   formatPlatform,
   formatSceneDate,
   formatSceneTime,
-  formatTimeGap,
   selectionReasonExplanations,
   selectionReasonLabels,
   splitCloudCover,
 } from '@/features/layers/scene-format'
-import {
-  type AreaCover,
-  MAX_LANDSAT_PARTNER_GAP_DAYS,
-  type Sentinel2Scene,
-} from '@/features/layers/scene-manifest-schema'
+import type { AreaCover, Sentinel2Scene } from '@/features/layers/scene-manifest-schema'
 import { LANDSAT_PIXEL_METERS, SENTINEL2_PIXEL_METERS } from '@/features/layers/sensor-resolution'
 import { cn } from '@/lib/utils'
 
@@ -74,7 +68,7 @@ function AreaCoverBar({
       </span>
       <span className="text-right tabular-nums">{totalPercent}%</span>
       {breakdown ? (
-        <span className="col-span-2 col-start-2 mt-1 text-xs text-muted-foreground tabular-nums">
+        <span className="col-span-2 col-start-2 mt-1 text-xs text-pretty text-muted-foreground tabular-nums">
           {breakdown}
         </span>
       ) : null}
@@ -150,12 +144,7 @@ export function NowViewing({
         areaCover: scene.areaCover,
         sensor: 'sentinel2' as const,
       }
-  const pairedLine = landsatOnMap
-    ? // The pairing's gap is Landsat relative to Sentinel-2; seen from Landsat it flips.
-      `Paired Sentinel-2 pass: ${formatPlatform(scene.platform)} · ${formatTimeGap(-landsatOnMap.pairing.gapDays)} · ${describeAreaCover(scene.areaCover, 'sentinel2')}`
-    : landsatPartner
-      ? `Paired Landsat pass: ${formatPlatform(landsatPartner.scene.platform)} · ${formatTimeGap(landsatPartner.pairing.gapDays)} · ${describeAreaCover(landsatPartner.scene.areaCover, 'landsat')}`
-      : `No Landsat pass within ${MAX_LANDSAT_PARTNER_GAP_DAYS} days to pair with.`
+  const isClear = isClearOverArea(image.areaCover, image.sensor)
 
   return (
     // Dimmed with the muted text colour, not opacity, so every line keeps AA contrast.
@@ -186,19 +175,18 @@ export function NowViewing({
         areaCover={image.areaCover}
         sensor={image.sensor}
         isDimmed={!isImageryVisible}
+        // On a cloudy scene, where the numbers come from, under the shadow bar like the
+        // cloud breakdown.
+        note={isClear ? null : "From the scene's quality band."}
       />
-      {isClearOverArea(image.areaCover, image.sensor) ? (
-        // A measured result, not a missing one, naming its source: and only about cloud and
-        // shadow (resolution and revisit gaps remain, shown elsewhere).
-        <p className="mt-1.5 text-xs text-pretty text-muted-foreground">
-          Quality band found no cloud or shadow over this area.
+      {isClear ? (
+        // A measured finding about both bars, so it spans them both (not the shadow row). It
+        // names its source and speaks only of cloud and shadow: resolution and revisit gaps
+        // remain, shown elsewhere.
+        <p className="mt-2 text-xs text-pretty text-muted-foreground">
+          Quality band found no cloud or shadow here.
         </p>
-      ) : (
-        // Where the numbers come from stays visible, next to them.
-        <p className="mt-1.5 text-xs text-pretty text-muted-foreground">
-          From the scene&apos;s quality band.
-        </p>
-      )}
+      ) : null}
       {/* Supporting information: quieter than the date, at the details line's size and colour. */}
       {/* The curation rule is named here, where the reason is explained (not as a pill by
           the date, where it competed with it). */}
@@ -206,10 +194,10 @@ export function NowViewing({
         Why this scene ·{' '}
         <span className="text-foreground">{selectionReasonLabels[scene.selectionReason]}</span>
       </p>
-      <p className="mt-0.5 text-sm text-pretty text-muted-foreground">
+      {/* Smaller than its 12 px label line: the label names the rule, this explains it. */}
+      <p className="mt-0.5 text-[11px] leading-snug text-pretty text-muted-foreground">
         {selectionReasonExplanations[scene.selectionReason]}
       </p>
-      <p className="mt-1 text-sm text-pretty text-muted-foreground tabular-nums">{pairedLine}</p>
     </div>
   )
 }
@@ -222,10 +210,13 @@ function AreaCoverBars({
   areaCover,
   sensor,
   isDimmed,
+  note,
 }: {
   areaCover: AreaCover
   sensor: CloudSensor
   isDimmed: boolean
+  /** The line under the shadow bar, in the same place and style as the cloud breakdown. */
+  note: string | null
 }) {
   const cloud = splitCloudCover(areaCover, sensor)
   const shadowPercent = Math.round(areaCover.shadowPercent)
@@ -250,6 +241,7 @@ function AreaCoverBars({
         label="Shadow"
         totalPercent={shadowPercent}
         segments={[{ percent: shadowPercent, patternClassName: 'grammar-nodata-hatch' }]}
+        breakdown={note ?? undefined}
       />
     </div>
   )

@@ -1,11 +1,15 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { findLandsatPartner } from '@/features/layers/landsat-manifest'
 import { useLayerUiStore } from '@/features/layers/layer-ui-store'
 import {
+  describeAreaCover,
   describeImageAge,
+  formatPlatform,
   formatSceneDate,
   formatSceneDayMonth,
+  formatTimeGap,
   selectionReasonExplanations,
   selectionReasonLabels,
 } from '@/features/layers/scene-format'
@@ -13,6 +17,9 @@ import { findSentinel2Scene, sceneManifest } from '@/features/layers/scene-manif
 import { renderRoute } from '@/test/render-route'
 
 vi.mock('@/features/map/MapView', () => import('@/test/fake-map-view'))
+
+/** Testing Library reads non-breaking spaces as plain ones, so expected text must match. */
+const asRendered = (text: string) => text.replace(/\u00a0/g, ' ')
 
 describe('Imagery controls', () => {
   beforeEach(() => {
@@ -37,7 +44,9 @@ describe('Imagery controls', () => {
     const defaultScene = findSentinel2Scene(undefined)
 
     expect(
-      await screen.findByText(selectionReasonExplanations[defaultScene.selectionReason]),
+      await screen.findByText(
+        asRendered(selectionReasonExplanations[defaultScene.selectionReason]),
+      ),
     ).toBeInTheDocument()
     expect(
       screen.getByText(selectionReasonLabels[defaultScene.selectionReason]),
@@ -51,7 +60,7 @@ describe('Imagery controls', () => {
       screen.getByRole('radio', { name: new RegExp(`^${formatSceneDate(otherScene.acquiredAt)}`) }),
     )
     expect(
-      await screen.findByText(selectionReasonExplanations[otherScene.selectionReason]),
+      await screen.findByText(asRendered(selectionReasonExplanations[otherScene.selectionReason])),
     ).toBeInTheDocument()
   })
 
@@ -65,7 +74,7 @@ describe('Imagery controls', () => {
     renderRoute(`/?scene=${clearScene.sceneId}`)
 
     expect(
-      await screen.findByText('Quality band found no cloud or shadow over this area.'),
+      await screen.findByText('Quality band found no cloud or shadow here.'),
     ).toBeInTheDocument()
     // The bars stay, at 0%, so clear and cloudy scenes compare at a glance.
     expect(screen.getByText('0% certain · 0% possible')).toBeInTheDocument()
@@ -95,6 +104,20 @@ describe('Imagery controls', () => {
         name: `Previous scene, ${formatSceneDate(firstScene.acquiredAt)}`,
       }),
     ).toBeEnabled()
+  })
+
+  it('shows the paired Landsat pass under the sensor switch, not in Now viewing', async () => {
+    const defaultScene = findSentinel2Scene(undefined)
+    const partner = findLandsatPartner(defaultScene.sceneId)
+    if (!partner) return
+    renderRoute('/')
+
+    expect(
+      await screen.findByText(
+        `${formatPlatform(partner.scene.platform)} pass: ${formatTimeGap(partner.pairing.gapDays)} · ${describeAreaCover(partner.scene.areaCover, 'landsat')}`,
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/^Paired /)).not.toBeInTheDocument()
   })
 
   it('shows the age of the image on the map in Now viewing', async () => {

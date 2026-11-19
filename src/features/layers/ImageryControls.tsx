@@ -10,6 +10,7 @@ import { findLandsatPartner } from '@/features/layers/landsat-manifest'
 import { useLayerUiStore } from '@/features/layers/layer-ui-store'
 import { NowViewing } from '@/features/layers/NowViewing'
 import { SceneTimeline } from '@/features/layers/SceneTimeline'
+import { describeAreaCover, formatPlatform, formatTimeGap } from '@/features/layers/scene-format'
 import { type ImagerySource, sceneManifest } from '@/features/layers/scene-manifest'
 import type { Sentinel2Scene } from '@/features/layers/scene-manifest-schema'
 import { buildSentinel2DataCard } from '@/features/layers/sentinel2-data-card'
@@ -60,6 +61,12 @@ export function ImageryControls({
   )
   const isLandsatOnMap = activeImagery === 'landsat' && landsatPartner !== null
   const sensorName = isLandsatOnMap ? 'Landsat' : 'Sentinel-2'
+  // The pairing's gap is Landsat relative to Sentinel-2; seen from Landsat it flips.
+  const pairedPassLine = !landsatPartner
+    ? null
+    : isLandsatOnMap
+      ? `${formatPlatform(activeScene.platform)} pass: ${formatTimeGap(-landsatPartner.pairing.gapDays)} · ${describeAreaCover(activeScene.areaCover, 'sentinel2')}`
+      : `${formatPlatform(landsatPartner.scene.platform)} pass: ${formatTimeGap(landsatPartner.pairing.gapDays)} · ${describeAreaCover(landsatPartner.scene.areaCover, 'landsat')}`
   const isDataCardOpen = useLayerUiStore(
     (state) => state.openLayerDetails[DATA_CARD_DISCLOSURE_ID] ?? false,
   )
@@ -119,6 +126,11 @@ export function ImageryControls({
             </TooltipContent>
           </Tooltip>
         </div>
+        {/* The paired pass, where you'd switch to it: what the other sensor will show. With no
+            partner, the switch's own "No Landsat image…" note says so instead. */}
+        {pairedPassLine ? (
+          <p className="text-xs text-pretty text-muted-foreground tabular-nums">{pairedPassLine}</p>
+        ) : null}
         {isDataCardOpen ? (
           <div id={dataCardId} className="rounded-lg border border-border bg-muted/40 p-3">
             <DataCard

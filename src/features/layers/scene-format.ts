@@ -161,8 +161,10 @@ export const selectionReasonLabels: Record<SceneSelectionReason, string> = {
  * "clearest" the lowest cloud cover, "partly-cloudy" kept to show what a gap looks like.
  */
 export const selectionReasonExplanations: Record<SceneSelectionReason, string> = {
-  'most-recent': `Newest pass with at most ${MAX_USABLE_AREA_CLOUD_PERCENT}% cloud over this area — freshness first.`,
-  clearest: 'Least cloud over this area in the last 12 months — clarity first.',
-  'partly-cloudy': `Kept for its clouds (${PARTLY_CLOUDY_AREA_CLOUD_PERCENT.min}–${PARTLY_CLOUDY_AREA_CLOUD_PERCENT.max}% over this area): they show what a gap looks like.`,
-  'clear-pair': `Clearest Sentinel-2 + Landsat pair taken within ${MAX_CLEAR_PAIR_GAP_DAYS} day — for comparing 10 m and 30 m.`,
+  // Short, but each keeps its rule's numbers: curation is shown as curation.
+  // Numbers stay with their units (non-breaking spaces), so "30 m" never splits across lines.
+  'most-recent': `Newest pass with at most ${MAX_USABLE_AREA_CLOUD_PERCENT}%\u00a0cloud here.`,
+  clearest: 'Least cloud here in the last 12\u00a0months.',
+  'partly-cloudy': `Picked for ${PARTLY_CLOUDY_AREA_CLOUD_PERCENT.min}–${PARTLY_CLOUDY_AREA_CLOUD_PERCENT.max}%\u00a0cloud here, to show what a gap looks like.`,
+  'clear-pair': `Clearest pair taken within ${MAX_CLEAR_PAIR_GAP_DAYS === 1 ? 'a\u00a0day' : `${MAX_CLEAR_PAIR_GAP_DAYS}\u00a0days`}, for comparing 10\u00a0m and 30\u00a0m.`,
 }

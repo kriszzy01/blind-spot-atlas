@@ -56,7 +56,8 @@ describe('with Landsat on, the panel describes the Landsat image', () => {
     // Seen from Landsat, the Sentinel-2 pass is on the other side of the gap.
     expect(
       screen.getByText(
-        new RegExp(`^Paired Sentinel-2 pass: .*${formatTimeGap(-partner.pairing.gapDays)}`),
+        // Under the sensor switch: the pass you'd switch to, here Sentinel-2.
+        new RegExp(`^Sentinel-2[A-Z] pass: ${formatTimeGap(-partner.pairing.gapDays)} · `),
       ),
     ).toBeInTheDocument()
     const selectedDot = within(screen.getByRole('radiogroup', { name: 'Scenes' }))
