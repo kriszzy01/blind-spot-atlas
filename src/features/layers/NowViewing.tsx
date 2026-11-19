@@ -1,3 +1,5 @@
+import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+import { Button } from '@/design-system/components/ui/button'
 import { ImageAgeBadge } from '@/features/layers/ImageAgeBadge'
 import type { LandsatPartner } from '@/features/layers/landsat-manifest'
 import {
@@ -27,6 +29,10 @@ interface NowViewingProps {
   isLandsatOnMap: boolean
   /** False when imagery is switched off: the section dims and says so. */
   isImageryVisible: boolean
+  /** The scenes before and after this one in date order; null at either end. */
+  previousScene: Sentinel2Scene | null
+  nextScene: Sentinel2Scene | null
+  onSceneChange: (sceneId: string) => void
 }
 
 /** One part of a bar: a share of the study area, drawn in its gap pattern. */
@@ -76,6 +82,40 @@ function AreaCoverBar({
   )
 }
 
+/**
+ * ‹ or ›: steps to the scene before or after this one in date order. Named for where it goes
+ * ("Previous scene, 23 Mar 2026"); at either end it is disabled and says so.
+ */
+function SceneStepButton({
+  direction,
+  targetScene,
+  onSceneChange,
+}: {
+  direction: 'previous' | 'next'
+  targetScene: Sentinel2Scene | null
+  onSceneChange: (sceneId: string) => void
+}) {
+  const Icon = direction === 'previous' ? ChevronLeftIcon : ChevronRightIcon
+  const label = targetScene
+    ? `${direction === 'previous' ? 'Previous' : 'Next'} scene, ${formatSceneDate(targetScene.acquiredAt)}`
+    : direction === 'previous'
+      ? 'No earlier scene'
+      : 'No later scene'
+  return (
+    <Button
+      variant="outline"
+      size="icon-sm"
+      aria-label={label}
+      disabled={targetScene === null}
+      onClick={() => {
+        if (targetScene) onSceneChange(targetScene.sceneId)
+      }}
+    >
+      <Icon aria-hidden="true" />
+    </Button>
+  )
+}
+
 /** True when the band measured 0% cloud (certain + possible) and 0% shadow over the area. */
 function isClearOverArea(areaCover: AreaCover, sensor: CloudSensor): boolean {
   return (
@@ -90,6 +130,9 @@ export function NowViewing({
   landsatPartner,
   isLandsatOnMap,
   isImageryVisible,
+  previousScene,
+  nextScene,
+  onSceneChange,
 }: NowViewingProps) {
   const landsatOnMap = isLandsatOnMap ? landsatPartner : null
   const image = landsatOnMap
@@ -118,40 +161,51 @@ export function NowViewing({
     // Dimmed with the muted text colour, not opacity, so every line keeps AA contrast.
     <div className={cn(!isImageryVisible && 'text-muted-foreground')}>
       {isImageryVisible ? null : <p className="mb-3 text-xs">Imagery is off.</p>}
-      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+      {/* The date lines up with every line below it; ‹ › pair at the right edge, like a
+          calendar's month header, so switching scenes is obvious without the timeline. */}
+      <div className="flex items-center justify-between gap-3">
         <p className="font-heading text-2xl font-semibold tracking-tight tabular-nums">
           {formatSceneDate(image.acquiredAt)}
         </p>
-        <span className="rounded-full border border-border px-2 py-px text-xs font-medium">
-          {selectionReasonLabels[scene.selectionReason]}
-        </span>
+        <div className="flex shrink-0 gap-1">
+          <SceneStepButton
+            direction="previous"
+            targetScene={previousScene}
+            onSceneChange={onSceneChange}
+          />
+          <SceneStepButton direction="next" targetScene={nextScene} onSceneChange={onSceneChange} />
+        </div>
       </div>
       {/* One details line, age included: it isn't a second pill competing with the tag. */}
       <p className="mt-1 text-sm text-muted-foreground tabular-nums">
         {formatPlatform(image.platform)} · {formatSceneTime(image.acquiredAt)} · {image.pixelMeters}{' '}
         m · <ImageAgeBadge acquiredAt={image.acquiredAt} />
       </p>
+      {/* Bars on every scene, clear ones too, so scenes compare at a glance. */}
+      <AreaCoverBars
+        areaCover={image.areaCover}
+        sensor={image.sensor}
+        isDimmed={!isImageryVisible}
+      />
       {isClearOverArea(image.areaCover, image.sensor) ? (
-        // A measured result, not a missing one: it says what the band found, and only about
-        // cloud and shadow (resolution and revisit gaps remain, shown elsewhere).
-        <p className="mt-3 text-sm text-pretty">
+        // A measured result, not a missing one, naming its source: and only about cloud and
+        // shadow (resolution and revisit gaps remain, shown elsewhere).
+        <p className="mt-1.5 text-xs text-pretty text-muted-foreground">
           Quality band found no cloud or shadow over this area.
         </p>
       ) : (
-        <>
-          <AreaCoverBars
-            areaCover={image.areaCover}
-            sensor={image.sensor}
-            isDimmed={!isImageryVisible}
-          />
-          {/* Where the numbers come from stays visible, next to them. */}
-          <p className="mt-1.5 text-xs text-pretty text-muted-foreground">
-            From the scene&apos;s quality band.
-          </p>
-        </>
+        // Where the numbers come from stays visible, next to them.
+        <p className="mt-1.5 text-xs text-pretty text-muted-foreground">
+          From the scene&apos;s quality band.
+        </p>
       )}
       {/* Supporting information: quieter than the date, at the details line's size and colour. */}
-      <p className="mt-3 text-xs font-medium text-muted-foreground">Why this scene</p>
+      {/* The curation rule is named here, where the reason is explained (not as a pill by
+          the date, where it competed with it). */}
+      <p className="mt-3 text-xs font-medium text-muted-foreground">
+        Why this scene ·{' '}
+        <span className="text-foreground">{selectionReasonLabels[scene.selectionReason]}</span>
+      </p>
       <p className="mt-0.5 text-sm text-pretty text-muted-foreground">
         {selectionReasonExplanations[scene.selectionReason]}
       </p>

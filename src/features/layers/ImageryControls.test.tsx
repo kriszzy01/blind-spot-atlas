@@ -55,6 +55,48 @@ describe('Imagery controls', () => {
     ).toBeInTheDocument()
   })
 
+  it('keeps the bars on a clear scene, and says the band measured it clear', async () => {
+    const clearScene = sceneManifest.sentinel2Scenes.find(
+      (scene) =>
+        Math.round(scene.areaCover.cloudPercent) === 0 &&
+        Math.round(scene.areaCover.shadowPercent) === 0,
+    )
+    if (!clearScene) throw new Error('The manifest should include a clear scene')
+    renderRoute(`/?scene=${clearScene.sceneId}`)
+
+    expect(
+      await screen.findByText('Quality band found no cloud or shadow over this area.'),
+    ).toBeInTheDocument()
+    // The bars stay, at 0%, so clear and cloudy scenes compare at a glance.
+    expect(screen.getByText('0% certain · 0% possible')).toBeInTheDocument()
+    expect(screen.queryByText("From the scene's quality band.")).not.toBeInTheDocument()
+  })
+
+  it('steps to the previous and next scene from Now viewing, disabled at the ends', async () => {
+    const user = userEvent.setup()
+    const scenesInDateOrder = [...sceneManifest.sentinel2Scenes].sort(
+      (first, second) => Date.parse(first.acquiredAt) - Date.parse(second.acquiredAt),
+    )
+    const [firstScene, secondScene] = scenesInDateOrder
+    if (!firstScene || !secondScene) return
+    const { router } = renderRoute(`/?scene=${firstScene.sceneId}`)
+
+    expect(await screen.findByRole('button', { name: 'No earlier scene' })).toBeDisabled()
+    await user.click(
+      screen.getByRole('button', {
+        name: `Next scene, ${formatSceneDate(secondScene.acquiredAt)}`,
+      }),
+    )
+    await waitFor(() =>
+      expect(router.state.location.search).toMatchObject({ scene: secondScene.sceneId }),
+    )
+    expect(
+      await screen.findByRole('button', {
+        name: `Previous scene, ${formatSceneDate(firstScene.acquiredAt)}`,
+      }),
+    ).toBeEnabled()
+  })
+
   it('shows the age of the image on the map in Now viewing', async () => {
     renderRoute('/')
     const defaultScene = findSentinel2Scene(undefined)
@@ -98,7 +140,7 @@ describe('Imagery controls', () => {
     expect(
       await screen.findByRole('heading', {
         name: new RegExp(
-          `^Scenes\\s*·\\s*${sceneManifest.sentinel2Scenes.length} of ${sceneManifest.scenesCoveringArea} passes, last 12 months$`,
+          `^Scenes\\s*·\\s*${sceneManifest.sentinel2Scenes.length} of ${sceneManifest.scenesCoveringArea} passes$`,
         ),
       }),
     ).toBeInTheDocument()

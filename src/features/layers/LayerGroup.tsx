@@ -24,10 +24,10 @@ export function LayerGroup({ title, action, detail, children }: LayerGroupProps)
       aria-labelledby={headingId}
       className="mt-2.5 space-y-2 border-t border-border pt-2.5 first:mt-0 first:border-t-0 first:pt-0"
     >
-      <div className="flex min-h-5 items-center justify-between gap-3">
+      <div className="flex min-h-5 flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
         <h2
           id={headingId}
-          className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+          className="text-xs font-medium tracking-wide whitespace-nowrap text-muted-foreground uppercase"
         >
           {title}
           {detail ? (

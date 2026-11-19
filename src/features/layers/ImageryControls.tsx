@@ -15,7 +15,6 @@ import type { Sentinel2Scene } from '@/features/layers/scene-manifest-schema'
 import { buildSentinel2DataCard } from '@/features/layers/sentinel2-data-card'
 import { GrammarSwatch } from '@/features/uncertainty/GrammarSwatch'
 
-const MONTHS_PER_YEAR = 12
 /** Disclosure id in layer-ui-store for the active sensor's data card. */
 const DATA_CARD_DISCLOSURE_ID = 'imagery'
 
@@ -52,6 +51,13 @@ export function ImageryControls({
   const switchLabelId = useId()
   const dataCardId = useId()
   const landsatPartner = findLandsatPartner(activeScene.sceneId)
+  // The ‹ › buttons step through scenes in date order, like the timeline's arrow keys.
+  const scenesInDateOrder = [...sceneManifest.sentinel2Scenes].sort(
+    (first, second) => Date.parse(first.acquiredAt) - Date.parse(second.acquiredAt),
+  )
+  const activeSceneIndex = scenesInDateOrder.findIndex(
+    (scene) => scene.sceneId === activeScene.sceneId,
+  )
   const isLandsatOnMap = activeImagery === 'landsat' && landsatPartner !== null
   const sensorName = isLandsatOnMap ? 'Landsat' : 'Sentinel-2'
   const isDataCardOpen = useLayerUiStore(
@@ -81,6 +87,9 @@ export function ImageryControls({
           landsatPartner={landsatPartner}
           isLandsatOnMap={isLandsatOnMap}
           isImageryVisible={isVisible}
+          previousScene={scenesInDateOrder[activeSceneIndex - 1] ?? null}
+          nextScene={scenesInDateOrder[activeSceneIndex + 1] ?? null}
+          onSceneChange={onSceneChange}
         />
       </LayerGroup>
 
@@ -142,7 +151,14 @@ export function ImageryControls({
 
       <LayerGroup
         title="Scenes"
-        detail={`${sceneManifest.sentinel2Scenes.length} of ${sceneManifest.scenesCoveringArea} passes, last ${MONTHS_PER_YEAR} months`}
+        // The 12-month window is on the timeline's own axis, so the heading stays one line.
+        detail={`${sceneManifest.sentinel2Scenes.length} of ${sceneManifest.scenesCoveringArea} passes`}
+        action={
+          // Wraps under the heading as a whole on narrow panels, never mid-phrase.
+          <span className="text-xs whitespace-nowrap text-muted-foreground">
+            Pick one to compare
+          </span>
+        }
       >
         <SceneTimeline
           activeSceneId={activeScene.sceneId}

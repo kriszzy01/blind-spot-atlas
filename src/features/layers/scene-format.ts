@@ -151,7 +151,8 @@ export const selectionReasonLabels: Record<SceneSelectionReason, string> = {
   'most-recent': 'Most recent',
   clearest: 'Clearest',
   'partly-cloudy': 'Partly cloudy',
-  'clear-pair': 'Clear pair with Landsat',
+  // Every scene has a Landsat pair; this one's is the clearest and closest in time.
+  'clear-pair': 'Clearest pair',
 }
 
 /**

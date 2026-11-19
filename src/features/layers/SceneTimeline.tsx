@@ -128,14 +128,20 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
                   'group/dot pointer-events-auto absolute top-7.75 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
                   // Only unselected scenes underline: on the selected one it would read as a link.
                   '[&:not([data-checked]):hover_.scene-label]:underline [&:not([data-checked]):hover_.scene-label]:underline-offset-2',
-                  '[&:not([data-checked]):hover_.scene-cloud]:text-foreground [&:not([data-checked]):hover_.scene-dot]:size-3.5 [&:not([data-checked]):hover_.scene-dot]:bg-muted-foreground',
+                  '[&:not([data-checked]):hover_.scene-cloud]:text-foreground [&:not([data-checked]):hover_.scene-dot]:border-foreground [&:not([data-checked]):hover_.scene-dot]:bg-muted',
+                  // Keyboard focus marks the whole scene, label included, not just the dot.
+                  '[&:not([data-checked]):focus-visible_.scene-label]:underline [&:not([data-checked]):focus-visible_.scene-label]:underline-offset-2 [&:not([data-checked]):focus-visible_.scene-cloud]:text-foreground',
                 )}
                 style={{ left: `${fraction * 100}%` }}
               >
+                {/* The design system's radio look, so it reads as "pick one", not a data point:
+                    unselected is a raised white circle; selected fills teal with a white centre. */}
                 <span
                   aria-hidden="true"
-                  className="scene-dot size-3 rounded-full border-2 border-foreground bg-background group-data-checked/dot:size-4 group-data-checked/dot:border-primary group-data-checked/dot:bg-primary group-data-checked/dot:ring-2 group-data-checked/dot:ring-primary group-data-checked/dot:ring-offset-2 group-data-checked/dot:ring-offset-background"
-                />
+                  className="scene-dot grid size-4 place-items-center rounded-full border-[1.5px] border-foreground/45 bg-background shadow-xs group-data-checked/dot:border-primary group-data-checked/dot:bg-primary group-data-checked/dot:ring-2 group-data-checked/dot:ring-primary group-data-checked/dot:ring-offset-2 group-data-checked/dot:ring-offset-background"
+                >
+                  <span className="hidden size-1.5 rounded-full bg-background group-data-checked/dot:block" />
+                </span>
                 <span
                   aria-hidden="true"
                   className={cn(
