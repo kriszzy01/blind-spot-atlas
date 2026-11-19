@@ -2,9 +2,10 @@ import { describeImageAge, STALE_IMAGE_AFTER_DAYS } from '@/features/layers/scen
 import { cn } from '@/lib/utils'
 
 /**
- * How old the image on the map is, from today. Past 30 days it takes the StaleData badge
- * (the same warm badge as notes made on another image); younger, a quiet outline. The
- * stale meaning is also in text, so it never rests on colour or a hover-only title.
+ * How old the image on the map is, from today, set inline in a details line. Younger than
+ * 30 days it is plain text in the line's own style; past 30 days it takes the StaleData chip
+ * (the same warm colours as notes made on another image), and says so in hidden text too, so
+ * the stale meaning never rests on colour alone.
  */
 export function ImageAgeBadge({
   acquiredAt,
@@ -17,10 +18,9 @@ export function ImageAgeBadge({
   return (
     <span
       className={cn(
-        'rounded-sm px-1 text-xs whitespace-nowrap tabular-nums',
-        isStale
-          ? 'bg-(--grammar-stale-badge-background) text-(--grammar-stale-badge-foreground)'
-          : 'border border-border text-muted-foreground',
+        'whitespace-nowrap tabular-nums',
+        isStale &&
+          'rounded-sm bg-(--grammar-stale-badge-background) px-1 text-(--grammar-stale-badge-foreground)',
         className,
       )}
     >

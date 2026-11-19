@@ -16,10 +16,8 @@ import {
 } from '@/features/layers/scene-timeline-layout'
 import { cn } from '@/lib/utils'
 
-const MONTHS_PER_YEAR = 12
-/** Label widths for the layout (two short lines at text-xs; the Landsat line is longer). */
-const SENTINEL2_LABEL_WIDTH_PX = 64
-const LANDSAT_LABEL_WIDTH_PX = 118
+/** The layout's label width: two short lines ("23 Mar" over "22% cloud") at text-xs. */
+const LABEL_WIDTH_PX = 64
 
 interface SceneTimelineProps {
   activeSceneId: string
@@ -49,11 +47,10 @@ function useElementWidth<ElementType extends HTMLElement>() {
  * date. A radio group: one tab stop, arrow keys move between scenes in date order.
  */
 export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: SceneTimelineProps) {
-  const headingId = useId()
+  const keyboardHintId = useId()
   const footnoteId = useId()
   const [trackRef, trackWidth] = useElementWidth<HTMLDivElement>()
-  const { sentinel2Scenes, scenesCoveringArea, medianAreaCloudPercent, searchPeriod } =
-    sceneManifest
+  const { sentinel2Scenes, medianAreaCloudPercent, searchPeriod } = sceneManifest
 
   // Date order, so the arrow keys move along the line the way it reads.
   const timelineScenes = [...sentinel2Scenes]
@@ -67,30 +64,23 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
       return {
         scene,
         fraction: timelineFraction(scene.acquiredAt, searchPeriod),
-        cloudLine: `${cloudPercent}% cloud${landsatPartner ? ' · Landsat' : ''}`,
+        // Short on screen (Now viewing names the sensor); screen readers hear it in full.
+        cloudLine: `${cloudPercent}% cloud`,
+        spokenCloudLine: `${cloudPercent}% cloud${landsatPartner ? ', Landsat' : ''}`,
       }
     })
-  const hasLandsatLabels = timelineScenes.some(({ cloudLine }) => cloudLine.endsWith('Landsat'))
   const labelPlacements = layoutTimelineLabels(
     timelineScenes.map(({ fraction }) => fraction),
     trackWidth,
-    hasLandsatLabels ? LANDSAT_LABEL_WIDTH_PX : SENTINEL2_LABEL_WIDTH_PX,
+    LABEL_WIDTH_PX,
   )
-  const hasSecondRow = labelPlacements.some((placement) => placement.row === 1)
 
   return (
-    <div className="space-y-2.5">
-      <div className="space-y-0.5">
-        <p id={headingId} className="text-sm font-medium text-pretty">
-          {sentinel2Scenes.length} scenes picked from {scenesCoveringArea} passes in the last{' '}
-          {MONTHS_PER_YEAR} months
-        </p>
-        {/* Says the dots are controls: hollow dots alone read like chart markers. */}
-        <p className="text-xs text-pretty text-muted-foreground">
-          Select a date to view that scene — or press ←→
-        </p>
-      </div>
-      <div ref={trackRef} className={cn('relative', hasSecondRow ? 'h-29' : 'h-20')}>
+    // The counts live in the section heading; the arrow-key hint shows only while a scene has
+    // keyboard focus (mouse users get the hover state and pointer instead).
+    <div className="group/timeline space-y-2">
+      {/* Inset from the panel edges, so the end dots and their labels don't touch them. */}
+      <div ref={trackRef} className="relative mx-3 h-20">
         {/* The axis and month ticks are drawing only; each scene's button carries its label. */}
         <div aria-hidden="true">
           <span className="absolute inset-x-0 top-7.5 h-0.5 rounded-full bg-border" />
@@ -113,7 +103,7 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
         </div>
         <RadioGroup
           aria-label="Scenes"
-          aria-describedby={`${headingId} ${footnoteId}`}
+          aria-describedby={`${keyboardHintId} ${footnoteId}`}
           value={activeSceneId}
           onValueChange={(selectedSceneId) => {
             if (typeof selectedSceneId === 'string') {
@@ -122,7 +112,7 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
           }}
           className="pointer-events-none absolute inset-0 block"
         >
-          {timelineScenes.map(({ scene, fraction, cloudLine }, index) => {
+          {timelineScenes.map(({ scene, fraction, cloudLine, spokenCloudLine }, index) => {
             const placement = labelPlacements[index]
             const isSelected = scene.sceneId === activeSceneId
             return (
@@ -130,7 +120,7 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
                 key={scene.sceneId}
                 value={scene.sceneId}
                 // The tag isn't on the dot label, so screen readers hear it here.
-                aria-label={`${formatSceneDate(scene.acquiredAt)}, ${selectionReasonLabels[scene.selectionReason]}, ${cloudLine}`}
+                aria-label={`${formatSceneDate(scene.acquiredAt)}, ${selectionReasonLabels[scene.selectionReason]}, ${spokenCloudLine}`}
                 // One target per scene: the dot and its label (positioned from the 28 px dot box,
                 // whose top sits 17 px down the track). Hovering an unselected scene fills its dot
                 // and underlines its label, so the dots read as controls, not chart markers.
@@ -145,21 +135,16 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
                   aria-hidden="true"
                   className="scene-dot size-3 rounded-full border-2 border-foreground bg-background group-data-checked/dot:size-4 group-data-checked/dot:border-primary group-data-checked/dot:bg-primary group-data-checked/dot:ring-2 group-data-checked/dot:ring-primary group-data-checked/dot:ring-offset-2 group-data-checked/dot:ring-offset-background"
                 />
-                {placement?.row === 1 ? (
-                  <span
-                    aria-hidden="true"
-                    className="absolute top-[25px] left-1/2 h-10.5 w-px bg-border"
-                  />
-                ) : null}
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'scene-label absolute left-1/2 text-xs leading-tight whitespace-nowrap',
-                    placement?.row === 1 ? 'top-[67px]' : 'top-[33px]',
+                    'scene-label absolute top-[33px] left-1/2 text-xs leading-tight whitespace-nowrap',
                     placement?.align === 'center' && '-translate-x-1/2 text-center',
                     placement?.align === 'end' && '-translate-x-full text-right',
                     isSelected && 'font-semibold',
                   )}
+                  // Slides the label sideways when a neighbour would touch it.
+                  style={{ marginLeft: placement?.shiftPx ?? 0 }}
                 >
                   <span className="block tabular-nums">
                     {formatSceneDayMonth(scene.acquiredAt)}
@@ -178,6 +163,12 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
           })}
         </RadioGroup>
       </div>
+      <p
+        id={keyboardHintId}
+        className="hidden text-xs text-muted-foreground group-has-[:focus-visible]/timeline:block"
+      >
+        Press ← → to move between scenes.
+      </p>
       <p id={footnoteId} className="text-xs text-pretty text-muted-foreground">
         Over an area this small, cloud is close to all or nothing: the median pass had{' '}
         {Math.round(medianAreaCloudPercent)}% cloud here.

@@ -92,13 +92,15 @@ describe('Imagery controls', () => {
     )
   })
 
-  it('states the real curation numbers and the median cloud under the timeline', async () => {
+  it('states the real curation numbers in the Scenes heading and the median cloud below', async () => {
     renderRoute('/')
 
     expect(
-      await screen.findByText(
-        `${sceneManifest.sentinel2Scenes.length} scenes picked from ${sceneManifest.scenesCoveringArea} passes in the last 12 months`,
-      ),
+      await screen.findByRole('heading', {
+        name: new RegExp(
+          `^Scenes\\s*·\\s*${sceneManifest.sentinel2Scenes.length} of ${sceneManifest.scenesCoveringArea} passes, last 12 months$`,
+        ),
+      }),
     ).toBeInTheDocument()
     expect(
       screen.getByText(

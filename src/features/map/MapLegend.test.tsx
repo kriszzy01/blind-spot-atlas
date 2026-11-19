@@ -60,7 +60,7 @@ describe('MapLegend', () => {
         hasAnnotations={false}
       />,
     )
-    expect(screen.queryByText('Sentinel-2 · 10 m')).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Sentinel-2 · 10 m/)).not.toBeInTheDocument()
     expect(screen.getByText('Study area')).toBeInTheDocument()
     expect(screen.queryByText('One square = one 10 m pixel')).not.toBeInTheDocument()
 
@@ -72,7 +72,7 @@ describe('MapLegend', () => {
         hasAnnotations={false}
       />,
     )
-    expect(screen.getByText('Sentinel-2 · 10 m')).toBeInTheDocument()
+    expect(screen.getByText(/^Sentinel-2 · 10 m ·/)).toBeInTheDocument()
     expect(screen.getByText('One square = one 10 m pixel')).toBeInTheDocument()
   })
 

@@ -10,11 +10,12 @@ import { findLandsatPartner } from '@/features/layers/landsat-manifest'
 import { useLayerUiStore } from '@/features/layers/layer-ui-store'
 import { NowViewing } from '@/features/layers/NowViewing'
 import { SceneTimeline } from '@/features/layers/SceneTimeline'
-import type { ImagerySource } from '@/features/layers/scene-manifest'
+import { type ImagerySource, sceneManifest } from '@/features/layers/scene-manifest'
 import type { Sentinel2Scene } from '@/features/layers/scene-manifest-schema'
 import { buildSentinel2DataCard } from '@/features/layers/sentinel2-data-card'
 import { GrammarSwatch } from '@/features/uncertainty/GrammarSwatch'
 
+const MONTHS_PER_YEAR = 12
 /** Disclosure id in layer-ui-store for the active sensor's data card. */
 const DATA_CARD_DISCLOSURE_ID = 'imagery'
 
@@ -139,7 +140,10 @@ export function ImageryControls({
         ) : null}
       </LayerGroup>
 
-      <LayerGroup title="Scenes">
+      <LayerGroup
+        title="Scenes"
+        detail={`${sceneManifest.sentinel2Scenes.length} of ${sceneManifest.scenesCoveringArea} passes, last ${MONTHS_PER_YEAR} months`}
+      >
         <SceneTimeline
           activeSceneId={activeScene.sceneId}
           activeImagery={activeImagery}

@@ -76,6 +76,14 @@ function AreaCoverBar({
   )
 }
 
+/** True when the band measured 0% cloud (certain + possible) and 0% shadow over the area. */
+function isClearOverArea(areaCover: AreaCover, sensor: CloudSensor): boolean {
+  return (
+    splitCloudCover(areaCover, sensor).totalPercent === 0 &&
+    Math.round(areaCover.shadowPercent) === 0
+  )
+}
+
 /** "What am I looking at?": the image on the map, its cloud, and why it was picked. */
 export function NowViewing({
   scene,
@@ -117,21 +125,34 @@ export function NowViewing({
         <span className="rounded-full border border-border px-2 py-px text-xs font-medium">
           {selectionReasonLabels[scene.selectionReason]}
         </span>
-        <ImageAgeBadge acquiredAt={image.acquiredAt} />
       </div>
+      {/* One details line, age included: it isn't a second pill competing with the tag. */}
       <p className="mt-1 text-sm text-muted-foreground tabular-nums">
         {formatPlatform(image.platform)} · {formatSceneTime(image.acquiredAt)} · {image.pixelMeters}{' '}
-        m pixels
+        m · <ImageAgeBadge acquiredAt={image.acquiredAt} />
       </p>
-      <AreaCoverBars
-        areaCover={image.areaCover}
-        sensor={image.sensor}
-        isDimmed={!isImageryVisible}
-      />
-      <p className="mt-1.5 text-xs text-pretty text-muted-foreground">
-        Measured over this study area from the scene&apos;s own quality band.
-      </p>
-      <p className="mt-3 text-sm text-pretty">
+      {isClearOverArea(image.areaCover, image.sensor) ? (
+        // A measured result, not a missing one: it says what the band found, and only about
+        // cloud and shadow (resolution and revisit gaps remain, shown elsewhere).
+        <p className="mt-3 text-sm text-pretty">
+          Quality band found no cloud or shadow over this area.
+        </p>
+      ) : (
+        <>
+          <AreaCoverBars
+            areaCover={image.areaCover}
+            sensor={image.sensor}
+            isDimmed={!isImageryVisible}
+          />
+          {/* Where the numbers come from stays visible, next to them. */}
+          <p className="mt-1.5 text-xs text-pretty text-muted-foreground">
+            From the scene&apos;s quality band.
+          </p>
+        </>
+      )}
+      {/* Supporting information: quieter than the date, at the details line's size and colour. */}
+      <p className="mt-3 text-xs font-medium text-muted-foreground">Why this scene</p>
+      <p className="mt-0.5 text-sm text-pretty text-muted-foreground">
         {selectionReasonExplanations[scene.selectionReason]}
       </p>
       <p className="mt-1 text-sm text-pretty text-muted-foreground tabular-nums">{pairedLine}</p>

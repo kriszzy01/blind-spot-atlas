@@ -37,30 +37,33 @@ export function timelineMonthTicks(period: TimelinePeriod): TimelineMonthTick[] 
   while (monthStart.getTime() <= endTime) {
     ticks.push({
       fraction: timelineFraction(monthStart.toISOString(), period),
-      label: ticks.length % MONTHS_PER_LABEL === 0 ? monthFormatter.format(monthStart) : null,
+      label:
+        ticks.length % MONTHS_PER_LABEL === 0
+          ? monthFormatter.format(monthStart)
+          : null,
     })
     monthStart = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 1))
   }
   return ticks
 }
 
-/** Space kept between two labels on the same row. */
-export const TIMELINE_LABEL_GAP_PX = 8
+/** Space kept between two neighbouring labels. */
+export const TIMELINE_LABEL_GAP_PX = 6
 
 export interface TimelineLabelPlacement {
   /** Centred under the dot, or aligned inward when centring would cross an edge. */
   align: 'start' | 'center' | 'end'
-  /** 0 under the axis; 1 one row lower (with a stem), when that row has more room. */
-  row: 0 | 1
+  /** Sideways nudge (px) from that alignment, so neighbouring labels don't touch. */
+  shiftPx: number
 }
 
 /**
- * Lays out one label per dot (fractions in date order). Each label takes the row where it
- * collides least with the label before it, preferring row 0: so it drops to row 1 only when
- * row 1 really has more room (dropping onto a label already there would be worse). With no
- * measured width yet, everything stays on row 0 and only the edges align inward.
+ * Lays out one label per dot (fractions in date order), all on one row under the axis. Edge
+ * labels align inward (15 Nov ends under its dot). Labels that would touch slide apart
+ * sideways, each staying as close to its own dot as the room allows. With no measured width
+ * yet, labels keep their alignment unshifted.
  *
- * Past about six scenes, two rows stop being enough: the rule then is labels only on the
+ * Past about six scenes even sliding stops fitting: the rule then is labels only on the
  * selected dot, with the rest on hover and focus (not needed for today's curation).
  */
 export function layoutTimelineLabels(
@@ -68,28 +71,39 @@ export function layoutTimelineLabels(
   trackWidthPx: number | null,
   labelWidthPx: number,
 ): TimelineLabelPlacement[] {
+  const alignFor = (dotX: number, width: number): TimelineLabelPlacement['align'] =>
+    dotX - labelWidthPx / 2 < 0 ? 'start' : dotX + labelWidthPx / 2 > width ? 'end' : 'center'
   if (trackWidthPx === null) {
     return fractions.map((fraction) => ({
       align: fraction < 0.15 ? 'start' : fraction > 0.85 ? 'end' : 'center',
-      row: 0,
+      shiftPx: 0,
     }))
   }
-  const lastRightEdgeByRow = [Number.NEGATIVE_INFINITY, Number.NEGATIVE_INFINITY]
-  return fractions.map((fraction) => {
+  const placements = fractions.map((fraction) => {
     const dotX = fraction * trackWidthPx
-    const halfWidth = labelWidthPx / 2
-    const align =
-      dotX - halfWidth < 0 ? 'start' : dotX + halfWidth > trackWidthPx ? 'end' : 'center'
-    const leftEdge =
-      align === 'start' ? dotX : align === 'end' ? dotX - labelWidthPx : dotX - halfWidth
-    // How far each row's last label (plus the gap) reaches past this label's left edge.
-    const overlapOnRow = (row: 0 | 1) =>
-      Math.max(
-        0,
-        (lastRightEdgeByRow[row] ?? Number.NEGATIVE_INFINITY) + TIMELINE_LABEL_GAP_PX - leftEdge,
-      )
-    const row = overlapOnRow(1) < overlapOnRow(0) ? 1 : 0
-    lastRightEdgeByRow[row] = leftEdge + labelWidthPx
-    return { align, row }
+    const align = alignFor(dotX, trackWidthPx)
+    const preferredLeft =
+      align === 'start' ? dotX : align === 'end' ? dotX - labelWidthPx : dotX - labelWidthPx / 2
+    return { align, preferredLeft, left: preferredLeft }
   })
+  // Push right over any overlap, then pull back left from the track's end, so the labels
+  // fit between 0 and the track width with a gap between neighbours.
+  for (let index = 1; index < placements.length; index++) {
+    const previous = placements[index - 1]
+    const current = placements[index]
+    if (previous && current) {
+      current.left = Math.max(current.left, previous.left + labelWidthPx + TIMELINE_LABEL_GAP_PX)
+    }
+  }
+  for (let index = placements.length - 1; index >= 0; index--) {
+    const current = placements[index]
+    const next = placements[index + 1]
+    if (!current) continue
+    const rightLimit = next ? next.left - TIMELINE_LABEL_GAP_PX : trackWidthPx
+    current.left = Math.max(0, Math.min(current.left, rightLimit - labelWidthPx))
+  }
+  return placements.map(({ align, preferredLeft, left }) => ({
+    align,
+    shiftPx: Math.round(left - preferredLeft),
+  }))
 }

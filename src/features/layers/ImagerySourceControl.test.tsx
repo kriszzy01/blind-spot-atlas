@@ -63,7 +63,7 @@ describe('with Landsat on, the panel describes the Landsat image', () => {
       .getAllByRole('radio')
       .find((dot) => dot.getAttribute('aria-checked') === 'true')
     expect(selectedDot).toHaveAccessibleName(
-      new RegExp(`${Math.round(partner.scene.areaCover.cloudPercent)}% cloud · Landsat$`),
+      new RegExp(`${Math.round(partner.scene.areaCover.cloudPercent)}% cloud, Landsat$`),
     )
   })
 })
@@ -86,7 +86,7 @@ describe('switching to Landsat on the map route', () => {
     await waitFor(() => expect(router.state.location.search).toMatchObject({ imagery: 'landsat' }))
     // The data-card button and the legend header both name the active sensor.
     expect(await screen.findByRole('button', { name: 'Landsat data card' })).toBeInTheDocument()
-    expect(screen.getByText('Landsat · 30 m')).toBeInTheDocument()
+    expect(screen.getByText(/^Landsat · 30 m ·/)).toBeInTheDocument()
     await waitFor(() =>
       expect(fetchToken).toHaveBeenCalledWith(
         expect.stringContaining('/api/sas/v1/token/landsat-c2-l2'),

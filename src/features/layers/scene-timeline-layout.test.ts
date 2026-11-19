@@ -37,38 +37,46 @@ describe('timelineMonthTicks', () => {
 describe('layoutTimelineLabels', () => {
   const realFractions = [0.344, 0.722, 0.994]
 
-  it('keeps well-spaced labels on one row and aligns the last one inward', () => {
-    // A wide track (tablet or desktop sheet): every label fits on the first row.
+  it('leaves well-spaced labels where they are, aligning the last one inward', () => {
     expect(layoutTimelineLabels(realFractions, 500, 64)).toEqual([
-      { align: 'center', row: 0 },
-      { align: 'center', row: 0 },
-      { align: 'end', row: 0 },
+      { align: 'center', shiftPx: 0 },
+      { align: 'center', shiftPx: 0 },
+      { align: 'end', shiftPx: 0 },
     ])
   })
 
-  it('drops a label to the second row when it would touch the one before', () => {
-    // Wider "76% cloud · Landsat" labels: 15 Nov would hit 08 Aug.
-    expect(layoutTimelineLabels(realFractions, 330, 112)).toEqual([
-      { align: 'center', row: 0 },
-      { align: 'center', row: 0 },
-      { align: 'end', row: 1 },
+  it('slides close labels apart on one row instead of dropping one below', () => {
+    // The desktop panel's track: 15 Nov would touch 08 Aug, so 08 Aug moves left a little.
+    expect(layoutTimelineLabels(realFractions, 312, 64)).toEqual([
+      { align: 'center', shiftPx: 0 },
+      { align: 'center', shiftPx: -15 },
+      { align: 'end', shiftPx: 2 },
     ])
   })
 
-  it('never drops a label onto one already on the second row', () => {
-    // A narrow tablet panel with Landsat labels: 08 Aug drops, so 15 Nov must not follow it.
-    expect(layoutTimelineLabels(realFractions, 272, 118)).toEqual([
-      { align: 'center', row: 0 },
-      { align: 'center', row: 1 },
-      { align: 'end', row: 0 },
-    ])
+  it('keeps labels apart and inside the track at phone and tablet widths', () => {
+    for (const trackWidth of [248, 272, 312]) {
+      const lefts = layoutTimelineLabels(realFractions, trackWidth, 64).map(
+        ({ align, shiftPx }, index) => {
+          const dotX = (realFractions[index] ?? 0) * trackWidth
+          const preferredLeft = align === 'start' ? dotX : align === 'end' ? dotX - 64 : dotX - 32
+          return preferredLeft + shiftPx
+        },
+      )
+      lefts.forEach((left, index) => {
+        expect(left).toBeGreaterThanOrEqual(-1)
+        expect(left + 64).toBeLessThanOrEqual(trackWidth + 1)
+        const next = lefts[index + 1]
+        if (next !== undefined) expect(next - (left + 64)).toBeGreaterThanOrEqual(5)
+      })
+    }
   })
 
-  it('stays on one row, edges aligned inward, before the width is measured', () => {
+  it('keeps alignment, unshifted, before the width is measured', () => {
     expect(layoutTimelineLabels([0.05, 0.5, 0.95], null, 64)).toEqual([
-      { align: 'start', row: 0 },
-      { align: 'center', row: 0 },
-      { align: 'end', row: 0 },
+      { align: 'start', shiftPx: 0 },
+      { align: 'center', shiftPx: 0 },
+      { align: 'end', shiftPx: 0 },
     ])
   })
 })

@@ -80,9 +80,9 @@ export function MapLegend({
           <div className="flex items-baseline justify-between gap-2">
             <h2 className="font-heading text-[13px] font-semibold">Legend</h2>
             {activeImagery ? (
-              <p className="flex flex-wrap items-center justify-end gap-x-1.5 text-[11px] text-muted-foreground">
-                {activeImagery.sensorName} · {activeImagery.pixelMeters} m
-                <ImageAgeBadge acquiredAt={activeImagery.acquiredAt} className="text-[11px]" />
+              <p className="text-right text-[11px] text-muted-foreground">
+                {activeImagery.sensorName} · {activeImagery.pixelMeters} m ·{' '}
+                <ImageAgeBadge acquiredAt={activeImagery.acquiredAt} />
               </p>
             ) : null}
           </div>

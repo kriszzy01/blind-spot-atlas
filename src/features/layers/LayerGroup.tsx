@@ -6,6 +6,8 @@ interface LayerGroupProps {
   title: string
   /** A small control on the heading's row, e.g. the imagery on/off switch. */
   action?: ReactNode
+  /** A short summary after the title, in normal case: "3 of 175 passes, last 12 months". */
+  detail?: string
   children: ReactNode
 }
 
@@ -13,7 +15,7 @@ interface LayerGroupProps {
  * A named group of layer controls (Imagery, Biodiversity, Air quality). Only groups
  * with at least one layer are rendered — empty groups would promise data we don't have.
  */
-export function LayerGroup({ title, action, children }: LayerGroupProps) {
+export function LayerGroup({ title, action, detail, children }: LayerGroupProps) {
   const headingId = useId()
   return (
     // A hairline between groups, no boxes. 10 px either side of it keeps the same 20 px as
@@ -28,6 +30,9 @@ export function LayerGroup({ title, action, children }: LayerGroupProps) {
           className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
         >
           {title}
+          {detail ? (
+            <span className="font-normal tracking-normal normal-case"> · {detail}</span>
+          ) : null}
         </h2>
         {action}
       </div>
