@@ -102,6 +102,22 @@ describe('MapLegend', () => {
     expect(screen.getByText("Outside the rings, air isn't measured.")).toBeInTheDocument()
   })
 
+  it('keys the wildlife squares, with their window and what an empty square means', () => {
+    render(
+      <MapLegend
+        activeImagery={sentinel2}
+        arePixelsEnlarged={false}
+        maskGrammar={noMask}
+        hasAnnotations={false}
+        gbifWindowLabel="Within 15 days of 08 Aug 2026"
+      />,
+    )
+    expect(screen.getByText(/^1 · 2–9 · 10\+/)).toBeInTheDocument()
+    expect(
+      screen.getByText('Within 15 days of 08 Aug 2026. No square: no records, not no wildlife.'),
+    ).toBeInTheDocument()
+  })
+
   it('names out of range and the note filter only in the Blind spots view', () => {
     const { rerender } = render(
       <MapLegend

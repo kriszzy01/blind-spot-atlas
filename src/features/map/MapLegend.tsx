@@ -36,6 +36,8 @@ interface MapLegendProps {
   airQualityReach?: string | null
   /** Whether any station drawn was silent on the image's date (keys the struck-through look). */
   hasSilentStation?: boolean
+  /** While the wildlife records are on: their window, e.g. "24 Jul – 23 Aug 2026"; else null. */
+  gbifWindowLabel?: string | null
   /** Controls shown left of the legend button, on the same row (Add a note, Blind spots). */
   leadingControl?: ReactNode
 }
@@ -53,6 +55,7 @@ export function MapLegend({
   isBlindSpotsView = false,
   airQualityReach = null,
   hasSilentStation = false,
+  gbifWindowLabel = null,
   leadingControl,
 }: MapLegendProps) {
   const legendId = useId()
@@ -184,6 +187,27 @@ export function MapLegend({
                 </ul>
                 <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
                   Outside the rings, air isn&apos;t measured.
+                </p>
+              </LegendSection>
+            ) : null}
+            {gbifWindowLabel ? (
+              <LegendSection title="Wildlife records">
+                <ul className="space-y-1.25">
+                  <LegendEntry
+                    swatch={
+                      // The map's three opacity steps, side by side.
+                      <span className={cn(SWATCH_CLASS_NAME, 'grid grid-cols-3 overflow-hidden')}>
+                        <span style={{ backgroundColor: 'var(--gbif-record)', opacity: 0.28 }} />
+                        <span style={{ backgroundColor: 'var(--gbif-record)', opacity: 0.5 }} />
+                        <span style={{ backgroundColor: 'var(--gbif-record)', opacity: 0.78 }} />
+                      </span>
+                    }
+                  >
+                    1 · 2–9 · 10+ <span className="text-muted-foreground">per 100 m square</span>
+                  </LegendEntry>
+                </ul>
+                <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+                  {gbifWindowLabel}. No square: no records, not no wildlife.
                 </p>
               </LegendSection>
             ) : null}

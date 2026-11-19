@@ -26,6 +26,13 @@ describe('map toolbar', () => {
     expect(router.state.location.search).not.toHaveProperty('blindSpots')
   })
 
+  it('keeps the wildlife-records switch in the URL', async () => {
+    const user = userEvent.setup()
+    const { router } = renderRoute('/')
+    await user.click(await screen.findByRole('switch', { name: 'Wildlife records' }))
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ gbif: true }))
+  })
+
   it('keeps the air-quality switch in the URL', async () => {
     const user = userEvent.setup()
     const { router } = renderRoute('/')

@@ -27,6 +27,8 @@ import {
   type AirQualityLayersHandle,
   addAirQualityLayers,
 } from '@/features/layers/air-quality-map-layers'
+import { addGbifLayers, type GbifLayersHandle } from '@/features/layers/gbif-map-layers'
+import type { GbifManifest } from '@/features/layers/gbif-records-schema'
 import type { StationsImage } from '@/features/layers/openaq-stations'
 import type { AirQualityManifest } from '@/features/layers/openaq-stations-schema'
 import type { PixelGrid } from '@/features/layers/pixel-grid-schema'
@@ -91,6 +93,8 @@ interface MapViewProps {
   airQualityManifest: AirQualityManifest | null
   /** The image the stations describe (the scene chosen on the timeline, or its Landsat pair). */
   airQualityImage: StationsImage
+  /** GBIF records to draw, for the window around that same image; null hides them. */
+  gbifManifest: GbifManifest | null
   /** The station drawn with a strong ring (selected), and the one whose card is open; or null. */
   selectedStationId: number | null
   popupStationId: number | null
@@ -162,6 +166,7 @@ export function MapView({
   isBlindSpotsView,
   airQualityManifest,
   airQualityImage,
+  gbifManifest,
   selectedStationId,
   popupStationId,
   onStationSelect,
@@ -198,6 +203,8 @@ export function MapView({
   const airQualityLayersRef = useRef<AirQualityLayersHandle | null>(null)
   const airQualityManifestRef = useRef(airQualityManifest)
   const airQualitySceneIdRef = useRef(airQualityImage.sceneId)
+  const gbifLayersRef = useRef<GbifLayersHandle | null>(null)
+  const gbifManifestRef = useRef(gbifManifest)
   // Only the tooltip uses it, so it stays here rather than in the route (unlike notes).
   const [hoveredStationLocationId, setHoveredStationLocationId] = useState<number | null>(null)
   const selectedStationIdRef = useRef(selectedStationId)
@@ -260,6 +267,12 @@ export function MapView({
     airQualitySceneIdRef.current = airQualityImage.sceneId
     airQualityLayersRef.current?.setManifest(airQualityManifest, airQualityImage.sceneId)
   }, [airQualityManifest, airQualityImage.sceneId])
+
+  useEffect(() => {
+    // Also read by the load handler; the records follow the same image as the stations.
+    gbifManifestRef.current = gbifManifest
+    gbifLayersRef.current?.setManifest(gbifManifest, airQualityImage.sceneId)
+  }, [gbifManifest, airQualityImage.sceneId])
 
   useEffect(() => {
     // Also read by the load handler, like the manifest.
@@ -446,6 +459,13 @@ export function MapView({
       hasLoaded = true
       // The initial fit to the demo area fires no moveend, so report the starting camera too.
       reportCamera()
+      // Wildlife squares first, so the stations and notes draw over them.
+      try {
+        gbifLayersRef.current = addGbifLayers(map)
+        gbifLayersRef.current.setManifest(gbifManifestRef.current, airQualitySceneIdRef.current)
+      } catch {
+        // The data card still states every count.
+      }
       // Stations don't wait for deck.gl either; added before the notes, so notes draw over them.
       try {
         airQualityLayersRef.current = addAirQualityLayers(map, {
@@ -491,6 +511,8 @@ export function MapView({
               // Stations go under the out-of-range veil, so the Blind spots view mutes them
               // outside the study area like everything else there (and above the dimming veil,
               // so rings inside it stay clear).
+              // Squares first, then stations: each moves just under the veil, so stations stay on top.
+              gbifLayersRef.current?.placeBeneath(OUT_OF_RANGE_LAYER_ID)
               airQualityLayersRef.current?.placeBeneath(OUT_OF_RANGE_LAYER_ID)
               anchorLayerId = CHROME_ANCHOR_LAYER_ID
             } catch {
@@ -512,6 +534,8 @@ export function MapView({
       mapChromeRef.current = null
       annotationLayersRef.current?.detach()
       annotationLayersRef.current = null
+      gbifLayersRef.current?.detach()
+      gbifLayersRef.current = null
       airQualityLayersRef.current?.detach()
       airQualityLayersRef.current = null
       mapRef.current = null

@@ -38,6 +38,8 @@ export const layerSearchSchema = z.object({
   blindSpots: z.boolean().optional().catch(undefined),
   /** The OpenAQ air-quality stations. Absent means off; only `true` is written to the URL. */
   airQuality: z.boolean().optional().catch(undefined),
+  /** The GBIF wildlife records. Absent means off; only `true` is written to the URL. */
+  gbif: z.boolean().optional().catch(undefined),
 })
 
 /** The imagery sensors the two-option control switches between. */

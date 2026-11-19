@@ -60,6 +60,24 @@ export const VERIFIED_SOURCES = {
     label: 'US EPA Air Sensor Toolbox: air sensor performance targets and testing protocols',
     url: 'https://www.epa.gov/air-sensor-toolbox/air-sensor-performance-targets-and-testing-protocols',
   },
+  /** Abstract: biases "related to taxonomy, accessibility, ecotype and data type". */
+  samplingBiasHughes2021: {
+    id: 'hughes-2021',
+    label: 'Hughes et al. (2021), Sampling biases shape our view of the natural world. Ecography',
+    url: 'https://doi.org/10.1111/ecog.05926',
+  },
+  /** "users who download data agree to cite a DOI": DOIs belong to downloads, not API use. */
+  gbifCitation: {
+    id: 'gbif-citation',
+    label: 'GBIF technical documentation: citation (DOIs are for downloads)',
+    url: 'https://techdocs.gbif.org/en/data-use/citation',
+  },
+  /** Occurrence search: filters, fields and licences per record. */
+  gbifOccurrenceApi: {
+    id: 'gbif-occurrence-api',
+    label: 'GBIF API: occurrence search',
+    url: 'https://techdocs.gbif.org/en/openapi/v1/occurrence',
+  },
   /** Annex III B 1 (b) and (c): the area a sampling point should represent, by site type. */
   euSamplingPointSiting: {
     id: 'eu-siting',

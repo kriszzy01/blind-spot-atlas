@@ -20,6 +20,8 @@ import { useAnnotationUiStore } from '@/features/annotations/annotation-ui-store
 import { DownloadNotesButton } from '@/features/annotations/DownloadNotesButton'
 import { AirQualityControls } from '@/features/layers/AirQualityControls'
 import { copernicusModifiedNotice, usgsImageCredit } from '@/features/layers/data-card-sources'
+import { GbifControls } from '@/features/layers/GbifControls'
+import { gbifCredit, gbifManifest } from '@/features/layers/gbif-records'
 import { ImageryControls } from '@/features/layers/ImageryControls'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { LayerGroup } from '@/features/layers/LayerGroup'
@@ -94,6 +96,7 @@ function MapRoute() {
   const imagerySource: ImagerySource = isLandsatChosen ? 'landsat' : 'sentinel2'
   const isBlindSpotsView = mapRouteSearch.blindSpots === true
   const isAirQualityShown = mapRouteSearch.airQuality === true
+  const isGbifShown = mapRouteSearch.gbif === true
 
   // Fetched only while Landsat is on screen, so most visitors never contact Planetary Computer.
   const { token: landsatToken, hasFailed: hasLandsatTokenFailed } = usePlanetaryComputerToken(
@@ -118,11 +121,16 @@ function MapRoute() {
         }
 
   // The image the air-quality stations describe: the one Now viewing describes (the scene on
-  // the timeline, or its Landsat partner), even with imagery off.
-  const stationsImage =
+  // the timeline, or its Landsat partner), even with imagery off. The wildlife records follow
+  // it too. Kept as one object per image, so the data cards aren't rebuilt on every pan.
+  const timelineImage =
     isLandsatChosen && landsatPartner
       ? { sceneId: landsatPartner.scene.sceneId, acquiredAt: landsatPartner.scene.acquiredAt }
       : { sceneId: activeScene.sceneId, acquiredAt: activeScene.acquiredAt }
+  const stationsImage = useMemo(
+    () => ({ sceneId: timelineImage.sceneId, acquiredAt: timelineImage.acquiredAt }),
+    [timelineImage.sceneId, timelineImage.acquiredAt],
+  )
 
   // Exactly the image on screen: the Sentinel-2 scene or its Landsat partner (null: none).
   const imageOnScreenSceneId = isImageryVisible
@@ -265,7 +273,11 @@ function MapRoute() {
       ? usgsImageCredit(formatPlatform(landsatPartner.scene.platform))
       : copernicusModifiedNotice(activeScene.acquiredAt)
   const dataAttribution =
-    [imageryCredit, isAirQualityShown ? airQualityCredit(airQualityManifest) : null]
+    [
+      imageryCredit,
+      isGbifShown ? gbifCredit(gbifManifest) : null,
+      isAirQualityShown ? airQualityCredit(airQualityManifest) : null,
+    ]
       .filter((credit) => credit !== null)
       .join(' | ') || null
 
@@ -328,6 +340,14 @@ function MapRoute() {
     setHoveredAnnotation(null)
     navigate({
       search: (previousSearch) => ({ ...previousSearch, blindSpots: isOn ? true : undefined }),
+      replace: true,
+      resetScroll: false,
+    })
+  }
+
+  const handleGbifChange = (isShown: boolean) => {
+    navigate({
+      search: (previousSearch) => ({ ...previousSearch, gbif: isShown ? true : undefined }),
       replace: true,
       resetScroll: false,
     })
@@ -484,6 +504,7 @@ function MapRoute() {
           isBlindSpotsView={isBlindSpotsView}
           airQualityManifest={isAirQualityShown ? airQualityManifest : null}
           airQualityImage={stationsImage}
+          gbifManifest={isGbifShown ? gbifManifest : null}
           selectedStationId={selectedStationId}
           popupStationId={popupStationId}
           onStationSelect={handleStationSelect}
@@ -519,6 +540,11 @@ function MapRoute() {
               isBlindSpotsView={isBlindSpotsView}
               airQualityReach={
                 isAirQualityShown ? formatMeters(airQualityManifest.assumedReachMeters) : null
+              }
+              gbifWindowLabel={
+                isGbifShown
+                  ? `Within ${gbifManifest.windowHalfDays} days of ${formatSceneDate(stationsImage.acquiredAt)}`
+                  : null
               }
               hasSilentStation={airQualityManifest.stations.some(
                 (station) => stationReadingOn(station, stationsImage.sceneId).status === 'silent',
@@ -565,6 +591,11 @@ function MapRoute() {
             </ImageryControls>
             {/* Data not from the satellite. The Blind spots view is switched from the map. */}
             <LayerGroup title="Other data">
+              <GbifControls
+                image={stationsImage}
+                isVisible={isGbifShown}
+                onVisibilityChange={handleGbifChange}
+              />
               <AirQualityControls
                 image={stationsImage}
                 isVisible={isAirQualityShown}
