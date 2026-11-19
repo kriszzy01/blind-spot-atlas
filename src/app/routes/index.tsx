@@ -475,7 +475,6 @@ function MapRoute() {
           notesCount={annotations.length}
           activeTab={activePanelTab}
           onActiveTabChange={setActivePanelTab}
-          layersTabAction={<MethodLink />}
         >
           <PanelTabs.Layers>
             {/* Its own groups: Now viewing, Sensor and Scenes. */}
@@ -497,6 +496,7 @@ function MapRoute() {
             <LayerGroup title="Blind spots">
               <BlindSpotsPanel isOn={isBlindSpotsView} onChange={handleBlindSpotsViewChange} />
             </LayerGroup>
+            <MethodLink />
           </PanelTabs.Layers>
           <PanelTabs.Notes>
             {notePoint ? (
