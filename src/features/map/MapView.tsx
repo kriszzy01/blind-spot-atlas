@@ -23,6 +23,11 @@ import {
 import type { Annotation } from '@/features/annotations/annotation-schema'
 import { MapNoteContextMenu } from '@/features/annotations/MapNoteContextMenu'
 import { NotePlacementOverlay } from '@/features/annotations/NotePlacementOverlay'
+import {
+  type AirQualityLayersHandle,
+  addAirQualityLayers,
+} from '@/features/layers/air-quality-map-layers'
+import type { AirQualityManifest } from '@/features/layers/openaq-stations-schema'
 import type { PixelGrid } from '@/features/layers/pixel-grid-schema'
 import {
   attachDeckOverlay,
@@ -77,6 +82,8 @@ interface MapViewProps {
   cloudMask: CloudMask | null
   /** The Blind spots view: imagery dimmed and everything outside the study area hatched. */
   isBlindSpotsView: boolean
+  /** Air-quality stations and their assumed reach to draw; null hides them. */
+  airQualityManifest: AirQualityManifest | null
   /** Notes to draw: markers plus their "roughly how big?" circles. */
   annotationFeatures: AnnotationMapFeatures
   /** Called with a note's id when its marker is clicked. */
@@ -138,6 +145,7 @@ export function MapView({
   pixelGrid,
   cloudMask,
   isBlindSpotsView,
+  airQualityManifest,
   annotationFeatures,
   onAnnotationSelect,
   onAnnotationHover,
@@ -166,6 +174,8 @@ export function MapView({
   const mapRef = useRef<MaplibreMap | null>(null)
   const annotationLayersRef = useRef<AnnotationLayersHandle | null>(null)
   const annotationFeaturesRef = useRef(annotationFeatures)
+  const airQualityLayersRef = useRef<AirQualityLayersHandle | null>(null)
+  const airQualityManifestRef = useRef(airQualityManifest)
 
   const handleCameraChange = useEffectEvent((camera: MapCamera) => onCameraChange(camera))
   const handleAnnotationSelect = useEffectEvent((annotationId: string) =>
@@ -216,6 +226,12 @@ export function MapView({
     isBlindSpotsViewRef.current = isBlindSpotsView
     mapChromeRef.current?.setBlindSpotsView(isBlindSpotsView)
   }, [isBlindSpotsView])
+
+  useEffect(() => {
+    // Also read by the load handler, like the notes.
+    airQualityManifestRef.current = airQualityManifest
+    airQualityLayersRef.current?.setManifest(airQualityManifest)
+  }, [airQualityManifest])
 
   useEffect(() => {
     // Also read by the load handler, which adds the note layers once the style is ready.
@@ -360,6 +376,13 @@ export function MapView({
       hasLoaded = true
       // The initial fit to the demo area fires no moveend, so report the starting camera too.
       reportCamera()
+      // Stations don't wait for deck.gl either; added before the notes, so notes draw over them.
+      try {
+        airQualityLayersRef.current = addAirQualityLayers(map)
+        airQualityLayersRef.current.setManifest(airQualityManifestRef.current)
+      } catch {
+        // The station list in the panel still names every station.
+      }
       // Notes don't wait for deck.gl: they're added on top now, and stay on top because
       // the chrome and imagery insert themselves beneath the basemap labels.
       try {
@@ -407,6 +430,8 @@ export function MapView({
       mapChromeRef.current = null
       annotationLayersRef.current?.detach()
       annotationLayersRef.current = null
+      airQualityLayersRef.current?.detach()
+      airQualityLayersRef.current = null
       mapRef.current = null
       mapCanvasRef.current = null
       setDeckOverlayState(null)

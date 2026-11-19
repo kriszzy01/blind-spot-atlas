@@ -5,6 +5,7 @@ import { AnnotationKindSwatch } from '@/features/annotations/AnnotationKindSwatc
 import { annotationKindLabels } from '@/features/annotations/annotation-format'
 import { annotationKinds } from '@/features/annotations/annotation-schema'
 import { ImageAgeBadge } from '@/features/layers/ImageAgeBadge'
+import { ReachSwatch, StationSwatch } from '@/features/layers/StationSwatch'
 import {
   MAP_CONTROL_CLASS_NAME,
   MAP_CONTROL_IDLE_CLASS_NAME,
@@ -31,6 +32,8 @@ interface MapLegendProps {
   hasAnnotations: boolean
   /** The Blind spots view: outside the study area is hatched and only flagged notes show. */
   isBlindSpotsView?: boolean
+  /** The air-quality stations' assumed reach, e.g. "1 km", while they're on the map; else null. */
+  airQualityReach?: string | null
   /** Controls shown left of the legend button, on the same row (Add a note, Blind spots). */
   leadingControl?: ReactNode
 }
@@ -46,6 +49,7 @@ export function MapLegend({
   maskGrammar,
   hasAnnotations,
   isBlindSpotsView = false,
+  airQualityReach = null,
   leadingControl,
 }: MapLegendProps) {
   const legendId = useId()
@@ -161,6 +165,20 @@ export function MapLegend({
                 ) : null}
               </ul>
             </LegendSection>
+            {airQualityReach ? (
+              <LegendSection title="Air quality">
+                <ul className="space-y-1.25">
+                  <LegendEntry swatch={<StationSwatch isMonitor />}>Monitor</LegendEntry>
+                  <LegendEntry swatch={<StationSwatch isMonitor={false} />}>Sensor</LegendEntry>
+                  <LegendEntry swatch={<ReachSwatch />}>
+                    Assumed {airQualityReach} reach
+                  </LegendEntry>
+                </ul>
+                <p className="mt-1.5 text-[11px] leading-snug text-muted-foreground">
+                  Outside the rings, air isn&apos;t measured.
+                </p>
+              </LegendSection>
+            ) : null}
             {hasAnnotations ? (
               <LegendSection title="Notes">
                 <ul className="space-y-1.25">

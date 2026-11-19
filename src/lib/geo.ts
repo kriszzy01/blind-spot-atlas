@@ -89,6 +89,21 @@ export function polygonContainsBoundingBox(
 }
 
 /**
+ * Straight-line metres between two nearby points (equirectangular, spherical Earth): well
+ * under 1% off for the few kilometres across the demo area.
+ */
+export function distanceMeters(
+  [firstLongitude, firstLatitude]: readonly [number, number],
+  [secondLongitude, secondLatitude]: readonly [number, number],
+): number {
+  const middleLatitudeRadians = (((firstLatitude + secondLatitude) / 2) * Math.PI) / 180
+  const eastMeters =
+    (secondLongitude - firstLongitude) * METERS_PER_DEGREE * Math.cos(middleLatitudeRadians)
+  const northMeters = (secondLatitude - firstLatitude) * METERS_PER_DEGREE
+  return Math.hypot(eastMeters, northMeters)
+}
+
+/**
  * A closed ring approximating a circle of this radius around a point (spherical Earth,
  * fine for the tens to hundreds of metres a note's "roughly how big?" covers).
  */

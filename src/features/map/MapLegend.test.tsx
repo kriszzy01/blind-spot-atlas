@@ -76,6 +76,32 @@ describe('MapLegend', () => {
     expect(screen.getByText('One square = one 10 m pixel')).toBeInTheDocument()
   })
 
+  it('keys the stations and their assumed reach only while they are on', () => {
+    const { rerender } = render(
+      <MapLegend
+        activeImagery={sentinel2}
+        arePixelsEnlarged={false}
+        maskGrammar={noMask}
+        hasAnnotations={false}
+      />,
+    )
+    expect(screen.queryByText('Air quality')).not.toBeInTheDocument()
+
+    rerender(
+      <MapLegend
+        activeImagery={sentinel2}
+        arePixelsEnlarged={false}
+        maskGrammar={noMask}
+        hasAnnotations={false}
+        airQualityReach="1 km"
+      />,
+    )
+    expect(screen.getByText('Monitor')).toBeInTheDocument()
+    expect(screen.getByText('Sensor')).toBeInTheDocument()
+    expect(screen.getByText('Assumed 1 km reach')).toBeInTheDocument()
+    expect(screen.getByText("Outside the rings, air isn't measured.")).toBeInTheDocument()
+  })
+
   it('names out of range and the note filter only in the Blind spots view', () => {
     const { rerender } = render(
       <MapLegend

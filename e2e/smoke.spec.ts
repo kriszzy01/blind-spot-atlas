@@ -136,6 +136,26 @@ test('imagery control flips the same view from Sentinel-2 (10 m) to Landsat (30 
   await expect(page.getByText(/past Landsat's finest detail/)).toBeVisible()
 })
 
+test('air-quality stations switch on, list every station and pass axe', async ({ page }) => {
+  await page.goto('/')
+  await raiseSheetOnPhones(page)
+
+  await page.getByRole('switch', { name: 'Air-quality stations' }).click()
+  await expect(page).toHaveURL(/airQuality=true/)
+  // Phones start with the legend closed.
+  const legendButton = page.getByRole('button', { name: 'Map legend' })
+  if ((await legendButton.getAttribute('aria-expanded')) === 'false') await legendButton.click()
+  await expect(page.getByRole('region', { name: 'Map legend' })).toContainText('Assumed 1 km reach')
+
+  await page.getByRole('button', { name: 'Air-quality stations data card' }).click()
+  const stationList = page.getByRole('region', { name: 'Stations, nearest first' })
+  await expect(stationList.getByRole('listitem').first()).toBeVisible()
+  // Let the button's hover tooltip close first: mid-fade, axe reads its contrast as too low.
+  await page.mouse.move(0, 0)
+  await expect(page.locator('[data-slot="tooltip-content"]')).toHaveCount(0)
+  await expectNoAccessibilityViolations(page)
+})
+
 test('notes read in place and fly only when asked', async ({ page }) => {
   await page.goto('/?lng=13.4&lat=52.475&zoom=12')
   await raiseSheetOnPhones(page)

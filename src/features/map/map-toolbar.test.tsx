@@ -11,21 +11,26 @@ describe('map toolbar', () => {
     useAnnotationUiStore.getState().cancelNoteDraft()
   })
 
-  it('keeps the Blind spots button and the panel switch on one URL param', async () => {
+  it('switches the Blind spots view from the map button, kept in the URL', async () => {
     const user = userEvent.setup()
     const { router } = renderRoute('/')
     const map = await screen.findByRole('region', { name: 'Map' })
     const mapButton = within(map).getByRole('button', { name: /Blind spots/ })
-    const panelSwitch = screen.getByRole('switch', { name: 'Blind spots view' })
 
     await user.click(mapButton)
     await waitFor(() => expect(router.state.location.search).toMatchObject({ blindSpots: true }))
     expect(mapButton).toHaveAttribute('aria-pressed', 'true')
-    expect(panelSwitch).toHaveAttribute('aria-checked', 'true')
 
-    await user.click(panelSwitch)
+    await user.click(mapButton)
     await waitFor(() => expect(mapButton).toHaveAttribute('aria-pressed', 'false'))
     expect(router.state.location.search).not.toHaveProperty('blindSpots')
+  })
+
+  it('keeps the air-quality switch in the URL', async () => {
+    const user = userEvent.setup()
+    const { router } = renderRoute('/')
+    await user.click(await screen.findByRole('switch', { name: 'Air-quality stations' }))
+    await waitFor(() => expect(router.state.location.search).toMatchObject({ airQuality: true }))
   })
 
   it('starts the crosshair flow from the labelled "Add a note" on the map', async () => {

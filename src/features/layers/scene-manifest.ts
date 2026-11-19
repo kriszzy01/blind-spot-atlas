@@ -36,6 +36,8 @@ export const layerSearchSchema = z.object({
   imagery: z.enum(imagerySources).optional().catch(undefined),
   /** The Blind spots view. Absent means off; only `true` is written to the URL. */
   blindSpots: z.boolean().optional().catch(undefined),
+  /** The OpenAQ air-quality stations. Absent means off; only `true` is written to the URL. */
+  airQuality: z.boolean().optional().catch(undefined),
 })
 
 /** The imagery sensors the two-option control switches between. */

@@ -29,6 +29,25 @@ export const VERIFIED_SOURCES = {
     label: 'USGS: Landsat Collection 2 quality assessment bands (QA_PIXEL bits)',
     url: 'https://www.usgs.gov/landsat-missions/landsat-collection-2-quality-assessment-bands',
   },
+  // Read and checked on 19 Nov 2026.
+  /** Fields of a location: isMonitor, sensors and their parameters, licences, coordinates. */
+  openAqLocations: {
+    id: 'openaq-locations',
+    label: 'OpenAQ docs: Locations (fields of a v3 location)',
+    url: 'https://docs.openaq.org/resources/locations',
+  },
+  /** "users must acknowledge the original source(s)"; attribution to OpenAQ is also required. */
+  openAqTerms: {
+    id: 'openaq-terms',
+    label: 'OpenAQ Terms of Use: licensing varies by source; credit OpenAQ and each source',
+    url: 'https://docs.openaq.org/about/terms',
+  },
+  /** Annex III B 1 (b) and (c): the area a sampling point should represent, by site type. */
+  euSamplingPointSiting: {
+    id: 'eu-siting',
+    label: 'Directive 2008/50/EC, Annex III B: macroscale siting of sampling points (as adopted)',
+    url: 'https://www.legislation.gov.uk/eudr/2008/50/annex/III/adopted',
+  },
 } as const satisfies Record<string, DataCardSource>
 
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000

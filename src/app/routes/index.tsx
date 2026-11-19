@@ -18,12 +18,18 @@ import { buildAnnotationMapFeatures } from '@/features/annotations/annotation-ma
 import { annotationStore, useAnnotations } from '@/features/annotations/annotation-store'
 import { useAnnotationUiStore } from '@/features/annotations/annotation-ui-store'
 import { DownloadNotesButton } from '@/features/annotations/DownloadNotesButton'
+import { AirQualityControls } from '@/features/layers/AirQualityControls'
 import { copernicusModifiedNotice, usgsImageCredit } from '@/features/layers/data-card-sources'
 import { ImageryControls } from '@/features/layers/ImageryControls'
 import { ImagerySourceControl } from '@/features/layers/ImagerySourceControl'
 import { LayerGroup } from '@/features/layers/LayerGroup'
 import { findLandsatPartner, landsatManifest } from '@/features/layers/landsat-manifest'
 import { MethodLink } from '@/features/layers/MethodLink'
+import {
+  airQualityCredit,
+  airQualityManifest,
+  formatMeters,
+} from '@/features/layers/openaq-stations'
 import { usePixelGrid } from '@/features/layers/pixel-grid'
 import { signBlobUrl, usePlanetaryComputerToken } from '@/features/layers/planetary-computer-token'
 import { formatPlatform, formatSceneDate } from '@/features/layers/scene-format'
@@ -50,7 +56,6 @@ import {
   roundCameraForUrl,
 } from '@/features/map/map-camera'
 import { initialFitPadding } from '@/features/map/map-fit-padding'
-import { BlindSpotsPanel } from '@/features/uncertainty/BlindSpotsPanel'
 import { BlindSpotsToggle } from '@/features/uncertainty/BlindSpotsToggle'
 import { useCloudMask } from '@/features/uncertainty/cloud-mask'
 import {
@@ -86,6 +91,7 @@ function MapRoute() {
   const isLandsatChosen = mapRouteSearch.imagery === 'landsat' && landsatPartner !== null
   const imagerySource: ImagerySource = isLandsatChosen ? 'landsat' : 'sentinel2'
   const isBlindSpotsView = mapRouteSearch.blindSpots === true
+  const isAirQualityShown = mapRouteSearch.airQuality === true
 
   // Fetched only while Landsat is on screen, so most visitors never contact Planetary Computer.
   const { token: landsatToken, hasFailed: hasLandsatTokenFailed } = usePlanetaryComputerToken(
@@ -237,12 +243,16 @@ function MapRoute() {
     resampling: arePixelsEnlarged ? 'nearest' : 'linear',
   })
 
-  // The credit the image on screen requires, in the map's attribution beside the basemap's.
-  const dataAttribution = !isImageryVisible
+  // The credits the data on screen requires, in the map's attribution beside the basemap's.
+  const imageryCredit = !isImageryVisible
     ? null
     : isLandsatChosen && landsatPartner
       ? usgsImageCredit(formatPlatform(landsatPartner.scene.platform))
       : copernicusModifiedNotice(activeScene.acquiredAt)
+  const dataAttribution =
+    [imageryCredit, isAirQualityShown ? airQualityCredit(airQualityManifest) : null]
+      .filter((credit) => credit !== null)
+      .join(' | ') || null
 
   const loadFailureMessage =
     isLandsatChosen && hasLandsatTokenFailed && landsatToken === null
@@ -303,6 +313,14 @@ function MapRoute() {
     setHoveredAnnotation(null)
     navigate({
       search: (previousSearch) => ({ ...previousSearch, blindSpots: isOn ? true : undefined }),
+      replace: true,
+      resetScroll: false,
+    })
+  }
+
+  const handleAirQualityChange = (isShown: boolean) => {
+    navigate({
+      search: (previousSearch) => ({ ...previousSearch, airQuality: isShown ? true : undefined }),
       replace: true,
       resetScroll: false,
     })
@@ -425,6 +443,7 @@ function MapRoute() {
           pixelGrid={pixelGrid}
           cloudMask={cloudMask}
           isBlindSpotsView={isBlindSpotsView}
+          airQualityManifest={isAirQualityShown ? airQualityManifest : null}
           annotationFeatures={annotationFeatures}
           onAnnotationSelect={handleMarkerSelect}
           onAnnotationHover={setHoveredAnnotation}
@@ -453,6 +472,9 @@ function MapRoute() {
               maskGrammar={maskGrammar}
               hasAnnotations={annotationsInView.length > 0}
               isBlindSpotsView={isBlindSpotsView}
+              airQualityReach={
+                isAirQualityShown ? formatMeters(airQualityManifest.assumedReachMeters) : null
+              }
               leadingControl={
                 // Below about 360 px the two buttons stack, so their labels stay visible.
                 <span className="flex items-center gap-2 max-[22.5rem]:flex-col max-[22.5rem]:items-end">
@@ -493,8 +515,12 @@ function MapRoute() {
                 isLandsatAvailable={landsatPartner !== null}
               />
             </ImageryControls>
-            <LayerGroup title="Blind spots">
-              <BlindSpotsPanel isOn={isBlindSpotsView} onChange={handleBlindSpotsViewChange} />
+            {/* Data not from the satellite. The Blind spots view is switched from the map. */}
+            <LayerGroup title="Other data">
+              <AirQualityControls
+                isVisible={isAirQualityShown}
+                onVisibilityChange={handleAirQualityChange}
+              />
             </LayerGroup>
             <MethodLink />
           </PanelTabs.Layers>

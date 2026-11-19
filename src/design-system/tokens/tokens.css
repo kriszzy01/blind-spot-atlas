@@ -104,6 +104,17 @@
   --annotation-extent-opacity: 0.08;
   --annotation-extent-ring-opacity: 0.8;
   --annotation-extent-ring-dash: 4px 3px;
+
+  /* Air-quality stations: a neutral slate, apart from the note hues and the gap grammar.
+     Monitors are filled diamonds, sensors hollow ones (shape, not colour, tells them apart).
+     The assumed reach is lighter: a dashed edge with no fill (fills would darken where rings
+     overlap), so it reads as our estimate around a point, never as a measured area. */
+  --air-quality-station: oklch(0.36 0.04 250);
+  --air-quality-station-halo: oklch(0.99 0 0);
+  --air-quality-reach-edge: oklch(0.36 0.04 250 / 0.8);
+  /* A thin light line under the dashes, so the ring reads on dark imagery too. */
+  --air-quality-reach-casing: oklch(0.99 0 0 / 0.6);
+  --air-quality-reach-dash: 3px 3px;
 }
 
 /* Tablet portrait (md to lg): a narrower panel, so the map keeps more than half the width
@@ -176,4 +187,9 @@
   --annotation-kind-interpretation: oklch(0.75 0.13 290);
   --annotation-kind-situated-knowledge: oklch(0.8 0.12 75);
   --annotation-kind-speculation: oklch(0.75 0.14 25);
+
+  --air-quality-station: oklch(0.86 0.03 250);
+  --air-quality-station-halo: oklch(0.2 0 0);
+  --air-quality-reach-edge: oklch(0.86 0.03 250 / 0.85);
+  --air-quality-reach-casing: oklch(0.15 0 0 / 0.6);
 }
