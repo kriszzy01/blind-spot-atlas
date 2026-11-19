@@ -8,7 +8,9 @@ export const Route = createFileRoute('/about')({
 function AboutRoute() {
   return (
     <article className="mx-auto max-w-prose px-[var(--space-gutter)] py-12">
-      <h1 className="font-heading text-3xl font-semibold tracking-tight">About and methodology</h1>
+      <h1 className="font-heading text-3xl font-semibold tracking-tight text-balance">
+        About and methodology
+      </h1>
       <p className="mt-4 text-pretty text-muted-foreground">
         Blind Spot Atlas is an experimental planetary observatory for one area of Berlin. It shows
         what satellites and sensors see, where they can&apos;t see, and how sure anyone can be. Most
@@ -25,7 +27,7 @@ function AboutRoute() {
         Mozilla Foundation Fellowship 2027–28 (Embedded track).
       </p>
 
-      <h2 className="mt-10 font-heading text-xl font-semibold tracking-tight">
+      <h2 className="mt-10 font-heading text-xl font-semibold tracking-tight text-balance">
         The four design questions
       </h2>
       <ol className="mt-3 list-decimal space-y-2 pl-5 text-pretty text-muted-foreground">
@@ -42,32 +44,47 @@ function AboutRoute() {
         LAS&apos;s community, so the demo doesn&apos;t pretend to solve it.
       </p>
 
-      <h2 className="mt-10 font-heading text-xl font-semibold tracking-tight">
+      <h2 className="mt-10 font-heading text-xl font-semibold tracking-tight text-balance">
         How the map stays honest
       </h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-pretty text-muted-foreground">
         <li>
-          <strong className="font-medium text-foreground">Honest layers.</strong> Every layer will
-          carry a data card: source, licence, resolution, revisit time, known biases, and what it
-          cannot see. Every claim cites a source.
+          <strong className="font-medium text-foreground">Honest layers.</strong> Each imagery layer
+          has a data card: source, licence, resolution, passes, how cloud is counted, known biases,
+          and what it cannot see. Every claim cites a source. Cloud % means the same for both
+          satellites: cloud the quality band is sure of, plus cloud it only thinks is likely.
         </li>
         <li>
           <strong className="font-medium text-foreground">A visible uncertainty grammar.</strong> A
-          dashed outline marks the area this demo studies, pixels turn into hard-edged squares once
-          you zoom past a sensor&apos;s finest detail (so you see the real pixels, not a smoothed
-          guess), and absence is always hatched — never blank. A legend on the map explains each
-          mark.
+          dashed outline marks the area this demo studies. Gaps take exactly two patterns, both read
+          from each scene&apos;s own quality band: a hatch where the ground wasn&apos;t observed
+          (cloud, cirrus, shadow, no data) and dots where the band isn&apos;t sure (possible cloud,
+          unclassified pixels). Past a sensor&apos;s finest detail, pixels become hard-edged
+          squares, with Sentinel-2&apos;s real pixel edges drawn over them. Every image shows its
+          age, marked as stale past 30 days. The legend on the map explains each mark.
+        </li>
+        <li>
+          <strong className="font-medium text-foreground">A view that leads with the gaps.</strong>{' '}
+          The Blind spots view dims the imagery, mutes everything outside the study area and shows
+          only the places people have flagged, so what the map can&apos;t see comes first.
         </li>
         <li>
           <strong className="font-medium text-foreground">Curated scenes, shown as curated.</strong>{' '}
-          The Sentinel-2 picker shows why each scene was chosen and from how many passes, because
-          picking clear days silently is itself a bias.
+          A 12-month timeline places each scene at its real date, says how many passes the scenes
+          were picked from and why each was chosen, and notes that the median pass was almost
+          entirely cloud here, because picking clear days silently is itself a bias.
+        </li>
+        <li>
+          <strong className="font-medium text-foreground">Four kinds of note, kept apart.</strong>{' '}
+          Measurement, interpretation, situated knowledge and speculation each have their own marker
+          and required field, so opinion never passes as data. Notes stay on your device and can be
+          downloaded as W3C Web Annotations.
         </li>
       </ul>
 
       <h2
         id={SOURCES_AND_METHOD_ANCHOR}
-        className="mt-10 scroll-mt-16 font-heading text-xl font-semibold tracking-tight"
+        className="mt-10 scroll-mt-16 font-heading text-xl font-semibold tracking-tight text-balance"
       >
         Data sources
       </h2>
@@ -90,11 +107,14 @@ function AboutRoute() {
         </li>
       </ul>
 
-      <h2 className="mt-10 font-heading text-xl font-semibold tracking-tight">Status</h2>
+      <h2 className="mt-10 font-heading text-xl font-semibold tracking-tight text-balance">
+        Status
+      </h2>
       <p className="mt-3 text-pretty text-muted-foreground">
-        This is an early prototype. Sentinel-2 and Landsat imagery (flip between 10 m and 30 m over
-        the same spot), the scene picker, map legend and mobile layout exist today; GBIF and OpenAQ
-        layers, typed annotations and the review queue arrive in later steps. The{' '}
+        This is an early prototype. Today it has Sentinel-2 and Landsat imagery (flip between 10 m
+        and 30 m over the same spot) with data cards, cloud masks, the scenes timeline, the Blind
+        spots view, notes you can add, flag as blind spots and download, and layouts for phones,
+        tablets and desktop. GBIF and OpenAQ layers and a review queue for proposals come next. The{' '}
         <Link to="/" className="text-primary underline underline-offset-4">
           map
         </Link>{' '}
