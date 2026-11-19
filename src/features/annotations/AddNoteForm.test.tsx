@@ -31,11 +31,16 @@ describe('AddNoteForm', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save note' }))
 
+    // Validation is async (react-hook-form + Zod): wait for its result before checking it,
+    // and re-query the field afterwards rather than holding a node from before the re-render.
+    // Asserting straight after the click raced validation under a busy full-suite run.
+    expect(await screen.findByText('Add your name.')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(screen.getByLabelText('Your relationship to the place')).toHaveFocus(),
+    )
     const relationshipField = screen.getByLabelText('Your relationship to the place')
-    await waitFor(() => expect(relationshipField).toHaveFocus())
     expect(relationshipField).toHaveAttribute('aria-invalid', 'true')
     expect(relationshipField).toHaveAccessibleDescription(/Say how you know this place/)
-    expect(screen.getByText('Add your name.')).toBeInTheDocument()
   })
 
   it('saves a complete note', async () => {
