@@ -30,6 +30,7 @@ import {
   airQualityCredit,
   airQualityManifest,
   formatMeters,
+  stationReadingOn,
 } from '@/features/layers/openaq-stations'
 import { usePixelGrid } from '@/features/layers/pixel-grid'
 import { signBlobUrl, usePlanetaryComputerToken } from '@/features/layers/planetary-computer-token'
@@ -115,6 +116,13 @@ function MapRoute() {
           pixelMeters: SENTINEL2_PIXEL_METERS,
           acquiredAt: activeScene.acquiredAt,
         }
+
+  // The image the air-quality stations describe: the one Now viewing describes (the scene on
+  // the timeline, or its Landsat partner), even with imagery off.
+  const stationsImage =
+    isLandsatChosen && landsatPartner
+      ? { sceneId: landsatPartner.scene.sceneId, acquiredAt: landsatPartner.scene.acquiredAt }
+      : { sceneId: activeScene.sceneId, acquiredAt: activeScene.acquiredAt }
 
   // Exactly the image on screen: the Sentinel-2 scene or its Landsat partner (null: none).
   const imageOnScreenSceneId = isImageryVisible
@@ -475,6 +483,7 @@ function MapRoute() {
           cloudMask={cloudMask}
           isBlindSpotsView={isBlindSpotsView}
           airQualityManifest={isAirQualityShown ? airQualityManifest : null}
+          airQualityImage={stationsImage}
           selectedStationId={selectedStationId}
           popupStationId={popupStationId}
           onStationSelect={handleStationSelect}
@@ -511,6 +520,9 @@ function MapRoute() {
               airQualityReach={
                 isAirQualityShown ? formatMeters(airQualityManifest.assumedReachMeters) : null
               }
+              hasSilentStation={airQualityManifest.stations.some(
+                (station) => stationReadingOn(station, stationsImage.sceneId).status === 'silent',
+              )}
               leadingControl={
                 // Below about 360 px the two buttons stack, so their labels stay visible.
                 <span className="flex items-center gap-2 max-[22.5rem]:flex-col max-[22.5rem]:items-end">
@@ -554,6 +566,7 @@ function MapRoute() {
             {/* Data not from the satellite. The Blind spots view is switched from the map. */}
             <LayerGroup title="Other data">
               <AirQualityControls
+                image={stationsImage}
                 isVisible={isAirQualityShown}
                 onVisibilityChange={handleAirQualityChange}
               />

@@ -34,6 +34,8 @@ interface MapLegendProps {
   isBlindSpotsView?: boolean
   /** The air-quality stations' assumed reach, e.g. "1 km", while they're on the map; else null. */
   airQualityReach?: string | null
+  /** Whether any station drawn was silent on the image's date (keys the struck-through look). */
+  hasSilentStation?: boolean
   /** Controls shown left of the legend button, on the same row (Add a note, Blind spots). */
   leadingControl?: ReactNode
 }
@@ -50,6 +52,7 @@ export function MapLegend({
   hasAnnotations,
   isBlindSpotsView = false,
   airQualityReach = null,
+  hasSilentStation = false,
   leadingControl,
 }: MapLegendProps) {
   const legendId = useId()
@@ -170,6 +173,11 @@ export function MapLegend({
                 <ul className="space-y-1.25">
                   <LegendEntry swatch={<StationSwatch isMonitor />}>Monitor</LegendEntry>
                   <LegendEntry swatch={<StationSwatch isMonitor={false} />}>Sensor</LegendEntry>
+                  {hasSilentStation ? (
+                    <LegendEntry swatch={<StationSwatch isMonitor isSilent />}>
+                      Silent that day <span className="text-muted-foreground">· no ring</span>
+                    </LegendEntry>
+                  ) : null}
                   <LegendEntry swatch={<ReachSwatch />}>
                     Assumed {airQualityReach} reach
                   </LegendEntry>

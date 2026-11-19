@@ -4,12 +4,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { TooltipProvider } from '@/design-system/components/ui/tooltip'
 import { AirQualityControls } from '@/features/layers/AirQualityControls'
 import { useLayerUiStore } from '@/features/layers/layer-ui-store'
-import { makeAirQualityManifest } from '@/test/air-quality-fixture'
+import { AUGUST_SCENE_ID, MARCH_SCENE_ID, makeAirQualityManifest } from '@/test/air-quality-fixture'
 
-function renderControls(onVisibilityChange = vi.fn()) {
+const august = { sceneId: AUGUST_SCENE_ID, acquiredAt: '2026-08-08T10:26:10.329Z' }
+const march = { sceneId: MARCH_SCENE_ID, acquiredAt: '2026-03-23T10:16:09.775Z' }
+
+function renderControls(onVisibilityChange = vi.fn(), image = august) {
   render(
     <TooltipProvider>
       <AirQualityControls
+        image={image}
         isVisible={false}
         onVisibilityChange={onVisibilityChange}
         manifest={makeAirQualityManifest()}
@@ -29,13 +33,26 @@ describe('AirQualityControls', () => {
     })
   })
 
-  it('leads with how much of the area any station reaches', () => {
+  it('leads with how many stations reported on the date and how much their reach covers', () => {
     renderControls()
     expect(
       screen.getByText(
-        /^1 inside the study area, 1 more within 2 km\. An assumed 1 km reach covers \d+% of the area\.$/,
+        /^2 of 2 stations reported PM2\.5 on 08 Aug 2026\. Their assumed 1 km reach covers \d+% of the area\.$/,
       ),
     ).toBeInTheDocument()
+  })
+
+  it('follows the date: a station silent then is counted out and said to be silent', async () => {
+    const user = userEvent.setup()
+    renderControls(vi.fn(), march)
+    expect(
+      screen.getByText(/^1 of 2 stations reported PM2\.5 on 23 Mar 2026\./),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Air-quality stations data card' }))
+    const [, sensorRow] = within(
+      screen.getByRole('region', { name: 'Stations, nearest first' }),
+    ).getAllByRole('listitem')
+    expect(sensorRow).toHaveTextContent('Silent on 23 Mar 2026: no PM2.5 that day')
   })
 
   it('switches the layer on', async () => {
@@ -56,8 +73,9 @@ describe('AirQualityControls', () => {
     expect(items).toHaveLength(2)
     expect(items[0]).toHaveTextContent('Berlin Example Monitor')
     expect(items[0]).toHaveTextContent('Monitor · Inside the study area')
+    expect(items[0]).toHaveTextContent('PM2.5 12.4 µg/m³ · hourly, 10:00–11:00 UTC')
     expect(items[1]).toHaveTextContent('Sensor (AirGradient)')
-    expect(items[1]).toHaveTextContent('Sensor · 1.2 km away')
+    expect(items[1]).toHaveTextContent('Sensor, less precise than a monitor · 1.2 km away')
     expect(list).not.toHaveTextContent('Backyard on Example Street')
   })
 

@@ -42,6 +42,24 @@ export const VERIFIED_SOURCES = {
     label: 'OpenAQ Terms of Use: licensing varies by source; credit OpenAQ and each source',
     url: 'https://docs.openaq.org/about/terms',
   },
+  /** "a time stamp for an hourly measurement 03:00 represents the data from 02:00 until 02:59". */
+  openAqDatesAndTimes: {
+    id: 'openaq-datetimes',
+    label: 'OpenAQ docs: dates and datetimes (hours are stamped at their end)',
+    url: 'https://docs.openaq.org/using-the-api/dates-datetimes',
+  },
+  /** GET /v3/sensors/{id}/hours: precomputed hourly averages by sensor. */
+  openAqSensorHours: {
+    id: 'openaq-sensor-hours',
+    label: 'OpenAQ API: hourly measurements by sensor (/v3/sensors/{id}/hours)',
+    url: 'https://docs.openaq.org/api/operations/sensor_hourly_measurements_get_v3_sensors__sensors_id__hours_get',
+  },
+  /** Overview: sensor data quality "is highly variable"; sensors won't meet regulatory needs. */
+  epaSensorPerformance: {
+    id: 'epa-sensor-performance',
+    label: 'US EPA Air Sensor Toolbox: air sensor performance targets and testing protocols',
+    url: 'https://www.epa.gov/air-sensor-toolbox/air-sensor-performance-targets-and-testing-protocols',
+  },
   /** Annex III B 1 (b) and (c): the area a sampling point should represent, by site type. */
   euSamplingPointSiting: {
     id: 'eu-siting',

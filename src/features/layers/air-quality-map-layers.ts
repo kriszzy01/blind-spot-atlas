@@ -1,5 +1,6 @@
 import type { GeoJSONSource, Map as MaplibreMap } from 'maplibre-gl'
 import { ANNOTATION_MARKER_LAYER_ID } from '@/features/annotations/annotation-map-layers'
+import { stationReadingOn } from '@/features/layers/openaq-stations'
 import type { AirQualityManifest } from '@/features/layers/openaq-stations-schema'
 import { parseDashArray, readToken } from '@/features/map/map-chrome'
 import { COLOR_SCHEME_CHANGE_EVENT } from '@/lib/color-scheme'
@@ -37,6 +38,8 @@ const REACH_RING_VERTICES = 64
 
 const FALLBACK_STATION_COLOR = '#3f4a5c'
 const FALLBACK_STATION_HALO = '#fcfcfc'
+const FALLBACK_SILENT_STATION_COLOR = '#9a9ea6'
+const SILENT_STRIKE_CSS_PIXELS = 3
 const FALLBACK_REACH_EDGE = '#3f4a5ccc'
 const FALLBACK_REACH_CASING = '#fcfcfc99'
 const REACH_EDGE_WIDTH = 1.25
@@ -77,7 +80,7 @@ export interface AirQualityMapFeatures {
 
 export interface AirQualityLayersHandle {
   /** Draws these stations and their assumed reach; null hides them. */
-  setManifest(manifest: AirQualityManifest | null): void
+  setManifest(manifest: AirQualityManifest | null, sceneId: string): void
   /**
    * Moves the station layers just beneath this layer, keeping their order. Used to put them
    * under the Blind spots view's out-of-range veil, which arrives after them.
@@ -96,18 +99,30 @@ const emptyFeatures = (): AirQualityMapFeatures => ({
   reach: { type: 'FeatureCollection', features: [] },
 })
 
-/** Map features for the stations: one point each, and one ring of the assumed reach. */
-export function buildAirQualityMapFeatures(manifest: AirQualityManifest): AirQualityMapFeatures {
+/**
+ * Map features for the stations around one image: a diamond for each station running then
+ * (muted and struck through when it was silent that day), and a ring of the assumed reach only
+ * for those with a reading. A station not running yet isn't drawn: it wasn't there.
+ */
+export function buildAirQualityMapFeatures(
+  manifest: AirQualityManifest,
+  sceneId: string,
+): AirQualityMapFeatures {
   const features = emptyFeatures()
   for (const station of manifest.stations) {
+    const { status } = stationReadingOn(station, sceneId)
+    if (status === 'not-running-yet') continue
+    const isSilent = status === 'silent'
     features.stations.features.push({
       type: 'Feature',
       properties: {
         locationId: station.locationId,
-        iconId: station.isReferenceMonitor ? MONITOR_ICON_ID : SENSOR_ICON_ID,
+        iconId: stationIconId(station.isReferenceMonitor, isSilent),
       },
       geometry: { type: 'Point', coordinates: [...station.position] },
     })
+    // No reading, no reach: a silent station's ring would claim air it didn't measure.
+    if (isSilent) continue
     features.reach.features.push({
       type: 'Feature',
       properties: {
@@ -129,8 +144,15 @@ function tokenHex(tokenName: string, fallback: string): string {
   return oklchToHex(readToken(tokenName)) ?? fallback
 }
 
-/** A diamond with a halo: filled for a monitor, hollow (halo inside) for a sensor. */
-function drawStationIcon(isMonitor: boolean): ImageData | null {
+function stationIconId(isMonitor: boolean, isSilent: boolean): string {
+  return `${isMonitor ? MONITOR_ICON_ID : SENSOR_ICON_ID}${isSilent ? '-silent' : ''}`
+}
+
+/**
+ * A diamond with a halo: filled for a monitor, hollow (halo inside) for a sensor. A station
+ * silent that day is muted and struck through, so silence reads by shape, not colour alone.
+ */
+function drawStationIcon(isMonitor: boolean, isSilent: boolean): ImageData | null {
   const ratio = ICON_PIXEL_RATIO
   const size = ICON_CANVAS_CSS_PIXELS * ratio
   const context = document.createElement('canvas').getContext('2d')
@@ -138,7 +160,9 @@ function drawStationIcon(isMonitor: boolean): ImageData | null {
   context.canvas.width = size
   context.canvas.height = size
   const centre = size / 2
-  const stationColor = tokenHex('--air-quality-station', FALLBACK_STATION_COLOR)
+  const stationColor = isSilent
+    ? tokenHex('--air-quality-station-silent', FALLBACK_SILENT_STATION_COLOR)
+    : tokenHex('--air-quality-station', FALLBACK_STATION_COLOR)
   const haloColor = tokenHex('--air-quality-station-halo', FALLBACK_STATION_HALO)
   const traceDiamond = (halfDiagonal: number) => {
     context.beginPath()
@@ -160,21 +184,34 @@ function drawStationIcon(isMonitor: boolean): ImageData | null {
     context.fillStyle = haloColor
     context.fill()
   }
+  if (isSilent) {
+    // A halo-coloured stroke, corner to corner: "off", on either kind of diamond.
+    const reach = (DIAMOND_HALF_CSS_PIXELS + DIAMOND_HALO_CSS_PIXELS) * ratio * 0.75
+    context.beginPath()
+    context.moveTo(centre - reach, centre - reach)
+    context.lineTo(centre + reach, centre + reach)
+    context.lineWidth = SILENT_STRIKE_CSS_PIXELS * ratio
+    context.strokeStyle = haloColor
+    context.stroke()
+    context.lineWidth = (SILENT_STRIKE_CSS_PIXELS / 2) * ratio
+    context.strokeStyle = stationColor
+    context.stroke()
+  }
   return context.getImageData(0, 0, size, size)
 }
 
-/** Adds or replaces both station icons (replacing is how they follow the theme). */
+/** Adds or replaces the station icons (replacing is how they follow the theme). */
 function setStationIcons(map: MaplibreMap): void {
-  for (const [iconId, isMonitor] of [
-    [MONITOR_ICON_ID, true],
-    [SENSOR_ICON_ID, false],
-  ] as const) {
-    const icon = drawStationIcon(isMonitor)
-    if (!icon) continue
-    if (map.hasImage(iconId)) {
-      map.removeImage(iconId)
+  for (const isMonitor of [true, false]) {
+    for (const isSilent of [false, true]) {
+      const iconId = stationIconId(isMonitor, isSilent)
+      const icon = drawStationIcon(isMonitor, isSilent)
+      if (!icon) continue
+      if (map.hasImage(iconId)) {
+        map.removeImage(iconId)
+      }
+      map.addImage(iconId, icon, { pixelRatio: ICON_PIXEL_RATIO })
     }
-    map.addImage(iconId, icon, { pixelRatio: ICON_PIXEL_RATIO })
   }
 }
 
@@ -325,9 +362,9 @@ export function addAirQualityLayers(
   }
 
   return {
-    setManifest: (manifest) => {
+    setManifest: (manifest, sceneId) => {
       setHoveredLocation(null)
-      const features = manifest ? buildAirQualityMapFeatures(manifest) : emptyFeatures()
+      const features = manifest ? buildAirQualityMapFeatures(manifest, sceneId) : emptyFeatures()
       map.getSource<GeoJSONSource>(AIR_QUALITY_STATION_SOURCE_ID)?.setData(features.stations)
       map.getSource<GeoJSONSource>(AIR_QUALITY_REACH_SOURCE_ID)?.setData(features.reach)
       // New data: the selection's feature state is re-applied under the same id.

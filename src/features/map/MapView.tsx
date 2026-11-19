@@ -27,6 +27,7 @@ import {
   type AirQualityLayersHandle,
   addAirQualityLayers,
 } from '@/features/layers/air-quality-map-layers'
+import type { StationsImage } from '@/features/layers/openaq-stations'
 import type { AirQualityManifest } from '@/features/layers/openaq-stations-schema'
 import type { PixelGrid } from '@/features/layers/pixel-grid-schema'
 import { StationHoverTooltip } from '@/features/layers/StationHoverTooltip'
@@ -88,6 +89,8 @@ interface MapViewProps {
   isBlindSpotsView: boolean
   /** Air-quality stations and their assumed reach to draw; null hides them. */
   airQualityManifest: AirQualityManifest | null
+  /** The image the stations describe (the scene chosen on the timeline, or its Landsat pair). */
+  airQualityImage: StationsImage
   /** The station drawn with a strong ring (selected), and the one whose card is open; or null. */
   selectedStationId: number | null
   popupStationId: number | null
@@ -158,6 +161,7 @@ export function MapView({
   cloudMask,
   isBlindSpotsView,
   airQualityManifest,
+  airQualityImage,
   selectedStationId,
   popupStationId,
   onStationSelect,
@@ -193,6 +197,7 @@ export function MapView({
   const annotationFeaturesRef = useRef(annotationFeatures)
   const airQualityLayersRef = useRef<AirQualityLayersHandle | null>(null)
   const airQualityManifestRef = useRef(airQualityManifest)
+  const airQualitySceneIdRef = useRef(airQualityImage.sceneId)
   // Only the tooltip uses it, so it stays here rather than in the route (unlike notes).
   const [hoveredStationLocationId, setHoveredStationLocationId] = useState<number | null>(null)
   const selectedStationIdRef = useRef(selectedStationId)
@@ -252,8 +257,9 @@ export function MapView({
   useEffect(() => {
     // Also read by the load handler, like the notes.
     airQualityManifestRef.current = airQualityManifest
-    airQualityLayersRef.current?.setManifest(airQualityManifest)
-  }, [airQualityManifest])
+    airQualitySceneIdRef.current = airQualityImage.sceneId
+    airQualityLayersRef.current?.setManifest(airQualityManifest, airQualityImage.sceneId)
+  }, [airQualityManifest, airQualityImage.sceneId])
 
   useEffect(() => {
     // Also read by the load handler, like the manifest.
@@ -446,7 +452,10 @@ export function MapView({
           onHover: setHoveredStationLocationId,
           onSelect: handleStationSelect,
         })
-        airQualityLayersRef.current.setManifest(airQualityManifestRef.current)
+        airQualityLayersRef.current.setManifest(
+          airQualityManifestRef.current,
+          airQualitySceneIdRef.current,
+        )
         airQualityLayersRef.current.setSelectedStation(selectedStationIdRef.current)
         airQualityLayersRef.current.setBlindSpotsView(isBlindSpotsViewRef.current)
       } catch {
@@ -552,6 +561,7 @@ export function MapView({
       {mapErrorMessage || !popupStation || !stationPopupAnchor ? null : (
         <StationPopup
           station={popupStation}
+          image={airQualityImage}
           anchor={stationPopupAnchor}
           finalFocus={mapCanvasRef}
           onClose={onStationPopupClose}
@@ -567,7 +577,11 @@ export function MapView({
       !hoveredStation ||
       !stationHoverAnchor ||
       hoveredStation.locationId === popupStationId ? null : (
-        <StationHoverTooltip station={hoveredStation} anchor={stationHoverAnchor} />
+        <StationHoverTooltip
+          station={hoveredStation}
+          image={airQualityImage}
+          anchor={stationHoverAnchor}
+        />
       )}
       {mapErrorMessage ? (
         <p

@@ -1,14 +1,30 @@
-/** A station's map symbol for the legend and list: a filled diamond (monitor) or a hollow one (sensor). */
-export function StationSwatch({ isMonitor }: { isMonitor: boolean }) {
+/**
+ * A station's map symbol for the legend and list: a filled diamond (monitor) or a hollow one
+ * (sensor), muted and struck through when the station was silent that day, like the map.
+ */
+export function StationSwatch({
+  isMonitor,
+  isSilent = false,
+}: {
+  isMonitor: boolean
+  isSilent?: boolean
+}) {
+  const color = isSilent ? 'var(--air-quality-station-silent)' : 'var(--air-quality-station)'
   return (
     <svg aria-hidden="true" viewBox="0 0 14 14" className="size-3.5 shrink-0">
       <path
         d="M7 1.5 12.5 7 7 12.5 1.5 7Z"
-        fill={isMonitor ? 'var(--air-quality-station)' : 'var(--air-quality-station-halo)'}
-        stroke="var(--air-quality-station)"
+        fill={isMonitor ? color : 'var(--air-quality-station-halo)'}
+        stroke={color}
         strokeWidth={isMonitor ? 0 : 2}
         strokeLinejoin="round"
       />
+      {isSilent ? (
+        <>
+          <path d="M2.5 2.5 11.5 11.5" stroke="var(--air-quality-station-halo)" strokeWidth={3} />
+          <path d="M2.5 2.5 11.5 11.5" stroke={color} strokeWidth={1.5} />
+        </>
+      ) : null}
     </svg>
   )
 }

@@ -1,10 +1,12 @@
 import { type DataCardContent, dataCardSchema } from '@/features/layers/data-card-schema'
 import { VERIFIED_SOURCES } from '@/features/layers/data-card-sources'
 import {
-  airQualityManifest,
+  describeReportedCount,
   describeStationCounts,
   formatMeters,
+  type StationsImage,
   shareOfAreaWithinReach,
+  stationsWithReachOn,
 } from '@/features/layers/openaq-stations'
 import type { AirQualityManifest } from '@/features/layers/openaq-stations-schema'
 import { formatSceneDate } from '@/features/layers/scene-format'
@@ -21,20 +23,29 @@ function countOf(count: number, singular: string): string {
 }
 
 /**
- * The OpenAQ data card. It leads with what isn't measured: how much of the study area sits
- * outside every assumed reach, and that the reach itself is our simplification. Each claim
- * cites the snapshot, OpenAQ's own docs and terms, or the EU siting rules.
+ * The OpenAQ data card for the image on the timeline. It leads with what isn't measured: which
+ * stations were silent that day, how much of the study area sits outside every reach, and
+ * that the reach itself is our simplification. Each claim cites the snapshot, OpenAQ's own
+ * docs and terms, the EU siting rules or the US EPA.
  */
 export function buildAirQualityDataCard(
-  manifest: AirQualityManifest = airQualityManifest,
+  manifest: AirQualityManifest,
+  image: StationsImage,
 ): DataCardContent {
   const { stations } = manifest
   const monitorCount = stations.filter((station) => station.isReferenceMonitor).length
   const sensorCount = stations.length - monitorCount
   const reach = formatMeters(manifest.assumedReachMeters)
+  const imageDate = formatSceneDate(image.acquiredAt)
   const reachedPercent = Math.round(
-    shareOfAreaWithinReach(stations, manifest.assumedReachMeters) * 100,
+    shareOfAreaWithinReach(
+      stationsWithReachOn(manifest, image.sceneId),
+      manifest.assumedReachMeters,
+    ) * 100,
   )
+  const firstReadingSensorId = stations.find(
+    (station) => station.readingSensorId !== null,
+  )?.readingSensorId
   const pollutantNames = [
     ...new Set(
       stations.flatMap((station) => station.parameters.map((parameter) => parameter.displayName)),
@@ -77,9 +88,33 @@ export function buildAirQualityDataCard(
         needsVerification: false,
       },
       {
+        term: 'On this image',
+        value: `${describeReportedCount(manifest, image)}. A station silent that day is drawn muted and struck through, with no ring: it measured nothing then`,
+        sourceIds: ['readings'],
+        needsVerification: false,
+      },
+      {
+        term: 'Reading',
+        value:
+          "PM2.5, the one pollutant every station here measures: OpenAQ's hourly average for the hour holding the image's pass, or the nearest hour that day, labelled with its own times (OpenAQ stamps each hour at its end). A raw value, with no air-quality index",
+        sourceIds: [
+          'readings',
+          VERIFIED_SOURCES.openAqSensorHours.id,
+          VERIFIED_SOURCES.openAqDatesAndTimes.id,
+        ],
+        needsVerification: false,
+      },
+      {
         term: 'Kinds',
         value: `${countOf(monitorCount, 'monitor')} and ${countOf(sensorCount, 'sensor')}, as OpenAQ labels them (its isMonitor flag). Sensors are named by their maker only: a sensor's name and owner can point at someone's home`,
         sourceIds: ['snapshot', VERIFIED_SOURCES.openAqLocations.id],
+        needsVerification: false,
+      },
+      {
+        term: 'Precision',
+        value:
+          'sensors are less precise than monitors. The US EPA notes that “sensor data quality is highly variable” and that sensors “will not meet the stringent requirements for air quality instruments used for regulatory purposes”',
+        sourceIds: [VERIFIED_SOURCES.epaSensorPerformance.id],
         needsVerification: false,
       },
       {
@@ -93,8 +128,8 @@ export function buildAirQualityDataCard(
       },
       {
         term: 'Assumed reach',
-        value: `a fixed ${reach} ring around each station, our simplification, not a property of the station. ${reachedPercent}% of the study area lies inside a ring; the rest is not measured at all`,
-        sourceIds: ['reach-rule', 'snapshot'],
+        value: `a fixed ${reach} ring around each station that reported, our simplification, not a property of the station. On ${imageDate}, ${reachedPercent}% of the study area lies inside a ring; the rest is not measured at all`,
+        sourceIds: ['reach-rule', 'readings'],
         needsVerification: false,
       },
       {
@@ -113,8 +148,8 @@ export function buildAirQualityDataCard(
       {
         term: 'Cannot see',
         value:
-          'the air between stations, or, at any one station, the pollutants it does not measure',
-        sourceIds: ['snapshot', 'reach-rule'],
+          'the air between stations, the hours a station was silent, or, at any one station, the pollutants it does not measure',
+        sourceIds: ['snapshot', 'readings', 'reach-rule'],
         needsVerification: false,
       },
       {
@@ -131,10 +166,21 @@ export function buildAirQualityDataCard(
         url: `${manifest.apiUrl}/locations?bbox=${manifest.searchBbox.join(',')}`,
       },
       {
+        id: 'readings',
+        label: `OpenAQ v3 hourly PM2.5 per station for each image's day, fetched at build time ${formatSceneDate(manifest.generatedAt)} (needs an API key)`,
+        url:
+          firstReadingSensorId === undefined || firstReadingSensorId === null
+            ? VERIFIED_SOURCES.openAqSensorHours.url
+            : `${manifest.apiUrl}/sensors/${firstReadingSensorId}/hours`,
+      },
+      {
         id: 'reach-rule',
         label: `This project's assumed ${reach} reach (src/features/layers/openaq-stations-schema.ts)`,
       },
       VERIFIED_SOURCES.openAqLocations,
+      VERIFIED_SOURCES.openAqSensorHours,
+      VERIFIED_SOURCES.openAqDatesAndTimes,
+      VERIFIED_SOURCES.epaSensorPerformance,
       VERIFIED_SOURCES.openAqTerms,
       VERIFIED_SOURCES.euSamplingPointSiting,
     ],

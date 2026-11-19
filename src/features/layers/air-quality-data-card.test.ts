@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { buildAirQualityDataCard } from '@/features/layers/air-quality-data-card'
 import { airQualityManifest } from '@/features/layers/openaq-stations'
-import { makeAirQualityManifest } from '@/test/air-quality-fixture'
+import { AUGUST_SCENE_ID, MARCH_SCENE_ID, makeAirQualityManifest } from '@/test/air-quality-fixture'
+
+const august = { sceneId: AUGUST_SCENE_ID, acquiredAt: '2026-08-08T10:26:10.329Z' }
+const march = { sceneId: MARCH_SCENE_ID, acquiredAt: '2026-03-23T10:16:09.775Z' }
 
 describe('buildAirQualityDataCard', () => {
-  const dataCard = buildAirQualityDataCard(makeAirQualityManifest())
+  const dataCard = buildAirQualityDataCard(makeAirQualityManifest(), august)
   /** A field's text with units' non-breaking spaces as plain spaces. */
   const field = (term: string) => {
     const found = dataCard.fields.find((each) => each.term === term)
@@ -20,8 +23,17 @@ describe('buildAirQualityDataCard', () => {
 
   it('calls the ring our simplification and says how much of the area is left unmeasured', () => {
     expect(field('Assumed reach')?.value).toMatch(
-      /^a fixed 1 km ring around each station, our simplification, not a property of the station\. \d+% of the study area lies inside a ring; the rest is not measured at all$/,
+      /^a fixed 1 km ring around each station that reported, our simplification, not a property of the station\. On 08 Aug 2026, \d+% of the study area lies inside a ring; the rest is not measured at all$/,
     )
+  })
+
+  it('counts who reported on the image, and cites the EPA for sensor precision', () => {
+    const marchCard = buildAirQualityDataCard(makeAirQualityManifest(), march)
+    expect(marchCard.fields.find((each) => each.term === 'On this image')?.value).toMatch(
+      /^1 of 2 stations reported PM2\.5 on 23 Mar 2026\. A station silent that day/,
+    )
+    expect(field('Precision')?.value).toContain('“sensor data quality is highly variable”')
+    expect(field('Precision')?.sourceIds).toEqual(['epa-sensor-performance'])
   })
 
   it('grounds the real reach in the EU siting rules', () => {
@@ -47,6 +59,8 @@ describe('buildAirQualityDataCard', () => {
   })
 
   it('builds from the committed snapshot', () => {
-    expect(() => buildAirQualityDataCard(airQualityManifest)).not.toThrow()
+    expect(() =>
+      buildAirQualityDataCard(airQualityManifest, airQualityManifest.readingImages[0] ?? august),
+    ).not.toThrow()
   })
 })
