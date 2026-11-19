@@ -7,7 +7,7 @@ export const LOADING_OVERLAY_SHOW_DELAY_MS = 150
 export const LOADING_OVERLAY_SLOW_AFTER_MS = 20_000
 
 export interface LoadingMessage {
-  /** Short status, e.g. "Loading satellite imagery". */
+  /** Short status ending in "…", e.g. "Loading satellite imagery…". */
   title: string
   /** What is loading or why it takes time, e.g. "Sentinel-2 · 27 Oct 2026 · 10 m". */
   detail: string

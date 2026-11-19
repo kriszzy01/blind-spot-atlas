@@ -1,3 +1,5 @@
+import { oklchToHex } from '@/lib/oklch'
+
 const DARK_CLASS_NAME = 'dark'
 const STORAGE_KEY = 'color-scheme'
 
@@ -28,9 +30,22 @@ export function getColorScheme(): ColorScheme {
   return getStoredColorScheme() ?? systemColorScheme()
 }
 
+/** Matches the browser bar (phones) to the page background of the applied theme. */
+function updateThemeColorMeta(): void {
+  const themeColorMeta = document.querySelector('meta[name="theme-color"]')
+  const background = getComputedStyle(document.documentElement)
+    .getPropertyValue('--background')
+    .trim()
+  const backgroundHex = oklchToHex(background)
+  if (themeColorMeta && backgroundHex) {
+    themeColorMeta.setAttribute('content', backgroundHex)
+  }
+}
+
 /** Applies the scheme to the document and notifies listeners (e.g. the map chrome). */
 export function applyColorScheme(scheme: ColorScheme): void {
   document.documentElement.classList.toggle(DARK_CLASS_NAME, scheme === 'dark')
+  updateThemeColorMeta()
   window.dispatchEvent(new CustomEvent(COLOR_SCHEME_CHANGE_EVENT))
 }
 

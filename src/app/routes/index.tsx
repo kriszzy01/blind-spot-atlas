@@ -67,7 +67,7 @@ const mapRouteSearchSchema = mapSearchSchema
 const APP_HEADER_HEIGHT_PX = 48
 
 const SLOW_IMAGERY_LOADING_MESSAGE: LoadingMessage = {
-  title: 'Still loading',
+  title: 'Still loading…',
   detail: 'Full-resolution tiles are large and can be slow on some connections.',
 }
 
@@ -441,7 +441,7 @@ function MapRoute() {
           <MapLoadingOverlay
             isLoading={isLoading}
             loadingMessage={{
-              title: 'Loading satellite imagery',
+              title: 'Loading satellite imagery…',
               detail: `${activeImagery.sensorName} · ${formatSceneDate(activeImagery.acquiredAt)} · ${activeImagery.pixelMeters} m`,
             }}
             slowLoadingMessage={SLOW_IMAGERY_LOADING_MESSAGE}

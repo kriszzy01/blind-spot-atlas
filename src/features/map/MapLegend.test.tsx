@@ -111,7 +111,9 @@ describe('MapLegend', () => {
       />,
     )
 
+    // The stale meaning is in text too (for screen readers), not only in the badge's colour.
     const age = screen.getByText(/^\d+ days old$/)
+    expect(age).toHaveTextContent(/^\d+ days old, older than 30 days$/)
     expect(age).toHaveClass('bg-(--grammar-stale-badge-background)')
   })
 

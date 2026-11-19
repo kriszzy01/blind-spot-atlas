@@ -168,7 +168,7 @@ export function SidePanel({ children }: SidePanelProps) {
         // Collapsed below the screen edge: keep its controls out of the tab order and away
         // from screen readers, so focus never lands somewhere nobody can see.
         inert={isCollapsedSheet}
-        className="flex min-h-0 flex-1 flex-col overflow-y-auto max-md:px-[var(--space-panel)] max-md:pb-[var(--space-panel)] md:contents"
+        className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain max-md:px-[var(--space-panel)] max-md:pb-[var(--space-panel)] md:contents"
       >
         <h1 id={headingId} className="sr-only">
           Map panel

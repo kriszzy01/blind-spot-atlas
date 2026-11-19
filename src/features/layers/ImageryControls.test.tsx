@@ -61,7 +61,8 @@ describe('Imagery controls', () => {
     // The legend header shows it too; this checks the panel's own.
     const panel = await screen.findByRole('complementary', { name: 'Map panel' })
     expect(
-      within(panel).getByText(describeImageAge(defaultScene.acquiredAt).label),
+      // Starts with the age; a stale one also carries hidden text ("…, older than 30 days").
+      within(panel).getByText(new RegExp(`^${describeImageAge(defaultScene.acquiredAt).label}`)),
     ).toBeInTheDocument()
   })
 
