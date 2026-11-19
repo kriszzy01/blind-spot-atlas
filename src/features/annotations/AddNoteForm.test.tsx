@@ -28,6 +28,12 @@ describe('AddNoteForm', () => {
     await user.click(screen.getByRole('radio', { name: /Situated knowledge/ }))
     expect(screen.getByLabelText('Your relationship to the place')).toBeInTheDocument()
     expect(screen.queryByLabelText('Method or source')).not.toBeInTheDocument()
+    // Required fields are announced as required before anything goes wrong.
+    const [kindGroup] = screen.getAllByRole('radiogroup')
+    expect(kindGroup).toHaveAttribute('aria-required', 'true')
+    for (const label of ['Your relationship to the place', 'Title', 'Note', 'Your name']) {
+      expect(screen.getByLabelText(label)).toBeRequired()
+    }
 
     await user.click(screen.getByRole('button', { name: 'Save note' }))
 

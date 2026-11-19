@@ -7,6 +7,7 @@ import { Input } from '@/design-system/components/ui/input'
 import { Textarea } from '@/design-system/components/ui/textarea'
 import type { ReviewAction } from '@/features/annotations/annotation-schema'
 import {
+  isReviewTextRequired,
   type ReviewStepFormValues,
   reviewActionButtonLabels,
   reviewStepFormSchema,
@@ -57,6 +58,7 @@ export function ReviewStepForm({ action, noteTitle, onSubmit, onCancel }: Review
         <Input
           id={fieldId('authorName')}
           autoComplete="name"
+          required
           aria-invalid={errors.authorName ? true : undefined}
           aria-describedby={errors.authorName ? errorId('authorName') : undefined}
           {...register('authorName')}
@@ -68,6 +70,7 @@ export function ReviewStepForm({ action, noteTitle, onSubmit, onCancel }: Review
         <Textarea
           id={fieldId('text')}
           rows={3}
+          required={isReviewTextRequired(action)}
           aria-invalid={errors.text ? true : undefined}
           aria-describedby={errors.text ? errorId('text') : undefined}
           {...register('text')}

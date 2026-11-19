@@ -126,6 +126,7 @@ export function AddNoteForm({
             <RadioGroup
               value={field.value ?? null}
               onValueChange={field.onChange}
+              required
               aria-describedby={fieldState.error ? errorId('kind') : undefined}
             >
               {annotationKinds.map((kind) => (
@@ -157,6 +158,7 @@ export function AddNoteForm({
               <FieldLabel htmlFor={fieldId('methodOrSource')}>Method or source</FieldLabel>
               <Input
                 id={fieldId('methodOrSource')}
+                required
                 aria-invalid={errors.methodOrSource ? true : undefined}
                 aria-describedby={errors.methodOrSource ? errorId('methodOrSource') : undefined}
                 {...register('methodOrSource')}
@@ -207,6 +209,7 @@ export function AddNoteForm({
               </FieldLabel>
               <Input
                 id={fieldId('relationshipToPlace')}
+                required
                 aria-invalid={errors.relationshipToPlace ? true : undefined}
                 aria-describedby={
                   errors.relationshipToPlace ? errorId('relationshipToPlace') : undefined
@@ -231,6 +234,7 @@ export function AddNoteForm({
                   <RadioGroup
                     value={field.value ?? null}
                     onValueChange={field.onChange}
+                    required
                     aria-describedby={fieldState.error ? errorId('framing') : undefined}
                   >
                     {(['question', 'what-if'] as const).map((framing) => (
@@ -256,6 +260,7 @@ export function AddNoteForm({
             <FieldLabel htmlFor={fieldId('title')}>Title</FieldLabel>
             <Input
               id={fieldId('title')}
+              required
               aria-invalid={errors.title ? true : undefined}
               aria-describedby={errors.title ? errorId('title') : undefined}
               {...register('title')}
@@ -268,6 +273,7 @@ export function AddNoteForm({
             <Textarea
               id={fieldId('text')}
               rows={4}
+              required
               aria-invalid={errors.text ? true : undefined}
               aria-describedby={errors.text ? errorId('text') : undefined}
               {...register('text')}
@@ -326,6 +332,7 @@ export function AddNoteForm({
             <Input
               id={fieldId('creatorName')}
               autoComplete="name"
+              required
               aria-invalid={errors.creatorName ? true : undefined}
               aria-describedby={`${fieldId('creatorName')}-note${errors.creatorName ? ` ${errorId('creatorName')}` : ''}`}
               {...register('creatorName')}

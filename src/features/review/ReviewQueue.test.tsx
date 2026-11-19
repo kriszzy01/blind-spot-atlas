@@ -38,6 +38,8 @@ describe('ReviewQueue', () => {
     const form = within(note).getByRole('form', { name: /^Contest:/ })
     // The form opens with focus on the name.
     expect(within(form).getByRole('textbox', { name: 'Your name' })).toHaveFocus()
+    expect(within(form).getByRole('textbox', { name: 'Your name' })).toBeRequired()
+    expect(within(form).getByRole('textbox', { name: 'Why do you contest it?' })).toBeRequired()
     await user.type(within(form).getByRole('textbox', { name: 'Your name' }), 'Ana')
     await user.click(within(form).getByRole('button', { name: 'Contest' }))
     expect(await within(form).findByText('Say why you contest it.')).toBeInTheDocument()

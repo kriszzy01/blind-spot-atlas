@@ -49,10 +49,14 @@ export const openReviewQuestions = [
 
 /** The form's rules, with messages for people. The name follows a note author's rules. */
 export function reviewStepFormSchema(action: ReviewAction) {
-  const isReasonRequired = action === 'contest' || action === 'reply'
   return z.object({
+/** Whether a review step needs written text: a reason to contest, or the reply itself. */
+export function isReviewTextRequired(action: ReviewAction): boolean {
+  return action === 'contest' || action === 'reply'
+}
+
     authorName: annotationFieldSchemas.creatorName,
-    text: isReasonRequired
+    text: isReviewTextRequired(action)
       ? z
           .string()
           .trim()
