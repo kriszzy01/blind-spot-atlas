@@ -165,6 +165,14 @@ function MapRoute() {
   const closeStationPopup = useLayerUiStore((state) => state.closeStationPopup)
   const revealStationInPanel = useLayerUiStore((state) => state.revealStationInPanel)
   const clearStationSelection = useLayerUiStore((state) => state.clearStationSelection)
+  const selectedSquareIndex = useLayerUiStore((state) => state.selectedSquareIndex)
+  const popupSquareIndex = useLayerUiStore((state) => state.popupSquareIndex)
+  const squareFocusRequest = useLayerUiStore((state) => state.squareFocusRequest)
+  const openSquarePopup = useLayerUiStore((state) => state.openSquarePopup)
+  const showSquareOnMap = useLayerUiStore((state) => state.showSquareOnMap)
+  const closeSquarePopup = useLayerUiStore((state) => state.closeSquarePopup)
+  const revealSquareInPanel = useLayerUiStore((state) => state.revealSquareInPanel)
+  const clearSquareSelection = useLayerUiStore((state) => state.clearSquareSelection)
   const activePanelTab: PanelTab = mapRouteSearch.panel ?? 'layers'
   const noteDraft = useAnnotationUiStore((state) => state.noteDraft)
   const startPlacingNote = useAnnotationUiStore((state) => state.startPlacingNote)
@@ -346,6 +354,8 @@ function MapRoute() {
   }
 
   const handleGbifChange = (isShown: boolean) => {
+    // A card or outline would point at a square no longer on the map.
+    if (!isShown) clearSquareSelection()
     navigate({
       search: (previousSearch) => ({ ...previousSearch, gbif: isShown ? true : undefined }),
       replace: true,
@@ -369,6 +379,7 @@ function MapRoute() {
     if (noteDraft?.stage === 'placing') return
     // One card on the map at a time.
     closeStationPopup()
+    closeSquarePopup()
     selectAnnotation(annotationId)
     if (isSmallScreen) {
       setSheetSnap('collapsed')
@@ -379,9 +390,41 @@ function MapRoute() {
   const handleStationSelect = (locationId: number) => {
     if (noteDraft?.stage === 'placing') return
     closePopup()
+    closeSquarePopup()
     openStationPopup(locationId)
     if (isSmallScreen) {
       setSheetSnap('collapsed')
+    }
+  }
+
+  // A records square works the same way: a card on the map, then the panel.
+  const handleSquareSelect = (squareIndex: number) => {
+    if (noteDraft?.stage === 'placing') return
+    closePopup()
+    closeStationPopup()
+    openSquarePopup(squareIndex)
+    if (isSmallScreen) {
+      setSheetSnap('collapsed')
+    }
+  }
+
+  // From the busiest-squares list: the card opens on the map and the map moves to it.
+  const handleShowSquareOnMap = (squareIndex: number) => {
+    closePopup()
+    closeStationPopup()
+    showSquareOnMap(squareIndex)
+    if (isSmallScreen) {
+      setSheetSnap('collapsed')
+    }
+  }
+
+  const handleSquareMoreInPanel = () => {
+    if (popupSquareIndex !== null) {
+      revealSquareInPanel(popupSquareIndex)
+    }
+    setActivePanelTab('layers')
+    if (isSmallScreen) {
+      setSheetSnap('half')
     }
   }
 
@@ -510,6 +553,12 @@ function MapRoute() {
           onStationSelect={handleStationSelect}
           onStationPopupClose={closeStationPopup}
           onStationMoreInPanel={handleStationMoreInPanel}
+          selectedSquareIndex={selectedSquareIndex}
+          popupSquareIndex={popupSquareIndex}
+          squareFocusRequest={squareFocusRequest}
+          onSquareSelect={handleSquareSelect}
+          onSquarePopupClose={closeSquarePopup}
+          onSquareMoreInPanel={handleSquareMoreInPanel}
           annotationFeatures={annotationFeatures}
           onAnnotationSelect={handleMarkerSelect}
           onAnnotationHover={setHoveredAnnotation}
@@ -592,6 +641,7 @@ function MapRoute() {
             {/* Data not from the satellite. The Blind spots view is switched from the map. */}
             <LayerGroup title="Other data">
               <GbifControls
+                onShowSquareOnMap={handleShowSquareOnMap}
                 image={stationsImage}
                 isVisible={isGbifShown}
                 onVisibilityChange={handleGbifChange}

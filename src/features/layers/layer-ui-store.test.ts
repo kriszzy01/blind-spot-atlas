@@ -1,5 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { AIR_QUALITY_LAYER_ID, useLayerUiStore } from '@/features/layers/layer-ui-store'
+import {
+  AIR_QUALITY_LAYER_ID,
+  GBIF_LAYER_ID,
+  useLayerUiStore,
+} from '@/features/layers/layer-ui-store'
 
 describe('layer-ui-store: stations', () => {
   beforeEach(() => {
@@ -29,6 +33,25 @@ describe('layer-ui-store: stations', () => {
     const firstNonce = state.stationRevealRequest?.nonce
     useLayerUiStore.getState().revealStationInPanel(7)
     expect(useLayerUiStore.getState().stationRevealRequest?.nonce).not.toBe(firstNonce)
+  })
+
+  it('shows a square from the list: card open, selected, and a new request to move the map', () => {
+    useLayerUiStore.getState().showSquareOnMap(42)
+    const first = useLayerUiStore.getState().squareFocusRequest
+    expect(useLayerUiStore.getState()).toMatchObject({
+      selectedSquareIndex: 42,
+      popupSquareIndex: 42,
+    })
+    useLayerUiStore.getState().showSquareOnMap(42)
+    expect(useLayerUiStore.getState().squareFocusRequest?.nonce).not.toBe(first?.nonce)
+    useLayerUiStore.getState().revealSquareInPanel(42)
+    expect(useLayerUiStore.getState()).toMatchObject({
+      selectedSquareIndex: 42,
+      popupSquareIndex: null,
+    })
+    expect(useLayerUiStore.getState().openLayerDetails[GBIF_LAYER_ID]).toBe(true)
+    // "More in panel" also asks the panel to scroll to the square, as for notes and stations.
+    expect(useLayerUiStore.getState().squareRevealRequest?.squareIndex).toBe(42)
   })
 
   it('forgets the station when the layer goes', () => {

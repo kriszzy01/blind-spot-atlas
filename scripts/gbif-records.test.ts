@@ -9,6 +9,7 @@ import {
 import {
   type GbifOccurrence,
   studyAreaPolygon,
+  summariseCell,
   summariseWindow,
   windowAround,
 } from './gbif-records.ts'
@@ -95,10 +96,12 @@ describe('summariseWindow', () => {
     expect(summary.recordCount).toBe(3)
     expect(summary.preciseRecordCount).toBe(1)
     expect(summary.unknownUncertaintyCount).toBe(1)
-    expect(summary.cells).toEqual([
-      [0, 0, 2],
-      [40, 0, 1],
-    ])
+    expect(summary.cells.map(({ column, row, recordCount }) => [column, row, recordCount])).toEqual(
+      [
+        [0, 0, 2],
+        [40, 0, 1],
+      ],
+    )
     expect(summary.recordCountByDatasetKey).toEqual({ ebird: 2, inat: 1 })
     expect(summary.recordCountByLicence).toEqual({
       CC0_1_0: 0,
@@ -112,6 +115,35 @@ describe('summariseWindow', () => {
     const summary = summariseWindow('scene', { firstDay: '2026-11-01', lastDay: '2026-11-19' }, [])
     expect(summary.recordCount).toBe(0)
     expect(summary.cells).toEqual([])
+  })
+})
+
+describe('summariseCell', () => {
+  it('names the most-recorded species first, counts the rest and the unidentified', () => {
+    const cell = summariseCell(3, 4, [
+      makeOccurrence({ species: 'Turdus merula' }),
+      makeOccurrence({ species: 'Turdus merula' }),
+      makeOccurrence({ species: 'Passer domesticus' }),
+      makeOccurrence({ species: 'Parus major' }),
+      makeOccurrence({ species: 'Columba palumbus' }),
+      makeOccurrence({ species: 'Erithacus rubecula', coordinateUncertaintyInMeters: 400 }),
+      makeOccurrence({ species: null, datasetKey: 'inat' }),
+    ])
+    expect(cell).toEqual({
+      column: 3,
+      row: 4,
+      recordCount: 7,
+      preciseRecordCount: 6,
+      topSpecies: [
+        ['Turdus merula', 2],
+        ['Columba palumbus', 1],
+        ['Erithacus rubecula', 1],
+        ['Parus major', 1],
+      ],
+      otherSpeciesCount: 1,
+      unidentifiedCount: 1,
+      recordCountByDatasetKey: { ebird: 6, inat: 1 },
+    })
   })
 })
 

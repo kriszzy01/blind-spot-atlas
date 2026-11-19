@@ -21,7 +21,9 @@ import {
   cellOf,
   GBIF_BASIS_OF_RECORD,
   GBIF_CELL_METERS,
+  GBIF_CELL_SPECIES_SHOWN,
   GBIF_WINDOW_HALF_DAYS,
+  type GbifCell,
   type GbifDataset,
   type GbifLicence,
   type GbifManifest,
@@ -54,6 +56,8 @@ const occurrenceSchema = z.object({
   coordinateUncertaintyInMeters: z.number().nullish(),
   datasetKey: z.string(),
   license: z.string().nullish(),
+  /** The species' scientific name; absent when the record isn't identified to species. */
+  species: z.string().nullish(),
 })
 const searchPageSchema = z.object({
   count: z.number().int(),
@@ -102,6 +106,48 @@ export function windowAround(
 }
 
 /**
+ * What was recorded in one square: its record count, how many state a precise location, the
+ * most-recorded species (by scientific name) with a count of the rest, the records not
+ * identified to species, and the datasets they came from.
+ */
+export function summariseCell(
+  column: number,
+  row: number,
+  occurrences: readonly GbifOccurrence[],
+  cellMeters = GBIF_CELL_METERS,
+): GbifCell {
+  const recordsBySpecies = new Map<string, number>()
+  const recordCountByDatasetKey: Record<string, number> = {}
+  let preciseRecordCount = 0
+  let unidentifiedCount = 0
+  for (const occurrence of occurrences) {
+    const uncertainty = occurrence.coordinateUncertaintyInMeters
+    if (uncertainty !== null && uncertainty !== undefined && uncertainty <= cellMeters) {
+      preciseRecordCount++
+    }
+    const species = occurrence.species?.trim()
+    if (species) recordsBySpecies.set(species, (recordsBySpecies.get(species) ?? 0) + 1)
+    else unidentifiedCount++
+    recordCountByDatasetKey[occurrence.datasetKey] =
+      (recordCountByDatasetKey[occurrence.datasetKey] ?? 0) + 1
+  }
+  // Most records first; ties alphabetical, so the order doesn't change between builds.
+  const speciesByRecords = [...recordsBySpecies].toSorted(
+    (first, second) => second[1] - first[1] || first[0].localeCompare(second[0]),
+  )
+  return {
+    column,
+    row,
+    recordCount: occurrences.length,
+    preciseRecordCount,
+    topSpecies: speciesByRecords.slice(0, GBIF_CELL_SPECIES_SHOWN),
+    otherSpeciesCount: Math.max(0, speciesByRecords.length - GBIF_CELL_SPECIES_SHOWN),
+    unidentifiedCount,
+    recordCountByDatasetKey,
+  }
+}
+
+/**
  * One window's summary: the squares with records (and how many in each), how many records
  * state a location uncertainty within a square or none at all, and counts by dataset and
  * licence. Records outside the study area (none, given the filter) are skipped.
@@ -113,7 +159,7 @@ export function summariseWindow(
   studyArea: BoundingBox = DEMO_BBOX,
   cellMeters = GBIF_CELL_METERS,
 ): GbifWindow {
-  const countByCell = new Map<string, number>()
+  const occurrencesByCell = new Map<string, GbifOccurrence[]>()
   const recordCountByDatasetKey: Record<string, number> = {}
   const recordCountByLicence = Object.fromEntries(
     gbifLicences.map((licence) => [licence, 0]),
@@ -130,7 +176,7 @@ export function summariseWindow(
     if (!cell) continue
     recordCount++
     const cellKey = cell.join(',')
-    countByCell.set(cellKey, (countByCell.get(cellKey) ?? 0) + 1)
+    occurrencesByCell.set(cellKey, [...(occurrencesByCell.get(cellKey) ?? []), occurrence])
     const uncertainty = occurrence.coordinateUncertaintyInMeters
     if (uncertainty === null || uncertainty === undefined) unknownUncertaintyCount++
     else if (uncertainty <= cellMeters) preciseRecordCount++
@@ -138,9 +184,9 @@ export function summariseWindow(
       (recordCountByDatasetKey[occurrence.datasetKey] ?? 0) + 1
     recordCountByLicence[licenceFromUrl(occurrence.license)]++
   }
-  const cells: Array<[number, number, number]> = [...countByCell].map(([cellKey, count]) => {
+  const cells = [...occurrencesByCell].map(([cellKey, cellOccurrences]) => {
     const [column = 0, row = 0] = cellKey.split(',').map(Number)
-    return [column, row, count]
+    return summariseCell(column, row, cellOccurrences, cellMeters)
   })
   return {
     sceneId,
@@ -148,7 +194,9 @@ export function summariseWindow(
     recordCount,
     preciseRecordCount,
     unknownUncertaintyCount,
-    cells: cells.toSorted((first, second) => first[1] - second[1] || first[0] - second[0]),
+    cells: cells.toSorted(
+      (first, second) => first.row - second.row || first.column - second.column,
+    ),
     recordCountByDatasetKey,
     recordCountByLicence,
   }

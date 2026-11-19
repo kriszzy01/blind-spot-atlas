@@ -92,7 +92,8 @@ export function StationPopup({
         <p className="-mt-1 text-pretty text-muted-foreground">
           Measures {station.parameters.map((parameter) => parameter.displayName).join(', ')}
         </p>
-        <div className="flex flex-wrap gap-1.5">
+        {/* One row, like the note card. */}
+        <div className="flex gap-1.5">
           {/* A silent station has no ring that day, so there's no reach to zoom to. */}
           {hasReach ? (
             <Button variant="outline" size="xs" onClick={onZoomToReach}>

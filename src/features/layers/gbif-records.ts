@@ -1,4 +1,6 @@
 import {
+  cellBounds,
+  type GbifCell,
   type GbifLicence,
   type GbifManifest,
   type GbifWindow,
@@ -79,6 +81,66 @@ export function describeGbifWindow(
   }
   return `${formatCount(window.recordCount)} ${window.recordCount === 1 ? 'record' : 'records'} within ${manifest.windowHalfDays} days of ${date}, in ${squares}`
 }
+
+/** A square's one number id, row by row from the south-west corner (used as the map feature id). */
+export function squareIndexOf(manifest: GbifManifest, cell: Pick<GbifCell, 'column' | 'row'>) {
+  return cell.row * manifest.columnCount + cell.column
+}
+
+export function squareAt(window: GbifWindow, manifest: GbifManifest, squareIndex: number) {
+  return window.cells.find((cell) => squareIndexOf(manifest, cell) === squareIndex) ?? null
+}
+
+/** The square's middle, [longitude, latitude], for its card and tooltip to hang from. */
+export function squareCentre(manifest: GbifManifest, cell: GbifCell): [number, number] {
+  const [west, south, east, north] = cellBounds(
+    cell.column,
+    cell.row,
+    manifest.studyArea,
+    manifest.cellMeters,
+  )
+  return [(west + east) / 2, (south + north) / 2]
+}
+
+/** Where in the study area the square sits, in thirds: "north-west", "middle", "south". */
+export function squareCompassLabel(manifest: GbifManifest, cell: GbifCell): string {
+  const third = (index: number, count: number) => Math.min(2, Math.floor((index / count) * 3))
+  const northSouth = ['south', '', 'north'][third(cell.row, manifest.rowCount)]
+  const westEast = ['west', '', 'east'][third(cell.column, manifest.columnCount)]
+  if (!northSouth && !westEast) return 'middle'
+  return [northSouth, westEast].filter(Boolean).join('-')
+}
+
+/** The squares with the most records in the window, most first (ties: south-west first). */
+export function busiestSquares(window: GbifWindow, count: number): GbifCell[] {
+  return window.cells
+    .toSorted(
+      (first, second) =>
+        second.recordCount - first.recordCount ||
+        first.row - second.row ||
+        first.column - second.column,
+    )
+    .slice(0, count)
+}
+
+/** "iNaturalist (8), Observation.org (4)": the datasets behind a square, most records first. */
+export function describeSquareDatasets(manifest: GbifManifest, cell: GbifCell): string {
+  return Object.entries(cell.recordCountByDatasetKey)
+    .toSorted((first, second) => second[1] - first[1])
+    .map(([datasetKey, count]) => {
+      const title = manifest.datasets.find((dataset) => dataset.datasetKey === datasetKey)?.title
+      return `${title ?? 'another dataset'} (${formatCount(count)})`
+    })
+    .join(', ')
+}
+
+/** "12 records", "1 record". */
+export function formatRecordCount(count: number): string {
+  return `${formatCount(count)} ${count === 1 ? 'record' : 'records'}`
+}
+
+/** The closing line of every square's card: absence of records is not absence of wildlife. */
+export const NO_RECORD_IS_NOT_ABSENCE = "No record doesn't mean absent: it means nobody logged it."
 
 /** The credit for the map: GBIF.org with the access date (the datasets are on the card). */
 export function gbifCredit(manifest: GbifManifest): string {

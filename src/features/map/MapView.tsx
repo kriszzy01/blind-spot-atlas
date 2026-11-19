@@ -28,10 +28,18 @@ import {
   addAirQualityLayers,
 } from '@/features/layers/air-quality-map-layers'
 import { addGbifLayers, type GbifLayersHandle } from '@/features/layers/gbif-map-layers'
-import type { GbifManifest } from '@/features/layers/gbif-records-schema'
+import {
+  gbifWindowFor,
+  squareAt,
+  squareCentre,
+  squareIndexOf,
+} from '@/features/layers/gbif-records'
+import { cellBounds, type GbifManifest } from '@/features/layers/gbif-records-schema'
 import type { StationsImage } from '@/features/layers/openaq-stations'
 import type { AirQualityManifest } from '@/features/layers/openaq-stations-schema'
 import type { PixelGrid } from '@/features/layers/pixel-grid-schema'
+import { RecordSquarePopup } from '@/features/layers/RecordSquarePopup'
+import { RecordSquareTooltip } from '@/features/layers/RecordSquareTooltip'
 import { StationHoverTooltip } from '@/features/layers/StationHoverTooltip'
 import { StationPopup } from '@/features/layers/StationPopup'
 import {
@@ -65,6 +73,8 @@ const BASEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
 /** Opening a note zooms in at least this far, so its marker and ring are clear. */
 const NOTE_FOCUS_MIN_ZOOM = 14
 const NOTE_FOCUS_DURATION_MS = 600
+/** "Zoom to square" stops here: a 100 m square is then about 70 px, with its neighbours. */
+const SQUARE_FOCUS_MAX_ZOOM = 16
 
 const CANVAS_LABEL =
   'Basemap of Tempelhofer Feld, Berlin. Arrow keys pan, plus and minus keys zoom.'
@@ -95,6 +105,16 @@ interface MapViewProps {
   airQualityImage: StationsImage
   /** GBIF records to draw, for the window around that same image; null hides them. */
   gbifManifest: GbifManifest | null
+  /** The records square drawn outlined (selected), and the one whose card is open; or null. */
+  selectedSquareIndex: number | null
+  popupSquareIndex: number | null
+  /** A request from the panel's busiest-squares list to move the map to a square. */
+  squareFocusRequest: { squareIndex: number; nonce: number } | null
+  /** Called with a square's index when it is clicked. */
+  onSquareSelect: (squareIndex: number) => void
+  onSquarePopupClose: () => void
+  /** Hands the card's square to the panel's data card. */
+  onSquareMoreInPanel: () => void
   /** The station drawn with a strong ring (selected), and the one whose card is open; or null. */
   selectedStationId: number | null
   popupStationId: number | null
@@ -167,6 +187,12 @@ export function MapView({
   airQualityManifest,
   airQualityImage,
   gbifManifest,
+  selectedSquareIndex,
+  popupSquareIndex,
+  squareFocusRequest,
+  onSquareSelect,
+  onSquarePopupClose,
+  onSquareMoreInPanel,
   selectedStationId,
   popupStationId,
   onStationSelect,
@@ -205,6 +231,9 @@ export function MapView({
   const airQualitySceneIdRef = useRef(airQualityImage.sceneId)
   const gbifLayersRef = useRef<GbifLayersHandle | null>(null)
   const gbifManifestRef = useRef(gbifManifest)
+  const [hoveredSquareIndex, setHoveredSquareIndex] = useState<number | null>(null)
+  const selectedSquareIndexRef = useRef(selectedSquareIndex)
+  const handleSquareSelect = useEffectEvent((squareIndex: number) => onSquareSelect(squareIndex))
   // Only the tooltip uses it, so it stays here rather than in the route (unlike notes).
   const [hoveredStationLocationId, setHoveredStationLocationId] = useState<number | null>(null)
   const selectedStationIdRef = useRef(selectedStationId)
@@ -326,27 +355,90 @@ export function MapView({
     onStationPopupClose,
   )
 
-  // "Zoom to reach": fit the station's assumed-reach ring, clear of the controls and sheet.
-  const handleZoomToReach = () => {
+  /**
+   * Fits these bounds, clear of the controls and sheet, without motion if it's reduced, and no
+   * closer than `maxZoom` (a lone 100 m square would otherwise fill the map).
+   */
+  const fitClearOfControls = (
+    [west, south, east, north]: readonly [number, number, number, number],
+    maxZoom?: number,
+  ) => {
     const map = mapRef.current
-    if (!map || !popupStation || !airQualityManifest) return
-    const ring = circleRing(popupStation.position, airQualityManifest.assumedReachMeters)
-    const longitudes = ring.map(([longitude]) => longitude)
-    const latitudes = ring.map(([, latitude]) => latitude)
+    if (!map) return
     const prefersReducedMotion =
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     map.fitBounds(
       [
-        [Math.min(...longitudes), Math.min(...latitudes)],
-        [Math.max(...longitudes), Math.max(...latitudes)],
+        [west, south],
+        [east, north],
       ],
       {
         padding: initialFitPaddingRef.current,
         duration: prefersReducedMotion ? 0 : NOTE_FOCUS_DURATION_MS,
+        maxZoom,
       },
     )
   }
+
+  // "Zoom to reach": fit the station's assumed-reach ring.
+  const handleZoomToReach = () => {
+    if (!popupStation || !airQualityManifest) return
+    const ring = circleRing(popupStation.position, airQualityManifest.assumedReachMeters)
+    const longitudes = ring.map(([longitude]) => longitude)
+    const latitudes = ring.map(([, latitude]) => latitude)
+    fitClearOfControls([
+      Math.min(...longitudes),
+      Math.min(...latitudes),
+      Math.max(...longitudes),
+      Math.max(...latitudes),
+    ])
+  }
+
+  // Wildlife squares: tooltip on hover, card on click, both hanging from the square's middle.
+  const gbifWindow = gbifManifest ? gbifWindowFor(gbifManifest, airQualityImage.sceneId) : null
+  const hoveredSquare =
+    gbifManifest && gbifWindow && hoveredSquareIndex !== null
+      ? squareAt(gbifWindow, gbifManifest, hoveredSquareIndex)
+      : null
+  const popupSquare =
+    gbifManifest && gbifWindow && popupSquareIndex !== null
+      ? squareAt(gbifWindow, gbifManifest, popupSquareIndex)
+      : null
+  const squareHoverAnchor = useMarkerAnchor(
+    mapRef,
+    mapContainerRef,
+    gbifManifest && hoveredSquare ? squareCentre(gbifManifest, hoveredSquare) : undefined,
+  )
+  const squarePopupAnchor = useMarkerAnchor(
+    mapRef,
+    mapContainerRef,
+    gbifManifest && popupSquare ? squareCentre(gbifManifest, popupSquare) : undefined,
+    onSquarePopupClose,
+  )
+  const zoomToSquare = (squareIndex: number) => {
+    const square =
+      gbifManifest && gbifWindow ? squareAt(gbifWindow, gbifManifest, squareIndex) : null
+    if (!gbifManifest || !square) return
+    // Close enough to see the square and its neighbours, as the other squares give it context.
+    fitClearOfControls(
+      cellBounds(square.column, square.row, gbifManifest.studyArea, gbifManifest.cellMeters),
+      SQUARE_FOCUS_MAX_ZOOM,
+    )
+  }
+  // "Show on map" in the busiest-squares list: move to the square (its card is already open).
+  const handleSquareFocusRequest = useEffectEvent((squareIndex: number) =>
+    zoomToSquare(squareIndex),
+  )
+  useEffect(() => {
+    if (squareFocusRequest) handleSquareFocusRequest(squareFocusRequest.squareIndex)
+  }, [squareFocusRequest])
+
+  useEffect(() => {
+    // Also read by the load handler, like the stations' selection.
+    selectedSquareIndexRef.current = selectedSquareIndex
+    gbifLayersRef.current?.setSelectedSquare(selectedSquareIndex)
+  }, [selectedSquareIndex])
 
   // While placing a note: track whether the crosshair (map centre) is in the study area,
   // and let a click on the map pick that spot directly.
@@ -461,8 +553,12 @@ export function MapView({
       reportCamera()
       // Wildlife squares first, so the stations and notes draw over them.
       try {
-        gbifLayersRef.current = addGbifLayers(map)
+        gbifLayersRef.current = addGbifLayers(map, {
+          onHover: setHoveredSquareIndex,
+          onSelect: handleSquareSelect,
+        })
         gbifLayersRef.current.setManifest(gbifManifestRef.current, airQualitySceneIdRef.current)
+        gbifLayersRef.current.setSelectedSquare(selectedSquareIndexRef.current)
       } catch {
         // The data card still states every count.
       }
@@ -605,6 +701,39 @@ export function MapView({
           station={hoveredStation}
           image={airQualityImage}
           anchor={stationHoverAnchor}
+        />
+      )}
+      {mapErrorMessage ||
+      !gbifManifest ||
+      !gbifWindow ||
+      !popupSquare ||
+      !squarePopupAnchor ? null : (
+        <RecordSquarePopup
+          cell={popupSquare}
+          window={gbifWindow}
+          manifest={gbifManifest}
+          anchor={squarePopupAnchor}
+          finalFocus={mapCanvasRef}
+          onClose={onSquarePopupClose}
+          onZoomToSquare={() => zoomToSquare(squareIndexOf(gbifManifest, popupSquare))}
+          onMoreInPanel={onSquareMoreInPanel}
+        />
+      )}
+      {/* Notes and stations win the tooltip; the open card hides its own square's tooltip. */}
+      {mapErrorMessage ||
+      hoveredAnnotation ||
+      hoveredStation ||
+      isPlacingNote ||
+      !gbifManifest ||
+      !gbifWindow ||
+      !hoveredSquare ||
+      !squareHoverAnchor ||
+      hoveredSquareIndex === popupSquareIndex ? null : (
+        <RecordSquareTooltip
+          cell={hoveredSquare}
+          window={gbifWindow}
+          manifest={gbifManifest}
+          anchor={squareHoverAnchor}
         />
       )}
       {mapErrorMessage ? (

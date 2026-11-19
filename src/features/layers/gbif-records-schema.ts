@@ -25,12 +25,24 @@ const METERS_PER_DEGREE = EARTH_CIRCUMFERENCE_METERS / 360
 export const gbifLicences = ['CC0_1_0', 'CC_BY_4_0', 'CC_BY_NC_4_0', 'other'] as const
 export type GbifLicence = (typeof gbifLicences)[number]
 
-/** [column, row, recordCount]: a square of the grid with at least one record. */
-const gbifCellSchema = z.tuple([
-  z.number().int().nonnegative(),
-  z.number().int().nonnegative(),
-  z.number().int().positive(),
-])
+/** How many species a square's card names before "+ N more". */
+export const GBIF_CELL_SPECIES_SHOWN = 4
+
+/** A square of the grid with at least one record, and what was recorded in it. */
+export const gbifCellSchema = z.object({
+  column: z.number().int().nonnegative(),
+  row: z.number().int().nonnegative(),
+  recordCount: z.number().int().positive(),
+  /** Records stating a location uncertainty no larger than the square. */
+  preciseRecordCount: z.number().int().nonnegative(),
+  /** The most-recorded species, most records first: [scientific name, records]. */
+  topSpecies: z.array(z.tuple([z.string().min(1), z.number().int().positive()])),
+  /** Further distinct species recorded here, beyond those listed. */
+  otherSpeciesCount: z.number().int().nonnegative(),
+  /** Records not identified to species (a genus, a family, or no name). */
+  unidentifiedCount: z.number().int().nonnegative(),
+  recordCountByDatasetKey: z.record(z.string(), z.number().int().positive()),
+})
 
 /** The records in the 30-day window around one image the map can show. */
 export const gbifWindowSchema = z.object({
@@ -89,6 +101,7 @@ export const gbifManifestSchema = z.object({
   }),
 })
 
+export type GbifCell = z.infer<typeof gbifCellSchema>
 export type GbifWindow = z.infer<typeof gbifWindowSchema>
 export type GbifDataset = z.infer<typeof gbifDatasetSchema>
 export type GbifManifest = z.infer<typeof gbifManifestSchema>
