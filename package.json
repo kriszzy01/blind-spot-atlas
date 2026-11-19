@@ -15,7 +15,8 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "data:fetch": "tsx --env-file-if-exists=.env scripts/fetch-data.ts",
-    "data:grid": "tsx scripts/pixel-grid.ts"
+    "data:grid": "tsx scripts/pixel-grid.ts",
+    "data:openaq": "tsx --env-file-if-exists=.env scripts/openaq-stations.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

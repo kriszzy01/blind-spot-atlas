@@ -1,0 +1,322 @@
+{
+  "generatedAt": "2026-11-19T13:13:55.934Z",
+  "apiUrl": "https://api.openaq.org/v3",
+  "searchBbox": [
+    13.3405,
+    52.442,
+    13.4595,
+    52.508
+  ],
+  "searchMarginMeters": 2000,
+  "assumedReachMeters": 1000,
+  "activeWithinDays": 365,
+  "inactiveStationCount": 3,
+  "mobileStationCount": 0,
+  "stations": [
+    {
+      "locationId": 2162180,
+      "name": "Berlin Karl-Marx-Straße II",
+      "locality": "Berlin",
+      "providerName": "EEA",
+      "ownerName": "Unknown Governmental Organization",
+      "isReferenceMonitor": true,
+      "position": [
+        13.429670999629955,
+        52.483810999822715
+      ],
+      "distanceToStudyAreaMeters": 0,
+      "parameters": [
+        {
+          "name": "no",
+          "displayName": "NO mass",
+          "units": "µg/m³"
+        },
+        {
+          "name": "no2",
+          "displayName": "NO₂ mass",
+          "units": "µg/m³"
+        },
+        {
+          "name": "pm10",
+          "displayName": "PM10",
+          "units": "µg/m³"
+        },
+        {
+          "name": "pm25",
+          "displayName": "PM2.5",
+          "units": "µg/m³"
+        }
+      ],
+      "firstMeasuredAt": "2024-01-28T23:00:00.000Z",
+      "lastMeasuredAt": "2026-11-19T11:00:00.000Z",
+      "licences": [
+        {
+          "name": "ODC-BY",
+          "attributionName": "Unknown Governmental Organization",
+          "attributionUrl": null
+        }
+      ],
+      "locationUrl": "https://api.openaq.org/v3/locations/2162180"
+    },
+    {
+      "locationId": 2993,
+      "name": "Berlin Neukölln",
+      "locality": "Berlin",
+      "providerName": "EEA",
+      "ownerName": "Unknown Governmental Organization",
+      "isReferenceMonitor": true,
+      "position": [
+        13.430843999965024,
+        52.48945100006434
+      ],
+      "distanceToStudyAreaMeters": 57,
+      "parameters": [
+        {
+          "name": "co",
+          "displayName": "CO mass",
+          "units": "µg/m³"
+        },
+        {
+          "name": "no",
+          "displayName": "NO mass",
+          "units": "µg/m³"
+        },
+        {
+          "name": "no2",
+          "displayName": "NO₂ mass",
+          "units": "µg/m³"
+        },
+        {
+          "name": "o3",
+          "displayName": "O₃ mass",
+          "units": "µg/m³"
+        },
+        {
+          "name": "pm10",
+          "displayName": "PM10",
+          "units": "µg/m³"
+        },
+        {
+          "name": "pm25",
+          "displayName": "PM2.5",
+          "units": "µg/m³"
+        }
+      ],
+      "firstMeasuredAt": "2016-11-21T11:00:00.000Z",
+      "lastMeasuredAt": "2026-11-19T08:00:00.000Z",
+      "licences": [
+        {
+          "name": "ODC-BY",
+          "attributionName": "Unknown Governmental Organization",
+          "attributionUrl": null
+        }
+      ],
+      "locationUrl": "https://api.openaq.org/v3/locations/2993"
+    },
+    {
+      "locationId": 3349325,
+      "name": "Berlin-Neukoelln Donaustrasse North",
+      "locality": null,
+      "providerName": "AirGradient",
+      "ownerName": "Bene",
+      "isReferenceMonitor": false,
+      "position": [
+        13.431048712609622,
+        52.484552777362225
+      ],
+      "distanceToStudyAreaMeters": 71,
+      "parameters": [
+        {
+          "name": "pm1",
+          "displayName": "PM1",
+          "units": "µg/m³"
+        },
+        {
+          "name": "pm10",
+          "displayName": "PM10",
+          "units": "µg/m³"
+        },
+        {
+          "name": "pm25",
+          "displayName": "PM2.5",
+          "units": "µg/m³"
+        },
+        {
+          "name": "relativehumidity",
+          "displayName": "RH",
+          "units": "%"
+        },
+        {
+          "name": "temperature",
+          "displayName": "Temperature (C)",
+          "units": "c"
+        },
+        {
+          "name": "um003",
+          "displayName": "PM0.3 count",
+          "units": "particles/cm³"
+        }
+      ],
+      "firstMeasuredAt": "2025-01-04T08:00:00.000Z",
+      "lastMeasuredAt": "2026-11-19T12:00:00.000Z",
+      "licences": [
+        {
+          "name": "CC BY 4.0",
+          "attributionName": "Bene",
+          "attributionUrl": null
+        }
+      ],
+      "locationUrl": "https://api.openaq.org/v3/locations/3349325"
+    },
+    {
+      "locationId": 2977853,
+      "name": "Berlin-Neukoelln Donaustr.",
+      "locality": null,
+      "providerName": "AirGradient",
+      "ownerName": "Denis",
+      "isReferenceMonitor": false,
+      "position": [
+        13.4404605,
+        52.4796999
+      ],
+      "distanceToStudyAreaMeters": 709,
+      "parameters": [
+        {
+          "name": "pm1",
+          "displayName": "PM1",
+          "units": "µg/m³"
+        },
+        {
+          "name": "pm10",
+          "displayName": "PM10",
+          "units": "µg/m³"
+        },
+        {
+          "name": "pm25",
+          "displayName": "PM2.5",
+          "units": "µg/m³"
+        },
+        {
+          "name": "relativehumidity",
+          "displayName": "RH",
+          "units": "%"
+        },
+        {
+          "name": "temperature",
+          "displayName": "Temperature (C)",
+          "units": "c"
+        },
+        {
+          "name": "um003",
+          "displayName": "PM0.3 count",
+          "units": "particles/cm³"
+        }
+      ],
+      "firstMeasuredAt": "2024-07-24T12:00:00.000Z",
+      "lastMeasuredAt": "2026-04-29T15:00:00.000Z",
+      "licences": [
+        {
+          "name": "CC BY 4.0",
+          "attributionName": "Denis",
+          "attributionUrl": null
+        }
+      ],
+      "locationUrl": "https://api.openaq.org/v3/locations/2977853"
+    },
+    {
+      "locationId": 2162181,
+      "name": "Berlin Silbersteinstraße 5",
+      "locality": "Berlin",
+      "providerName": "EEA",
+      "ownerName": "Unknown Governmental Organization",
+      "isReferenceMonitor": true,
+      "position": [
+        13.441209999591656,
+        52.46747000023927
+      ],
+      "distanceToStudyAreaMeters": 760,
+      "parameters": [
+        {
+          "name": "no",
+          "displayName": "NO mass",
+          "units": "µg/m³"
+        },
+        {
+          "name": "no2",
+          "displayName": "NO₂ mass",
+          "units": "µg/m³"
+        },
+        {
+          "name": "pm10",
+          "displayName": "PM10",
+          "units": "µg/m³"
+        },
+        {
+          "name": "pm25",
+          "displayName": "PM2.5",
+          "units": "µg/m³"
+        }
+      ],
+      "firstMeasuredAt": "2024-01-28T23:00:00.000Z",
+      "lastMeasuredAt": "2026-11-19T11:00:00.000Z",
+      "licences": [
+        {
+          "name": "ODC-BY",
+          "attributionName": "Unknown Governmental Organization",
+          "attributionUrl": null
+        }
+      ],
+      "locationUrl": "https://api.openaq.org/v3/locations/2162181"
+    },
+    {
+      "locationId": 5932179,
+      "name": "Schwerinstrasse Innenhof",
+      "locality": null,
+      "providerName": "AirGradient",
+      "ownerName": "Unknown Person",
+      "isReferenceMonitor": false,
+      "position": [
+        13.35864,
+        52.49799
+      ],
+      "distanceToStudyAreaMeters": 1176,
+      "parameters": [
+        {
+          "name": "pm1",
+          "displayName": "PM1",
+          "units": "µg/m³"
+        },
+        {
+          "name": "pm25",
+          "displayName": "PM2.5",
+          "units": "µg/m³"
+        },
+        {
+          "name": "relativehumidity",
+          "displayName": "RH",
+          "units": "%"
+        },
+        {
+          "name": "temperature",
+          "displayName": "Temperature (C)",
+          "units": "c"
+        },
+        {
+          "name": "um003",
+          "displayName": "PM0.3 count",
+          "units": "particles/cm³"
+        }
+      ],
+      "firstMeasuredAt": "2025-09-27T12:00:00.000Z",
+      "lastMeasuredAt": "2026-11-19T12:00:00.000Z",
+      "licences": [
+        {
+          "name": "CC BY 4.0",
+          "attributionName": "Unknown Person",
+          "attributionUrl": null
+        }
+      ],
+      "locationUrl": "https://api.openaq.org/v3/locations/5932179"
+    }
+  ]
+}

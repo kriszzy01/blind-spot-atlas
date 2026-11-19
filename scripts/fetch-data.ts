@@ -14,7 +14,8 @@
  * scene in data/cloud-masks/ and the shown scenes' pixel grid (data/pixel-grid-sentinel2.json).
  *
  * Only metadata, links and small masks are saved; the browser streams pixels later. Landsat
- * links are saved unsigned: the browser adds its own short-lived token. Step 6 adds OpenAQ.
+ * links are saved unsigned: the browser adds its own short-lived token. Last, it writes the
+ * OpenAQ air-quality stations around the study area (data/openaq-stations.json).
  */
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises'
 import { DEMO_BBOX } from '../src/app/config.ts'
@@ -33,6 +34,11 @@ import {
 } from '../src/features/layers/scene-manifest-schema.ts'
 import { type CloudMask, cloudMaskSchema } from '../src/features/uncertainty/cloud-mask-schema.ts'
 import { polygonContainsBoundingBox } from '../src/lib/geo.ts'
+import {
+  describeAirQualityManifest,
+  requireOpenAqApiKey,
+  writeOpenAqStations,
+} from './openaq-stations.ts'
 import { findClearestPair, findNearestPartner, keepOnePerPass } from './pair-scenes.ts'
 import { writeSentinel2PixelGrid } from './pixel-grid.ts'
 import {
@@ -73,6 +79,9 @@ const SEARCH_PERIOD_DAYS = 365
 const SCENE_MANIFEST_PATH = new URL('../data/scenes.json', import.meta.url)
 const LANDSAT_MANIFEST_PATH = new URL('../data/landsat-scenes.json', import.meta.url)
 const CLOUD_MASK_DIRECTORY = new URL('../data/cloud-masks/', import.meta.url)
+
+// Checked first, so a missing key stops the run now rather than after the slow scene reads.
+const openAqApiKey = requireOpenAqApiKey()
 
 const searchEnd = new Date()
 const searchStart = new Date(searchEnd.getTime() - SEARCH_PERIOD_DAYS * 24 * 60 * 60 * 1000)
@@ -403,3 +412,4 @@ console.info(
 console.info(
   `data:fetch: wrote ${pixelGridLineCount} pixel-edge lines to data/pixel-grid-sentinel2.json`,
 )
+console.info(describeAirQualityManifest(await writeOpenAqStations(openAqApiKey)))
