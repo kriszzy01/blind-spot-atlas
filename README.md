@@ -187,6 +187,15 @@ pnpm dev                          # http://localhost:5173
 - [x] **Step 7c: blind spots and export.** The add-note form has "This is a blind spot" (the note keeps its kind's look, so local knowledge never reads as measured absence), and the map's right-click menu gains "Flag a blind spot here", which opens the form with it ticked. Flagged notes show a "Blind spot" label in the list, popup and tooltip; their map treatment waits for the Blind spots view (Step 5). "Download notes" saves every note on this device as a W3C Web Annotation collection (JSON-LD): the kind becomes the motivation (measurement → describing, interpretation → assessing, situated knowledge → commenting, speculation → questioning), the text, the kind's own field and tags (kind, blind spot, illustrative) become bodies, and the targets are the exact image (its STAC item) and the place as a geo URI (RFC 5870) with the rough size as its uncertainty. W3C has no map selector of its own, so tools may list the place without drawing it. The title travels as schema.org `name`.
 - [x] **Step 7: Typed annotations** (7a–7c above).
 - [ ] Step 8: Review queue, About/methodology page, attribution control
+- [ ] Step 8b: **Blind-spot report**, only if time allows before the LOI (early December); otherwise it moves to the Roadmap as a fellowship-year deliverable. Turns the current map view into a shareable report of what its data can and can't show. It is built only from figures the app already computes (no AI-written interpretation), so it can't claim more than the map does:
+  - the area, scene date, sensor and which layers are on;
+  - the gaps: % not observed and uncertain, which air stations reported, where wildlife records cluster, and what is out of range;
+  - flagged notes, by kind;
+  - every source with its licence and attribution;
+  - a map snapshot and a link back to the exact view;
+  - "What this report can't tell you": resolution limits, the assumed station reach, observer bias.
+
+  Formats: a print-friendly page that saves as PDF, and optionally JSON.
 - [ ] Step 9: Accessibility, performance and final design review
 - [ ] Step 10: Production deploy; live URL; final README pass. Decide the data cards' unlinked project-rule sources ("scene selection rules", "pairing rules"): link them to the scripts on GitHub if the repo goes public, otherwise drop them (the claims keep their other sources)
 
@@ -204,6 +213,7 @@ pnpm dev                          # http://localhost:5173
 - More datasets and places, chosen with the community.
 - **Your own study area:** people draw a small area on the map (size-capped, shareable in the URL) and the atlas finds scenes for it and computes its gaps in the browser, in a Web Worker, instead of at build time: the same scene-selection rules, quality-band masks and cloud %, with gaps shown as "still loading" (never as clear ground) until computed. Notes then belong to the area they were drawn in. Open questions: areas spanning two satellite tiles, places with no usable scene, and whether a backend should cache results.
 - **More image sources, chosen from a select:** when a third source arrives (candidates: Berlin's ~20 cm aerial photos, Sentinel-1 radar, which sees through cloud, and Landsat's thermal band), the two-option Sentinel-2 / Landsat switch becomes a select in the imagery row's title. Each option shows sensor, pixel size and provider, and unavailable ones stay listed but disabled with a reason; the `imagery` URL parameter keeps working. Until then the switch stays: with two sources it keeps the 10 m vs 30 m comparison one click away.
+- **Blind-spot report:** a shareable report of what a map view's data can and can't show (gaps, stations that reported, where records cluster, flagged notes, every source and licence, a snapshot and a link back to the view, and what it can't tell you), built only from the app's own figures, as a printable page (PDF) and JSON. Step 8b if time allows before the LOI; otherwise a fellowship-year deliverable.
 - Publish the uncertainty and absence components as a reusable package.
 
 ## Licence and credits
