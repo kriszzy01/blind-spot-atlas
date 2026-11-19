@@ -5,7 +5,10 @@ import {
   distanceToBoundingBoxMeters,
   expandBoundingBox,
   type OpenAqLocation,
+  pickReadingForImage,
   requireOpenAqApiKey,
+  type SensorHour,
+  sensorDayKey,
   toAirQualityStation,
 } from './openaq-stations.ts'
 
@@ -24,9 +27,9 @@ function makeLocation(overrides: Partial<OpenAqLocation> = {}): OpenAqLocation {
     owner: { name: 'Berlin Senate' },
     coordinates: { latitude: (south + north) / 2, longitude: east + 0.0147 },
     sensors: [
-      { parameter: { name: 'no2', units: 'µg/m³', displayName: 'NO₂' } },
-      { parameter: { name: 'pm10', units: 'µg/m³', displayName: null } },
-      { parameter: { name: 'no2', units: 'µg/m³', displayName: 'NO₂' } },
+      { id: 101, parameter: { name: 'no2', units: 'µg/m³', displayName: 'NO₂' } },
+      { id: 102, parameter: { name: 'pm10', units: 'µg/m³', displayName: null } },
+      { id: 103, parameter: { name: 'no2', units: 'µg/m³', displayName: 'NO₂' } },
     ],
     licenses: [
       {
@@ -89,9 +92,12 @@ describe('toAirQualityStation', () => {
     const station = toAirQualityStation(
       makeLocation({
         sensors: [
-          { parameter: { name: 'no2', units: 'µg/m³', displayName: 'NO₂ mass' } },
-          { parameter: { name: 'relativehumidity', units: '%', displayName: 'RH' } },
-          { parameter: { name: 'um003', units: 'particles/cm³', displayName: 'PM0.3 count' } },
+          { id: 104, parameter: { name: 'no2', units: 'µg/m³', displayName: 'NO₂ mass' } },
+          { id: 105, parameter: { name: 'relativehumidity', units: '%', displayName: 'RH' } },
+          {
+            id: 106,
+            parameter: { name: 'um003', units: 'particles/cm³', displayName: 'PM0.3 count' },
+          },
         ],
       }),
       DEMO_BBOX,
@@ -101,7 +107,9 @@ describe('toAirQualityStation', () => {
     expect(
       toAirQualityStation(
         makeLocation({
-          sensors: [{ parameter: { name: 'temperature', units: 'c', displayName: 'Temperature' } }],
+          sensors: [
+            { id: 107, parameter: { name: 'temperature', units: 'c', displayName: 'Temperature' } },
+          ],
         }),
         DEMO_BBOX,
       ),
@@ -133,7 +141,7 @@ describe('buildAirQualityManifest', () => {
 
     const manifest = buildAirQualityManifest(
       [farStation, silentStation, mobileSensor, nearStation],
-      { generatedAt: snapshotDate, studyArea: DEMO_BBOX },
+      { generatedAt: snapshotDate, studyArea: DEMO_BBOX, readingImages: [], hoursByDay: new Map() },
     )
     expect(manifest.stations.map((station) => station.locationId)).toEqual([1, 2])
     expect(manifest.stations[0]?.distanceToStudyAreaMeters).toBe(0)
@@ -146,6 +154,8 @@ describe('buildAirQualityManifest', () => {
     const manifest = buildAirQualityManifest([], {
       generatedAt: snapshotDate,
       studyArea: DEMO_BBOX,
+      readingImages: [],
+      hoursByDay: new Map(),
     })
     expect(manifest.stations).toEqual([])
     expect(manifest.inactiveStationCount).toBe(0)
@@ -158,5 +168,59 @@ describe('requireOpenAqApiKey', () => {
   it('stops with setup instructions when the key is missing', () => {
     vi.stubEnv('OPENAQ_API_KEY', '')
     expect(() => requireOpenAqApiKey()).toThrow('Copy .env.example to .env')
+  })
+})
+
+describe('pickReadingForImage', () => {
+  const station = {
+    readingSensorId: 7,
+    firstMeasuredAt: '2020-01-01T00:00:00.000Z',
+    parameters: [{ name: 'pm25', displayName: 'PM2.5', units: 'µg/m³' }],
+  }
+  /** A Sentinel-2 pass at 10:26 UTC. */
+  const image = { sceneId: 'S2-08-Aug', acquiredAt: '2026-08-08T10:26:10.329Z' }
+  const hour = (startHour: number, value: number): SensorHour => ({
+    value,
+    hourStartsAt: `2026-08-08T${String(startHour).padStart(2, '0')}:00:00.000Z`,
+    hourEndsAt: `2026-08-08T${String(startHour + 1).padStart(2, '0')}:00:00.000Z`,
+  })
+
+  it('takes the hour that holds the pass', () => {
+    const hoursByDay = new Map([
+      [sensorDayKey(7, '2026-08-08'), [hour(8, 5), hour(10, 12.4), hour(11, 20)]],
+    ])
+    expect(pickReadingForImage(station, image, hoursByDay)).toEqual({
+      status: 'reported',
+      value: 12.4,
+      units: 'µg/m³',
+      hourStartsAt: '2026-08-08T10:00:00.000Z',
+      hourEndsAt: '2026-08-08T11:00:00.000Z',
+    })
+  })
+
+  it('falls back to the nearest hour that day, keeping its own times', () => {
+    const hoursByDay = new Map([[sensorDayKey(7, '2026-08-08'), [hour(6, 3), hour(13, 9)]]])
+    expect(pickReadingForImage(station, image, hoursByDay)).toMatchObject({
+      status: 'reported',
+      value: 9,
+      hourStartsAt: '2026-08-08T13:00:00.000Z',
+    })
+  })
+
+  it('calls a running station with no hours that day silent', () => {
+    expect(pickReadingForImage(station, image, new Map())).toEqual({ status: 'silent' })
+  })
+
+  it('tells "not running yet" apart from silent, and notes a station without PM2.5', () => {
+    expect(
+      pickReadingForImage(
+        { ...station, firstMeasuredAt: '2026-09-01T00:00:00.000Z' },
+        image,
+        new Map(),
+      ),
+    ).toEqual({ status: 'not-running-yet' })
+    expect(pickReadingForImage({ ...station, readingSensorId: null }, image, new Map())).toEqual({
+      status: 'not-measured',
+    })
   })
 })

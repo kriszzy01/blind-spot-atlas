@@ -3,27 +3,47 @@
  *
  * Searches a box 2 km wider than the study area, keeps fixed stations that reported in the
  * last 12 months, and writes them nearest first to data/openaq-stations.json, with counts of
- * the mobile and silent ones it left out (so their absence stays visible). The API key is read
- * here, at build time, and never reaches the browser.
+ * the mobile and silent ones it left out (so their absence stays visible). For every image the
+ * map can show (each Sentinel-2 scene and its Landsat partner) it then records what each
+ * station did that day: its hourly PM2.5 nearest the pass, or that it was silent, or not
+ * running yet. The API key is read here, at build time, and never reaches the browser.
  *
- * Run on its own with `pnpm data:openaq`; `pnpm data:fetch` also runs it after the scenes.
+ * Run on its own with `pnpm data:openaq` (reads the images from data/scenes.json and
+ * data/landsat-scenes.json); `pnpm data:fetch` also runs it after picking the scenes.
  */
-import { writeFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { z } from 'zod'
 import { type BoundingBox, DEMO_BBOX } from '../src/app/config.ts'
+import {
+  type LandsatManifest,
+  landsatManifestSchema,
+} from '../src/features/layers/landsat-manifest-schema.ts'
 import {
   type AirQualityManifest,
   type AirQualityStation,
   ASSUMED_REACH_METERS,
   airQualityManifestSchema,
+  READING_PARAMETER_NAME,
+  type ReadingImage,
   STATION_ACTIVE_WITHIN_DAYS,
   STATION_SEARCH_MARGIN_METERS,
+  type StationReading,
 } from '../src/features/layers/openaq-stations-schema.ts'
+import {
+  type SceneManifest,
+  sceneManifestSchema,
+} from '../src/features/layers/scene-manifest-schema.ts'
 import { EARTH_CIRCUMFERENCE_METERS } from '../src/lib/geo.ts'
 
 export const OPENAQ_STATIONS_PATH = new URL('../data/openaq-stations.json', import.meta.url)
+const SCENE_MANIFEST_PATH = new URL('../data/scenes.json', import.meta.url)
+const LANDSAT_MANIFEST_PATH = new URL('../data/landsat-scenes.json', import.meta.url)
 const OPENAQ_API_URL = 'https://api.openaq.org/v3'
+/** 24 hours fit one page of a day's hourly values. */
+const HOURS_PAGE_SIZE = 100
+/** OpenAQ allows 60 requests a minute; one a second keeps well inside it. */
+const REQUEST_SPACING_MS = 1100
 /** OpenAQ documents no page-size maximum; 1,000 covers this small box in one page. */
 const LOCATIONS_PAGE_SIZE = 1000
 /** A guard against paging forever if the API keeps answering full pages. */
@@ -62,6 +82,7 @@ const openAqLocationSchema = z.object({
   coordinates: z.object({ latitude: z.number().nullable(), longitude: z.number().nullable() }),
   sensors: z.array(
     z.object({
+      id: z.number().int().positive(),
       parameter: z.object({
         name: z.string(),
         units: z.string(),
@@ -83,7 +104,87 @@ const openAqLocationSchema = z.object({
 
 const locationsPageSchema = z.object({ results: z.array(openAqLocationSchema) })
 
+/**
+ * One hourly value from /v3/sensors/{id}/hours. OpenAQ stamps hours at their end ("03:00
+ * represents the data from 02:00 until 02:59", docs.openaq.org/using-the-api/dates-datetimes),
+ * so the period's from and to are the hour's start and end.
+ */
+const openAqHourSchema = z.object({
+  value: z.number().nullable(),
+  period: z.object({
+    datetimeFrom: z.object({ utc: z.string() }),
+    datetimeTo: z.object({ utc: z.string() }),
+  }),
+})
+
+const hoursPageSchema = z.object({ results: z.array(openAqHourSchema) })
+
 export type OpenAqLocation = z.infer<typeof openAqLocationSchema>
+
+/** One hour of a sensor's readings, as kept for matching to an image. */
+export interface SensorHour {
+  value: number
+  hourStartsAt: string
+  hourEndsAt: string
+}
+
+/** Hours of a sensor on one UTC day, keyed by `sensorDayKey`. */
+export type SensorHoursByDay = ReadonlyMap<string, readonly SensorHour[]>
+
+/** The UTC day an image was taken, "2026-08-08". */
+export function utcDayOf(timestamp: string): string {
+  return new Date(timestamp).toISOString().slice(0, 10)
+}
+
+export function sensorDayKey(sensorId: number, utcDay: string): string {
+  return `${sensorId}|${utcDay}`
+}
+
+/** Every image the map can show: each Sentinel-2 scene and its Landsat partner. */
+export function readingImagesFromManifests(
+  sceneManifest: SceneManifest,
+  landsatManifest: LandsatManifest,
+): ReadingImage[] {
+  return [
+    ...sceneManifest.sentinel2Scenes.map(({ sceneId, acquiredAt }) => ({ sceneId, acquiredAt })),
+    ...landsatManifest.landsatScenes.map(({ sceneId, acquiredAt }) => ({ sceneId, acquiredAt })),
+  ]
+}
+
+/**
+ * What a station did around one image: its PM2.5 for the hour holding the pass (or, if that
+ * hour is missing, the nearest hour that day, whose own times are kept so the label says so),
+ * or that it was silent that day, not running yet, or doesn't measure PM2.5.
+ */
+export function pickReadingForImage(
+  station: Pick<AirQualityStation, 'readingSensorId' | 'firstMeasuredAt' | 'parameters'>,
+  image: ReadingImage,
+  hoursByDay: SensorHoursByDay,
+): StationReading {
+  if (station.readingSensorId === null) return { status: 'not-measured' }
+  const utcDay = utcDayOf(image.acquiredAt)
+  const dayEndsAt = Date.parse(`${utcDay}T00:00:00Z`) + MILLISECONDS_PER_DAY
+  if (station.firstMeasuredAt && Date.parse(station.firstMeasuredAt) >= dayEndsAt) {
+    return { status: 'not-running-yet' }
+  }
+  const hours = hoursByDay.get(sensorDayKey(station.readingSensorId, utcDay)) ?? []
+  const passTime = Date.parse(image.acquiredAt)
+  const distanceFromPass = (hour: SensorHour) => {
+    const startsAt = Date.parse(hour.hourStartsAt)
+    const endsAt = Date.parse(hour.hourEndsAt)
+    return passTime >= startsAt && passTime < endsAt
+      ? 0
+      : Math.abs((startsAt + endsAt) / 2 - passTime)
+  }
+  const [nearestHour] = hours.toSorted(
+    (first, second) => distanceFromPass(first) - distanceFromPass(second),
+  )
+  if (!nearestHour) return { status: 'silent' }
+  const units =
+    station.parameters.find((parameter) => parameter.name === READING_PARAMETER_NAME)?.units ??
+    'µg/m³'
+  return { status: 'reported', units, ...nearestHour }
+}
 
 /** The key from .env; stops with a clear message instead of a 401 when it's missing. */
 export function requireOpenAqApiKey(): string {
@@ -181,16 +282,32 @@ export function toAirQualityStation(
         attributionUrl: z.url().safeParse(licence.attribution.url).data ?? null,
       })),
     locationUrl: `${OPENAQ_API_URL}/locations/${location.id}`,
+    readingSensorId:
+      location.sensors.find(({ parameter }) => parameter.name === READING_PARAMETER_NAME)?.id ??
+      null,
+    // Filled per image by buildAirQualityManifest, once the hours are fetched.
+    readingsBySceneId: {},
   }
 }
 
 /**
  * The manifest for these locations: fixed stations that reported within the active window,
- * nearest first, plus counts of the mobile and silent ones left out.
+ * nearest first, plus counts of the mobile and silent ones left out, and each station's
+ * reading for every image the map can show.
  */
 export function buildAirQualityManifest(
   locations: readonly OpenAqLocation[],
-  { generatedAt, studyArea }: { generatedAt: Date; studyArea: BoundingBox },
+  {
+    generatedAt,
+    studyArea,
+    readingImages,
+    hoursByDay,
+  }: {
+    generatedAt: Date
+    studyArea: BoundingBox
+    readingImages: readonly ReadingImage[]
+    hoursByDay: SensorHoursByDay
+  },
 ): AirQualityManifest {
   const activeSince = generatedAt.getTime() - STATION_ACTIVE_WITHIN_DAYS * MILLISECONDS_PER_DAY
   const fixedLocations = locations.filter((location) => !location.isMobile)
@@ -209,9 +326,20 @@ export function buildAirQualityManifest(
     activeWithinDays: STATION_ACTIVE_WITHIN_DAYS,
     inactiveStationCount: fixedLocations.length - activeStations.length,
     mobileStationCount: locations.length - fixedLocations.length,
-    stations: activeStations.toSorted(
-      (first, second) => first.distanceToStudyAreaMeters - second.distanceToStudyAreaMeters,
-    ),
+    readingImages,
+    stations: activeStations
+      .toSorted(
+        (first, second) => first.distanceToStudyAreaMeters - second.distanceToStudyAreaMeters,
+      )
+      .map((station) => ({
+        ...station,
+        readingsBySceneId: Object.fromEntries(
+          readingImages.map((image) => [
+            image.sceneId,
+            pickReadingForImage(station, image, hoursByDay),
+          ]),
+        ),
+      })),
   })
 }
 
@@ -244,14 +372,91 @@ async function fetchOpenAqLocations(
   throw new Error(`OpenAQ returned more than ${MAX_LOCATION_PAGES} full pages; narrow the search`)
 }
 
-/** Fetches the stations around the study area and writes data/openaq-stations.json. */
-export async function writeOpenAqStations(apiKey: string): Promise<AirQualityManifest> {
+const waitFor = (milliseconds: number) =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds))
+
+/** A sensor's hourly values for one UTC day, keeping only hours that start inside it. */
+async function fetchSensorDayHours(
+  apiKey: string,
+  sensorId: number,
+  utcDay: string,
+): Promise<SensorHour[]> {
+  const dayStartsAt = Date.parse(`${utcDay}T00:00:00Z`)
+  const dayEndsAt = dayStartsAt + MILLISECONDS_PER_DAY
+  const hoursUrl = new URL(`${OPENAQ_API_URL}/sensors/${sensorId}/hours`)
+  hoursUrl.searchParams.set('datetime_from', new Date(dayStartsAt).toISOString())
+  hoursUrl.searchParams.set('datetime_to', new Date(dayEndsAt).toISOString())
+  hoursUrl.searchParams.set('limit', String(HOURS_PAGE_SIZE))
+  const response = await fetch(hoursUrl, { headers: { 'X-API-Key': apiKey } })
+  if (!response.ok) {
+    throw new Error(
+      `OpenAQ hours request failed for sensor ${sensorId} on ${utcDay}: ${response.status}`,
+    )
+  }
+  const page = hoursPageSchema.parse(await response.json())
+  return page.results.flatMap((hour) => {
+    const hourStartsAt = toUtcIso(hour.period.datetimeFrom.utc)
+    const hourEndsAt = toUtcIso(hour.period.datetimeTo.utc)
+    // The window's ends may be inclusive (the docs don't say), so drop hours from other days.
+    if (hour.value === null || !hourStartsAt || !hourEndsAt) return []
+    const startsAt = Date.parse(hourStartsAt)
+    return startsAt >= dayStartsAt && startsAt < dayEndsAt
+      ? [{ value: hour.value, hourStartsAt, hourEndsAt }]
+      : []
+  })
+}
+
+/**
+ * Fetches the stations around the study area, then each one's PM2.5 hours for every image's
+ * day (one request a second), and writes data/openaq-stations.json.
+ */
+export async function writeOpenAqStations(
+  apiKey: string,
+  readingImages: readonly ReadingImage[],
+): Promise<AirQualityManifest> {
   const generatedAt = new Date()
   const searchBbox = roundBoundingBox(expandBoundingBox(DEMO_BBOX, STATION_SEARCH_MARGIN_METERS))
   const locations = await fetchOpenAqLocations(apiKey, searchBbox)
-  const manifest = buildAirQualityManifest(locations, { generatedAt, studyArea: DEMO_BBOX })
+  // A first pass finds the stations (and their PM2.5 sensors) the hours are needed for.
+  const stationsOnly = buildAirQualityManifest(locations, {
+    generatedAt,
+    studyArea: DEMO_BBOX,
+    readingImages: [],
+    hoursByDay: new Map(),
+  })
+  const sensorIds = stationsOnly.stations.flatMap((station) =>
+    station.readingSensorId === null ? [] : [station.readingSensorId],
+  )
+  const utcDays = [...new Set(readingImages.map((image) => utcDayOf(image.acquiredAt)))]
+  const hoursByDay = new Map<string, SensorHour[]>()
+  for (const sensorId of sensorIds) {
+    for (const utcDay of utcDays) {
+      await waitFor(REQUEST_SPACING_MS)
+      hoursByDay.set(
+        sensorDayKey(sensorId, utcDay),
+        await fetchSensorDayHours(apiKey, sensorId, utcDay),
+      )
+    }
+  }
+  const manifest = buildAirQualityManifest(locations, {
+    generatedAt,
+    studyArea: DEMO_BBOX,
+    readingImages,
+    hoursByDay,
+  })
   await writeFile(OPENAQ_STATIONS_PATH, `${JSON.stringify(manifest, null, 2)}\n`)
   return manifest
+}
+
+/** The images in the committed scene manifests, for a run without re-picking scenes. */
+async function readReadingImagesFromDisk(): Promise<ReadingImage[]> {
+  const sceneManifest = sceneManifestSchema.parse(
+    JSON.parse(await readFile(SCENE_MANIFEST_PATH, 'utf8')),
+  )
+  const landsatManifest = landsatManifestSchema.parse(
+    JSON.parse(await readFile(LANDSAT_MANIFEST_PATH, 'utf8')),
+  )
+  return readingImagesFromManifests(sceneManifest, landsatManifest)
 }
 
 /** One summary line per run, for the terminal. */
@@ -259,22 +464,34 @@ export function describeAirQualityManifest(manifest: AirQualityManifest): string
   const insideCount = manifest.stations.filter(
     (station) => station.distanceToStudyAreaMeters === 0,
   ).length
+  const perImage = manifest.readingImages.map((image) => {
+    const reportedCount = manifest.stations.filter(
+      (station) => station.readingsBySceneId[image.sceneId]?.status === 'reported',
+    ).length
+    return `${utcDayOf(image.acquiredAt)} ${reportedCount}/${manifest.stations.length}`
+  })
   return (
     `data:openaq: wrote ${manifest.stations.length} active stations (${insideCount} inside the ` +
     `study area; left out ${manifest.inactiveStationCount} silent for ${manifest.activeWithinDays}+ ` +
-    `days and ${manifest.mobileStationCount} mobile) to data/openaq-stations.json`
+    `days and ${manifest.mobileStationCount} mobile) to data/openaq-stations.json; reported ` +
+    `PM2.5 per image: ${perImage.join(', ')}`
   )
 }
 
-// `pnpm data:openaq`: refresh the stations without re-picking scenes.
+// `pnpm data:openaq`: refresh the stations and readings without re-picking scenes.
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const manifest = await writeOpenAqStations(requireOpenAqApiKey())
+  const manifest = await writeOpenAqStations(
+    requireOpenAqApiKey(),
+    await readReadingImagesFromDisk(),
+  )
   console.info(describeAirQualityManifest(manifest))
   for (const station of manifest.stations) {
-    console.info(
-      `  ${station.name.padEnd(36)} ${String(station.distanceToStudyAreaMeters).padStart(5)} m  ` +
-        `${station.parameters.map((parameter) => parameter.displayName).join(', ')}  ` +
-        `last ${station.lastMeasuredAt.slice(0, 10)}`,
-    )
+    const readings = manifest.readingImages.map((image) => {
+      const reading = station.readingsBySceneId[image.sceneId]
+      return reading?.status === 'reported'
+        ? `${utcDayOf(image.acquiredAt)} ${reading.value.toFixed(1)} (${reading.hourStartsAt.slice(11, 16)})`
+        : `${utcDayOf(image.acquiredAt)} ${reading?.status ?? '?'}`
+    })
+    console.info(`  ${station.name.padEnd(36)} ${readings.join('  ')}`)
   }
 }

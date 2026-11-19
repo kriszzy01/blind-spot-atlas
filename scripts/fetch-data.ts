@@ -36,6 +36,7 @@ import { type CloudMask, cloudMaskSchema } from '../src/features/uncertainty/clo
 import { polygonContainsBoundingBox } from '../src/lib/geo.ts'
 import {
   describeAirQualityManifest,
+  readingImagesFromManifests,
   requireOpenAqApiKey,
   writeOpenAqStations,
 } from './openaq-stations.ts'
@@ -412,4 +413,12 @@ console.info(
 console.info(
   `data:fetch: wrote ${pixelGridLineCount} pixel-edge lines to data/pixel-grid-sentinel2.json`,
 )
-console.info(describeAirQualityManifest(await writeOpenAqStations(openAqApiKey)))
+// Readings for exactly the images just picked, so the stations follow the timeline.
+console.info(
+  describeAirQualityManifest(
+    await writeOpenAqStations(
+      openAqApiKey,
+      readingImagesFromManifests(sceneManifest, landsatManifest),
+    ),
+  ),
+)

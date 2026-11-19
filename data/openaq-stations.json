@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-19T13:15:48.468Z",
+  "generatedAt": "2026-11-19T14:44:08.104Z",
   "apiUrl": "https://api.openaq.org/v3",
   "searchBbox": [
     13.3405,
@@ -12,6 +12,32 @@
   "activeWithinDays": 365,
   "inactiveStationCount": 3,
   "mobileStationCount": 0,
+  "readingImages": [
+    {
+      "sceneId": "S2A_T33UUU_20261115T101213_L2A",
+      "acquiredAt": "2026-11-15T10:16:18.376000Z"
+    },
+    {
+      "sceneId": "S2C_T33UUU_20260808T101753_L2A",
+      "acquiredAt": "2026-08-08T10:26:10.329000Z"
+    },
+    {
+      "sceneId": "S2B_T33UUU_20260323T101255_L2A",
+      "acquiredAt": "2026-03-23T10:16:09.775000Z"
+    },
+    {
+      "sceneId": "LC09_L2SP_192024_20261103_02_T1",
+      "acquiredAt": "2026-11-03T09:56:53.014527Z"
+    },
+    {
+      "sceneId": "LC08_L2SP_192024_20260807_02_T1",
+      "acquiredAt": "2026-08-07T09:56:25.503724Z"
+    },
+    {
+      "sceneId": "LC08_L2SP_193023_20260323_02_T1",
+      "acquiredAt": "2026-03-23T10:02:18.466391Z"
+    }
+  ],
   "stations": [
     {
       "locationId": 2162180,
@@ -48,7 +74,7 @@
         }
       ],
       "firstMeasuredAt": "2024-01-28T23:00:00.000Z",
-      "lastMeasuredAt": "2026-11-19T11:00:00.000Z",
+      "lastMeasuredAt": "2026-11-19T13:00:00.000Z",
       "licences": [
         {
           "name": "ODC-BY",
@@ -56,7 +82,52 @@
           "attributionUrl": null
         }
       ],
-      "locationUrl": "https://api.openaq.org/v3/locations/2162180"
+      "locationUrl": "https://api.openaq.org/v3/locations/2162180",
+      "readingSensorId": 7772891,
+      "readingsBySceneId": {
+        "S2A_T33UUU_20261115T101213_L2A": {
+          "status": "reported",
+          "value": 10.6,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-11-15T08:00:00.000Z",
+          "hourEndsAt": "2026-11-15T09:00:00.000Z"
+        },
+        "S2C_T33UUU_20260808T101753_L2A": {
+          "status": "reported",
+          "value": 5.91,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-08-08T10:00:00.000Z",
+          "hourEndsAt": "2026-08-08T11:00:00.000Z"
+        },
+        "S2B_T33UUU_20260323T101255_L2A": {
+          "status": "reported",
+          "value": 23.1,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-03-23T10:00:00.000Z",
+          "hourEndsAt": "2026-03-23T11:00:00.000Z"
+        },
+        "LC09_L2SP_192024_20261103_02_T1": {
+          "status": "reported",
+          "value": 11.2,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-11-03T09:00:00.000Z",
+          "hourEndsAt": "2026-11-03T10:00:00.000Z"
+        },
+        "LC08_L2SP_192024_20260807_02_T1": {
+          "status": "reported",
+          "value": 5.91,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-08-07T09:00:00.000Z",
+          "hourEndsAt": "2026-08-07T10:00:00.000Z"
+        },
+        "LC08_L2SP_193023_20260323_02_T1": {
+          "status": "reported",
+          "value": 23.1,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-03-23T10:00:00.000Z",
+          "hourEndsAt": "2026-03-23T11:00:00.000Z"
+        }
+      }
     },
     {
       "locationId": 2993,
@@ -103,7 +174,7 @@
         }
       ],
       "firstMeasuredAt": "2016-11-21T11:00:00.000Z",
-      "lastMeasuredAt": "2026-11-19T08:00:00.000Z",
+      "lastMeasuredAt": "2026-11-19T13:00:00.000Z",
       "licences": [
         {
           "name": "ODC-BY",
@@ -111,7 +182,52 @@
           "attributionUrl": null
         }
       ],
-      "locationUrl": "https://api.openaq.org/v3/locations/2993"
+      "locationUrl": "https://api.openaq.org/v3/locations/2993",
+      "readingSensorId": 1300115,
+      "readingsBySceneId": {
+        "S2A_T33UUU_20261115T101213_L2A": {
+          "status": "reported",
+          "value": 10.3,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-11-15T08:00:00.000Z",
+          "hourEndsAt": "2026-11-15T09:00:00.000Z"
+        },
+        "S2C_T33UUU_20260808T101753_L2A": {
+          "status": "reported",
+          "value": 3.45,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-08-08T10:00:00.000Z",
+          "hourEndsAt": "2026-08-08T11:00:00.000Z"
+        },
+        "S2B_T33UUU_20260323T101255_L2A": {
+          "status": "reported",
+          "value": 16.9,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-03-23T10:00:00.000Z",
+          "hourEndsAt": "2026-03-23T11:00:00.000Z"
+        },
+        "LC09_L2SP_192024_20261103_02_T1": {
+          "status": "reported",
+          "value": 8.89,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-11-03T09:00:00.000Z",
+          "hourEndsAt": "2026-11-03T10:00:00.000Z"
+        },
+        "LC08_L2SP_192024_20260807_02_T1": {
+          "status": "reported",
+          "value": 4.23,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-08-07T09:00:00.000Z",
+          "hourEndsAt": "2026-08-07T10:00:00.000Z"
+        },
+        "LC08_L2SP_193023_20260323_02_T1": {
+          "status": "reported",
+          "value": 16.9,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-03-23T10:00:00.000Z",
+          "hourEndsAt": "2026-03-23T11:00:00.000Z"
+        }
+      }
     },
     {
       "locationId": 3349325,
@@ -143,7 +259,7 @@
         }
       ],
       "firstMeasuredAt": "2025-01-04T08:00:00.000Z",
-      "lastMeasuredAt": "2026-11-19T12:00:00.000Z",
+      "lastMeasuredAt": "2026-11-19T14:00:00.000Z",
       "licences": [
         {
           "name": "CC BY 4.0",
@@ -151,7 +267,44 @@
           "attributionUrl": null
         }
       ],
-      "locationUrl": "https://api.openaq.org/v3/locations/3349325"
+      "locationUrl": "https://api.openaq.org/v3/locations/3349325",
+      "readingSensorId": 11893866,
+      "readingsBySceneId": {
+        "S2A_T33UUU_20261115T101213_L2A": {
+          "status": "reported",
+          "value": 26,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-11-15T10:00:00.000Z",
+          "hourEndsAt": "2026-11-15T11:00:00.000Z"
+        },
+        "S2C_T33UUU_20260808T101753_L2A": {
+          "status": "reported",
+          "value": 3,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-08-08T10:00:00.000Z",
+          "hourEndsAt": "2026-08-08T11:00:00.000Z"
+        },
+        "S2B_T33UUU_20260323T101255_L2A": {
+          "status": "silent"
+        },
+        "LC09_L2SP_192024_20261103_02_T1": {
+          "status": "reported",
+          "value": 11.2,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-11-03T09:00:00.000Z",
+          "hourEndsAt": "2026-11-03T10:00:00.000Z"
+        },
+        "LC08_L2SP_192024_20260807_02_T1": {
+          "status": "reported",
+          "value": 3.9,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-08-07T09:00:00.000Z",
+          "hourEndsAt": "2026-08-07T10:00:00.000Z"
+        },
+        "LC08_L2SP_193023_20260323_02_T1": {
+          "status": "silent"
+        }
+      }
     },
     {
       "locationId": 2977853,
@@ -191,7 +344,28 @@
           "attributionUrl": null
         }
       ],
-      "locationUrl": "https://api.openaq.org/v3/locations/2977853"
+      "locationUrl": "https://api.openaq.org/v3/locations/2977853",
+      "readingSensorId": 10058990,
+      "readingsBySceneId": {
+        "S2A_T33UUU_20261115T101213_L2A": {
+          "status": "silent"
+        },
+        "S2C_T33UUU_20260808T101753_L2A": {
+          "status": "silent"
+        },
+        "S2B_T33UUU_20260323T101255_L2A": {
+          "status": "silent"
+        },
+        "LC09_L2SP_192024_20261103_02_T1": {
+          "status": "silent"
+        },
+        "LC08_L2SP_192024_20260807_02_T1": {
+          "status": "silent"
+        },
+        "LC08_L2SP_193023_20260323_02_T1": {
+          "status": "silent"
+        }
+      }
     },
     {
       "locationId": 2162181,
@@ -228,7 +402,7 @@
         }
       ],
       "firstMeasuredAt": "2024-01-28T23:00:00.000Z",
-      "lastMeasuredAt": "2026-11-19T11:00:00.000Z",
+      "lastMeasuredAt": "2026-11-19T13:00:00.000Z",
       "licences": [
         {
           "name": "ODC-BY",
@@ -236,7 +410,52 @@
           "attributionUrl": null
         }
       ],
-      "locationUrl": "https://api.openaq.org/v3/locations/2162181"
+      "locationUrl": "https://api.openaq.org/v3/locations/2162181",
+      "readingSensorId": 7775426,
+      "readingsBySceneId": {
+        "S2A_T33UUU_20261115T101213_L2A": {
+          "status": "reported",
+          "value": 8.36,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-11-15T08:00:00.000Z",
+          "hourEndsAt": "2026-11-15T09:00:00.000Z"
+        },
+        "S2C_T33UUU_20260808T101753_L2A": {
+          "status": "reported",
+          "value": 6.35,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-08-08T10:00:00.000Z",
+          "hourEndsAt": "2026-08-08T11:00:00.000Z"
+        },
+        "S2B_T33UUU_20260323T101255_L2A": {
+          "status": "reported",
+          "value": 23.3,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-03-23T10:00:00.000Z",
+          "hourEndsAt": "2026-03-23T11:00:00.000Z"
+        },
+        "LC09_L2SP_192024_20261103_02_T1": {
+          "status": "reported",
+          "value": 7.88,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-11-03T09:00:00.000Z",
+          "hourEndsAt": "2026-11-03T10:00:00.000Z"
+        },
+        "LC08_L2SP_192024_20260807_02_T1": {
+          "status": "reported",
+          "value": 5.98,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-08-07T09:00:00.000Z",
+          "hourEndsAt": "2026-08-07T10:00:00.000Z"
+        },
+        "LC08_L2SP_193023_20260323_02_T1": {
+          "status": "reported",
+          "value": 23.3,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-03-23T10:00:00.000Z",
+          "hourEndsAt": "2026-03-23T11:00:00.000Z"
+        }
+      }
     },
     {
       "locationId": 5932179,
@@ -263,7 +482,7 @@
         }
       ],
       "firstMeasuredAt": "2025-09-27T12:00:00.000Z",
-      "lastMeasuredAt": "2026-11-19T12:00:00.000Z",
+      "lastMeasuredAt": "2026-11-19T14:00:00.000Z",
       "licences": [
         {
           "name": "CC BY 4.0",
@@ -271,7 +490,52 @@
           "attributionUrl": null
         }
       ],
-      "locationUrl": "https://api.openaq.org/v3/locations/5932179"
+      "locationUrl": "https://api.openaq.org/v3/locations/5932179",
+      "readingSensorId": 14226408,
+      "readingsBySceneId": {
+        "S2A_T33UUU_20261115T101213_L2A": {
+          "status": "reported",
+          "value": 8.1,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-11-15T10:00:00.000Z",
+          "hourEndsAt": "2026-11-15T11:00:00.000Z"
+        },
+        "S2C_T33UUU_20260808T101753_L2A": {
+          "status": "reported",
+          "value": 0,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-08-08T10:00:00.000Z",
+          "hourEndsAt": "2026-08-08T11:00:00.000Z"
+        },
+        "S2B_T33UUU_20260323T101255_L2A": {
+          "status": "reported",
+          "value": 23.6,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-03-23T10:00:00.000Z",
+          "hourEndsAt": "2026-03-23T11:00:00.000Z"
+        },
+        "LC09_L2SP_192024_20261103_02_T1": {
+          "status": "reported",
+          "value": 5.5,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-11-03T09:00:00.000Z",
+          "hourEndsAt": "2026-11-03T10:00:00.000Z"
+        },
+        "LC08_L2SP_192024_20260807_02_T1": {
+          "status": "reported",
+          "value": 0.1,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-08-07T09:00:00.000Z",
+          "hourEndsAt": "2026-08-07T10:00:00.000Z"
+        },
+        "LC08_L2SP_193023_20260323_02_T1": {
+          "status": "reported",
+          "value": 23.6,
+          "units": "µg/m³",
+          "hourStartsAt": "2026-03-23T10:00:00.000Z",
+          "hourEndsAt": "2026-03-23T11:00:00.000Z"
+        }
+      }
     }
   ]
 }
