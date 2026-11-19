@@ -40,8 +40,12 @@ function AboutRoute() {
         <li>How is the shared space governed and sustained?</li>
       </ol>
       <p className="mt-3 text-pretty text-muted-foreground">
-        This demo answers 1 and 2 and sketches 3 and 4. Governance has to be co-designed with
-        LAS&apos;s community, so the demo doesn&apos;t pretend to solve it.
+        This demo answers 1 and 2, sketches 3 with an open{' '}
+        <Link to="/review" className="text-primary underline underline-offset-4">
+          review queue
+        </Link>
+        , and leaves 4 to LAS&apos;s community: the rules for review and governance have to be
+        co-designed with the people who use the atlas, so the demo doesn&apos;t pretend to set them.
       </p>
 
       <h2 className="mt-10 font-heading text-xl font-semibold tracking-tight text-balance">
@@ -49,10 +53,10 @@ function AboutRoute() {
       </h2>
       <ul className="mt-3 list-disc space-y-2 pl-5 text-pretty text-muted-foreground">
         <li>
-          <strong className="font-medium text-foreground">Honest layers.</strong> Each imagery layer
-          has a data card: source, licence, resolution, passes, how cloud is counted, known biases,
-          and what it cannot see. Every claim cites a source. Cloud % means the same for both
-          satellites: cloud the quality band is sure of, plus cloud it only thinks is likely.
+          <strong className="font-medium text-foreground">Honest layers.</strong> Every layer has a
+          data card: source, licence, resolution, known biases, and what it cannot see. Every claim
+          cites a source. Cloud % means the same for both satellites: cloud the quality band is sure
+          of, plus cloud it only thinks is likely.
         </li>
         <li>
           <strong className="font-medium text-foreground">A visible uncertainty grammar.</strong> A
@@ -66,7 +70,10 @@ function AboutRoute() {
         <li>
           <strong className="font-medium text-foreground">A view that leads with the gaps.</strong>{' '}
           The Blind spots view dims the imagery, mutes everything outside the study area and shows
-          only the places people have flagged, so what the map can&apos;t see comes first.
+          only the places people have flagged, so what the map can&apos;t see comes first. Gaps on
+          the ground get a look of their own, apart from the satellite&apos;s hatch and dots: the
+          area beyond every air-quality station&apos;s reach (dashed edge) and the squares with no
+          wildlife records published (solid edge), each with its share of the study area.
         </li>
         <li>
           <strong className="font-medium text-foreground">Curated scenes, shown as curated.</strong>{' '}
@@ -75,10 +82,27 @@ function AboutRoute() {
           entirely cloud here, because picking clear days silently is itself a bias.
         </li>
         <li>
+          <strong className="font-medium text-foreground">Ground data on the same day.</strong>{' '}
+          Air-quality stations and wildlife records follow the image on the timeline. A station
+          shows its PM2.5 for the hour of the pass, or is marked silent that day and loses its ring.
+          Wildlife records come from 15&nbsp;days either side of the image, and the map says when
+          recent ones are still being published.
+        </li>
+        <li>
           <strong className="font-medium text-foreground">Four kinds of note, kept apart.</strong>{' '}
           Measurement, interpretation, situated knowledge and speculation each have their own marker
           and required field, so opinion never passes as data. Notes stay on your device and can be
           downloaded as W3C Web Annotations.
+        </li>
+        <li>
+          <strong className="font-medium text-foreground">Review in the open.</strong> Every note
+          has a review thread: start a review, accept, contest with a reason, or reply. A
+          note&apos;s status is its latest step, so it never changes without a who and a why. In
+          this demo anyone can review; who should is one of the open questions on the{' '}
+          <Link to="/review" className="text-primary underline underline-offset-4">
+            Review
+          </Link>{' '}
+          page.
         </li>
       </ul>
 
@@ -102,15 +126,17 @@ function AboutRoute() {
           Planetary Computer, as the coarser comparison for each Sentinel-2 scene.
         </li>
         <li>
-          OpenAQ air-quality stations within 2&nbsp;km of the study area, fetched at build time.
-          Each gets a 1&nbsp;km ring: an assumed reach, our simplification, since how far a
-          station&apos;s readings hold depends on its type. Outside the rings, air isn&apos;t
-          measured.
+          OpenAQ air-quality stations within 2&nbsp;km of the study area, with each one&apos;s
+          hourly PM2.5 nearest every image&apos;s pass, fetched at build time. Each gets a 1&nbsp;km
+          ring: an assumed reach, our simplification, since how far a station&apos;s readings hold
+          depends on its type. Outside the rings, air isn&apos;t measured. Licences vary by source;
+          OpenAQ and each source are credited.
         </li>
         <li>
           GBIF wildlife observations from 15&nbsp;days either side of each image, counted into
           100&nbsp;m squares. They show where people looked, not where species live, and recent
-          records are still arriving. Berlin&apos;s tree register is left out.
+          records are still arriving. Berlin&apos;s tree register is left out. Records are CC0,
+          CC&nbsp;BY or CC&nbsp;BY-NC (non-commercial); GBIF.org and the main datasets are credited.
         </li>
       </ul>
 
@@ -120,9 +146,9 @@ function AboutRoute() {
       <p className="mt-3 text-pretty text-muted-foreground">
         This is an early prototype. Today it has Sentinel-2 and Landsat imagery (flip between 10 m
         and 30 m over the same spot) with data cards, cloud masks, the scenes timeline, the Blind
-        spots view, notes you can add, flag as blind spots and download, and layouts for phones,
-        tablets and desktop, plus OpenAQ air-quality stations and GBIF wildlife records that follow
-        the timeline. A review queue for proposals comes next. The{' '}
+        spots view, OpenAQ air-quality stations and GBIF wildlife records that follow the timeline,
+        notes you can add, flag as blind spots, review and download, and layouts for phones, tablets
+        and desktop. An accessibility and performance review comes next. The{' '}
         <Link to="/" className="text-primary underline underline-offset-4">
           map
         </Link>{' '}
