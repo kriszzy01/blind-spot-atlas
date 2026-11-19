@@ -19,9 +19,17 @@ const sceneTimeFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'UTC',
 })
 
+/**
+ * en-GB writes September as "Sept", unlike every other month's three letters. Dates read
+ * more evenly as "Sep", so every scene date and timeline month goes through this.
+ */
+export function shortenSeptember(formatted: string): string {
+  return formatted.replace(/\bSept\b/, 'Sep')
+}
+
 /** "2026-08-27T10:16:27Z" → "27 Aug 2026" (UTC, so every visitor sees the same date). */
 export function formatSceneDate(acquiredAt: string): string {
-  return sceneDateFormatter.format(new Date(acquiredAt))
+  return shortenSeptember(sceneDateFormatter.format(new Date(acquiredAt)))
 }
 
 const sceneDayMonthFormatter = new Intl.DateTimeFormat('en-GB', {
@@ -32,7 +40,7 @@ const sceneDayMonthFormatter = new Intl.DateTimeFormat('en-GB', {
 
 /** "2026-08-27T10:16:27Z" → "27 Aug", for the scenes timeline (the year is on its axis). */
 export function formatSceneDayMonth(acquiredAt: string): string {
-  return sceneDayMonthFormatter.format(new Date(acquiredAt))
+  return shortenSeptember(sceneDayMonthFormatter.format(new Date(acquiredAt)))
 }
 
 /** Which quality band the cover was read from; they count "possible" cloud differently. */

@@ -29,7 +29,7 @@ describe('timelineMonthTicks', () => {
       'Dec',
       'Mar',
       'Jun',
-      'Sept', // en-GB's short form, as in the scene dates
+      'Sep', // en-GB writes "Sept"; shortened to match the other months
     ])
   })
 })

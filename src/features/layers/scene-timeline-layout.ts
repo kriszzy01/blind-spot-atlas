@@ -1,3 +1,5 @@
+import { shortenSeptember } from '@/features/layers/scene-format'
+
 /**
  * Where things sit on the scenes timeline. Pure, so it can be tested without a browser.
  * Dots are placed by their real date on the search period, never evenly spaced: even
@@ -39,7 +41,7 @@ export function timelineMonthTicks(period: TimelinePeriod): TimelineMonthTick[] 
       fraction: timelineFraction(monthStart.toISOString(), period),
       label:
         ticks.length % MONTHS_PER_LABEL === 0
-          ? monthFormatter.format(monthStart)
+          ? shortenSeptember(monthFormatter.format(monthStart))
           : null,
     })
     monthStart = new Date(Date.UTC(monthStart.getUTCFullYear(), monthStart.getUTCMonth() + 1, 1))

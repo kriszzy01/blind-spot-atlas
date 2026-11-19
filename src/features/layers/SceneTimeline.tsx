@@ -126,7 +126,8 @@ export function SceneTimeline({ activeSceneId, activeImagery, onSceneChange }: S
                 // and underlines its label, so the dots read as controls, not chart markers.
                 className={cn(
                   'group/dot pointer-events-auto absolute top-7.75 grid size-7 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-                  '[&:hover_.scene-label]:underline [&:hover_.scene-label]:underline-offset-2',
+                  // Only unselected scenes underline: on the selected one it would read as a link.
+                  '[&:not([data-checked]):hover_.scene-label]:underline [&:not([data-checked]):hover_.scene-label]:underline-offset-2',
                   '[&:not([data-checked]):hover_.scene-cloud]:text-foreground [&:not([data-checked]):hover_.scene-dot]:size-3.5 [&:not([data-checked]):hover_.scene-dot]:bg-muted-foreground',
                 )}
                 style={{ left: `${fraction * 100}%` }}
