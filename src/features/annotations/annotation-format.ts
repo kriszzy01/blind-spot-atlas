@@ -2,6 +2,7 @@ import type {
   Annotation,
   AnnotationKind,
   RoughSize,
+  SpeculationFraming,
 } from '@/features/annotations/annotation-schema'
 import { formatSceneDate } from '@/features/layers/scene-format'
 
@@ -46,6 +47,13 @@ export const roughSizeDiameterMeters: Record<RoughSize, number> = {
   spot: 0,
   'about-50-m': 50,
   'about-200-m': 200,
+}
+
+/** How each speculation framing reads in the form, the list and the export. */
+export const speculationFramingLabels: Record<SpeculationFraming, string> = {
+  question: 'A question',
+  'what-if': 'A what-if',
+  proposal: 'A proposal to observe',
 }
 
 export const readableLayerLabels = {

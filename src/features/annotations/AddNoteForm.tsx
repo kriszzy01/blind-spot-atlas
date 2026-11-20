@@ -24,19 +24,22 @@ import {
   annotationKindLabels,
   readableLayerLabels,
   roughSizeLabels,
+  speculationFramingLabels,
 } from '@/features/annotations/annotation-format'
 import {
   annotationKinds,
   readableLayerIds,
   roughSizes,
+  speculationFramings,
 } from '@/features/annotations/annotation-schema'
+import type { NoteStart } from '@/features/annotations/annotation-ui-store'
 
 /** One line per kind, so people can choose before they write. */
 const kindHints = {
   measurement: 'Something you measured, and how.',
   interpretation: 'What you read in the layers on the map.',
   'situated-knowledge': 'What you know from being here.',
-  speculation: 'A question, or a what-if.',
+  speculation: 'A question, a what-if, or a proposal of what to observe.',
 } as const
 
 interface AddNoteFormProps {
@@ -46,8 +49,11 @@ interface AddNoteFormProps {
   onMove: () => void
   onCancel: () => void
   onSave: (values: NoteFormValues) => void
-  /** Opened from "Flag a blind spot here": the blind-spot box starts ticked. */
-  startsAsBlindSpot?: boolean
+  /**
+   * Opened from "Flag a blind spot here" (the blind-spot box starts ticked) or "Propose an
+   * observation here" (a speculation framed as a proposal).
+   */
+  startsAs?: NoteStart
 }
 
 /**
@@ -60,7 +66,7 @@ export function AddNoteForm({
   onMove,
   onCancel,
   onSave,
-  startsAsBlindSpot = false,
+  startsAs = 'note',
 }: AddNoteFormProps) {
   const formId = useId()
   const formRef = useRef<HTMLFormElement>(null)
@@ -81,17 +87,24 @@ export function AddNoteForm({
       methodOrSource: '',
       layersRead: [],
       relationshipToPlace: '',
-      isBlindSpot: startsAsBlindSpot,
+      observationMethod: '',
+      isBlindSpot: false,
     },
     // Radio groups and checkboxes aren't plain inputs, so focus is moved by hand below.
     shouldFocusError: false,
   })
   const chosenKind = watch('kind')
-  // The form stays open when a new spot is chosen, so a later "Flag a blind spot here"
-  // ticks the box here rather than through the starting values.
+  const isProposal = chosenKind === 'speculation' && watch('framing') === 'proposal'
+  // The form stays open when a new spot is chosen, so a later menu choice ("Flag a blind
+  // spot here", "Propose an observation here") applies here rather than through the
+  // starting values. Neither clears what was already chosen.
   useEffect(() => {
-    if (startsAsBlindSpot) setValue('isBlindSpot', true)
-  }, [startsAsBlindSpot, setValue])
+    if (startsAs === 'blind-spot') setValue('isBlindSpot', true)
+    if (startsAs === 'proposal') {
+      setValue('kind', 'speculation')
+      setValue('framing', 'proposal')
+    }
+  }, [startsAs, setValue])
   const fieldId = (name: string) => `${formId}-${name}`
   const errorId = (name: string) => `${formId}-${name}-error`
 
@@ -230,14 +243,16 @@ export function AddNoteForm({
               name="framing"
               render={({ field, fieldState }) => (
                 <FieldSet data-invalid={fieldState.invalid || undefined}>
-                  <FieldLegend variant="label">Is it a question or a what-if?</FieldLegend>
+                  <FieldLegend variant="label">
+                    Is it a question, a what-if or a proposal?
+                  </FieldLegend>
                   <RadioGroup
                     value={field.value ?? null}
                     onValueChange={field.onChange}
                     required
                     aria-describedby={fieldState.error ? errorId('framing') : undefined}
                   >
-                    {(['question', 'what-if'] as const).map((framing) => (
+                    {speculationFramings.map((framing) => (
                       <Field key={framing} orientation="horizontal">
                         <RadioGroupItem
                           id={fieldId(`framing-${framing}`)}
@@ -245,7 +260,7 @@ export function AddNoteForm({
                           aria-invalid={fieldState.invalid || undefined}
                         />
                         <FieldLabel htmlFor={fieldId(`framing-${framing}`)} className="font-normal">
-                          {framing === 'question' ? 'A question' : 'A what-if'}
+                          {speculationFramingLabels[framing]}
                         </FieldLabel>
                       </Field>
                     ))}
@@ -256,8 +271,29 @@ export function AddNoteForm({
             />
           ) : null}
 
+          {isProposal ? (
+            <Field data-invalid={errors.observationMethod ? true : undefined}>
+              <FieldLabel htmlFor={fieldId('observationMethod')}>
+                How could it be observed?
+              </FieldLabel>
+              <Input
+                id={fieldId('observationMethod')}
+                required
+                aria-invalid={errors.observationMethod ? true : undefined}
+                aria-describedby={`${fieldId('observationMethod')}-note${errors.observationMethod ? ` ${errorId('observationMethod')}` : ''}`}
+                {...register('observationMethod')}
+              />
+              <FieldDescription id={`${fieldId('observationMethod')}-note`}>
+                For example: an air sensor, an insect survey, a satellite that passes daily.
+              </FieldDescription>
+              <FieldError id={errorId('observationMethod')} errors={[errors.observationMethod]} />
+            </Field>
+          ) : null}
+
           <Field data-invalid={errors.title ? true : undefined}>
-            <FieldLabel htmlFor={fieldId('title')}>Title</FieldLabel>
+            <FieldLabel htmlFor={fieldId('title')}>
+              {isProposal ? 'What should be observed?' : 'Title'}
+            </FieldLabel>
             <Input
               id={fieldId('title')}
               required
@@ -269,7 +305,9 @@ export function AddNoteForm({
           </Field>
 
           <Field data-invalid={errors.text ? true : undefined}>
-            <FieldLabel htmlFor={fieldId('text')}>Note</FieldLabel>
+            <FieldLabel htmlFor={fieldId('text')}>
+              {isProposal ? 'Why here? What gap would it fill?' : 'Note'}
+            </FieldLabel>
             <Textarea
               id={fieldId('text')}
               rows={4}

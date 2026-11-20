@@ -21,6 +21,7 @@ import {
   addAnnotationLayers,
 } from '@/features/annotations/annotation-map-layers'
 import type { Annotation } from '@/features/annotations/annotation-schema'
+import type { NoteStart } from '@/features/annotations/annotation-ui-store'
 import { MapNoteContextMenu } from '@/features/annotations/MapNoteContextMenu'
 import { NotePlacementOverlay } from '@/features/annotations/NotePlacementOverlay'
 import {
@@ -144,9 +145,10 @@ interface MapViewProps {
   isPlacingNote: boolean
   /**
    * A spot for a new note was chosen (crosshair, map click or the right-click menu);
-   * `isBlindSpot` is true when it came from "Flag a blind spot here".
+   * `startsAs` says which menu item it came from ("Flag a blind spot here", "Propose an
+   * observation here").
    */
-  onNotePointChosen: (point: readonly [number, number], isBlindSpot?: boolean) => void
+  onNotePointChosen: (point: readonly [number, number], startsAs?: NoteStart) => void
   onNotePlacementCancel: () => void
   /** Overlays drawn over the map, such as a loading state. Hidden if the map itself fails. */
   children?: ReactNode

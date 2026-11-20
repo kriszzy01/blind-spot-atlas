@@ -16,7 +16,7 @@ import {
 import { isAnnotationStale } from '@/features/annotations/annotation-format'
 import { buildAnnotationMapFeatures } from '@/features/annotations/annotation-map-layers'
 import { annotationStore, useAnnotations } from '@/features/annotations/annotation-store'
-import { useAnnotationUiStore } from '@/features/annotations/annotation-ui-store'
+import { type NoteStart, useAnnotationUiStore } from '@/features/annotations/annotation-ui-store'
 import { DownloadNotesButton } from '@/features/annotations/DownloadNotesButton'
 import { AirQualityControls } from '@/features/layers/AirQualityControls'
 import { copernicusModifiedNotice, usgsImageCredit } from '@/features/layers/data-card-sources'
@@ -505,9 +505,9 @@ function MapRoute() {
     }
   }
 
-  const handleNotePointChosen = (point: readonly [number, number], isBlindSpot = false) => {
+  const handleNotePointChosen = (point: readonly [number, number], startsAs?: NoteStart) => {
     setNoteStatusMessage(null)
-    placeNoteAt(point, isBlindSpot)
+    placeNoteAt(point, startsAs)
     setActivePanelTab('notes')
     if (isSmallScreen) {
       setSheetSnap('full')
@@ -693,7 +693,7 @@ function MapRoute() {
               // Stays mounted while "Move" re-aims the point, so nothing typed is lost.
               <AddNoteForm
                 point={notePoint}
-                startsAsBlindSpot={noteDraft?.stage === 'editing' && noteDraft.startsAsBlindSpot}
+                startsAs={noteDraft?.stage === 'editing' ? noteDraft.startsAs : 'note'}
                 onMove={handleStartPlacingNote}
                 onCancel={cancelNoteDraft}
                 onSave={handleSaveNote}

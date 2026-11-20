@@ -30,6 +30,7 @@ const filledForm = {
   layersRead: [],
   relationshipToPlace: '',
   framing: undefined,
+  observationMethod: '',
   isBlindSpot: false,
 }
 
@@ -80,6 +81,38 @@ describe('the blind-spot flag', () => {
   it('carries the flag into the saved note, keeping its kind', () => {
     const flagged = buildAnnotationFromForm({ ...filledForm, isBlindSpot: true }, context)
     expect(flagged).toMatchObject({ isBlindSpot: true, kind: 'measurement' })
+  })
+})
+
+describe('a proposal to observe', () => {
+  const proposal = {
+    ...filledForm,
+    kind: 'speculation' as const,
+    framing: 'proposal' as const,
+    title: 'Air quality on the west side',
+    text: 'Every station is in Neukölln.',
+  }
+
+  it('needs to say how it could be observed', () => {
+    const withoutMethod = noteFormSchema.safeParse(proposal)
+    expect(withoutMethod.error?.issues.map((issue) => issue.path[0])).toEqual(['observationMethod'])
+  })
+
+  it('stays a speculation, and keeps the method only on proposals', () => {
+    const saved = buildAnnotationFromForm(
+      { ...proposal, observationMethod: 'A low-cost PM2.5 sensor' },
+      context,
+    )
+    expect(saved).toMatchObject({
+      kind: 'speculation',
+      framing: 'proposal',
+      observationMethod: 'A low-cost PM2.5 sensor',
+    })
+    const whatIf = buildAnnotationFromForm(
+      { ...proposal, framing: 'what-if', observationMethod: 'typed, then switched away' },
+      context,
+    )
+    expect(whatIf).not.toHaveProperty('observationMethod')
   })
 })
 

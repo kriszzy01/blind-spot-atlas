@@ -1,4 +1,4 @@
-import { EyeOffIcon, MessageSquarePlusIcon } from 'lucide-react'
+import { EyeOffIcon, MessageSquarePlusIcon, TelescopeIcon } from 'lucide-react'
 import { type ReactNode, useRef, useState } from 'react'
 import {
   ContextMenu,
@@ -7,14 +7,15 @@ import {
   ContextMenuTrigger,
 } from '@/design-system/components/ui/context-menu'
 import { isInStudyArea } from '@/features/annotations/annotation-draft'
+import type { NoteStart } from '@/features/annotations/annotation-ui-store'
 
 interface MapNoteContextMenuProps {
   /** The map itself; the menu opens on right-click, or a long press on touch screens. */
   children: ReactNode
   /** Converts a screen position to a map point, or null if the map isn't ready. */
   pointFromScreen: (clientX: number, clientY: number) => readonly [number, number] | null
-  /** `isBlindSpot` is true from "Flag a blind spot here": the form starts with it ticked. */
-  onAddNoteAt: (point: readonly [number, number], isBlindSpot: boolean) => void
+  /** `startsAs` says which item was chosen, so the form starts accordingly. */
+  onAddNoteAt: (point: readonly [number, number], startsAs: NoteStart) => void
 }
 
 /**
@@ -51,13 +52,17 @@ export function MapNoteContextMenu({
         <ContextMenuContent container={menuContainerRef}>
           {menuPoint && isInStudyArea(menuPoint) ? (
             <>
-              <ContextMenuItem onClick={() => onAddNoteAt(menuPoint, false)}>
+              <ContextMenuItem onClick={() => onAddNoteAt(menuPoint, 'note')}>
                 <MessageSquarePlusIcon aria-hidden="true" />
                 Add a note here
               </ContextMenuItem>
-              <ContextMenuItem onClick={() => onAddNoteAt(menuPoint, true)}>
+              <ContextMenuItem onClick={() => onAddNoteAt(menuPoint, 'blind-spot')}>
                 <EyeOffIcon aria-hidden="true" />
                 Flag a blind spot here
+              </ContextMenuItem>
+              <ContextMenuItem onClick={() => onAddNoteAt(menuPoint, 'proposal')}>
+                <TelescopeIcon aria-hidden="true" />
+                Propose an observation here
               </ContextMenuItem>
             </>
           ) : (

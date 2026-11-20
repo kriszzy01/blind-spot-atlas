@@ -246,6 +246,19 @@ test('the map right-click menu starts a note at that spot', async ({ page, isMob
   await expect(page.getByRole('tab', { name: /Notes/ })).toHaveAttribute('aria-selected', 'true')
 })
 
+test('the map right-click menu starts a proposal to observe', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Phones use a long press; covered by the crosshair path.')
+  await page.goto('/?lng=13.4&lat=52.475&zoom=14&sentinel2=false')
+
+  await page.locator('canvas.maplibregl-canvas').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Propose an observation here' }).click()
+
+  const form = page.getByRole('form', { name: 'Add a note' })
+  await expect(form.getByRole('radio', { name: 'A proposal to observe' })).toBeChecked()
+  await expect(form.getByLabel('How could it be observed?')).toBeVisible()
+  await expectNoAccessibilityViolations(page)
+})
+
 test('a deleted example note stays gone after a refresh', async ({ page }) => {
   await page.goto('/?lng=13.4&lat=52.475&zoom=14&sentinel2=false')
   if ((page.viewportSize()?.width ?? 0) < 768) {

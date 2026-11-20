@@ -45,8 +45,13 @@ const pointSchema = z.tuple([z.number().min(-180).max(180), z.number().min(-90).
 
 const referenceSchema = z.object({ label: z.string().min(1), url: z.url() })
 
-/** Speculation framings: an open question, or a what-if. */
-export const speculationFramings = ['question', 'what-if'] as const
+/**
+ * Speculation framings: an open question, a what-if, or a proposal of what should be
+ * observed (and how) to fill a gap. A proposal stays speculation: it never reads as data.
+ */
+export const speculationFramings = ['question', 'what-if', 'proposal'] as const
+
+export type SpeculationFraming = (typeof speculationFramings)[number]
 
 /**
  * The rules for the fields people type, with messages written for them. Shared by stored
@@ -82,8 +87,14 @@ export const annotationFieldSchemas = {
     .min(1, 'Say how you know this place, e.g. you live or work nearby.')
     .max(300, 'Keep this under 300 characters.'),
   framing: z.enum(speculationFramings, {
-    error: 'Choose whether this is a question or a what-if.',
+    error: 'Choose whether this is a question, a what-if or a proposal.',
   }),
+  /** A proposal's "how": the sensor, survey or other method that would observe it. */
+  observationMethod: z
+    .string()
+    .trim()
+    .min(1, 'Say how it could be observed, e.g. a sensor, a survey or another satellite.')
+    .max(300, 'Keep this under 300 characters.'),
 }
 
 /**
@@ -225,10 +236,17 @@ export const annotationSchema = z.discriminatedUnion('kind', [
     kind: z.literal('situated-knowledge'),
     relationshipToPlace: annotationFieldSchemas.relationshipToPlace,
   }),
-  baseAnnotationSchema.extend({
-    kind: z.literal('speculation'),
-    framing: annotationFieldSchemas.framing,
-  }),
+  baseAnnotationSchema
+    .extend({
+      kind: z.literal('speculation'),
+      framing: annotationFieldSchemas.framing,
+      /** Set on proposals, and only on them. */
+      observationMethod: annotationFieldSchemas.observationMethod.optional(),
+    })
+    .refine((note) => (note.framing === 'proposal') === (note.observationMethod !== undefined), {
+      message: 'A proposal says how it could be observed; other framings leave this out.',
+      path: ['observationMethod'],
+    }),
 ])
 
 export type Annotation = z.infer<typeof annotationSchema>

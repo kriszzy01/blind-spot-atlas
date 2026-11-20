@@ -3,6 +3,7 @@ import {
   annotationKindLabels,
   readableLayerLabels,
   roughSizeDiameterMeters,
+  speculationFramingLabels,
 } from '@/features/annotations/annotation-format'
 import type {
   Annotation,
@@ -120,7 +121,9 @@ function kindDetailLine(annotation: Annotation): string {
     case 'situated-knowledge':
       return `Relationship to the place: ${annotation.relationshipToPlace}`
     case 'speculation':
-      return `Framing: ${annotation.framing === 'question' ? 'a question' : 'a what-if'}`
+      return annotation.observationMethod
+        ? `Framing: ${speculationFramingLabels[annotation.framing].toLowerCase()}. How: ${annotation.observationMethod}`
+        : `Framing: ${speculationFramingLabels[annotation.framing].toLowerCase()}`
   }
 }
 

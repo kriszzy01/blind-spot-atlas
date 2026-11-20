@@ -91,8 +91,9 @@ function AboutRoute() {
         <li>
           <strong className="font-medium text-foreground">Four kinds of note, kept apart.</strong>{' '}
           Measurement, interpretation, situated knowledge and speculation each have their own marker
-          and required field, so opinion never passes as data. Notes stay on your device and can be
-          downloaded as W3C Web Annotations.
+          and required field, so opinion never passes as data. A speculation can be a proposal of
+          what should be observed, how and why there, so a gap leads to a way to fill it. Notes stay
+          on your device and can be downloaded as W3C Web Annotations.
         </li>
         <li>
           <strong className="font-medium text-foreground">Review in the open.</strong> Every note

@@ -27,6 +27,7 @@ export const noteFormSchema = z
     layersRead: z.array(z.enum(readableLayerIds)),
     relationshipToPlace: z.string(),
     framing: z.enum(speculationFramings).optional(),
+    observationMethod: z.string(),
     /** Adds the note to the Blind spots view (Step 5); the note keeps its kind's look. */
     isBlindSpot: z.boolean(),
   })
@@ -42,6 +43,15 @@ export const noteFormSchema = z
     if (!result.success) {
       for (const issue of result.error.issues) {
         context.addIssue({ code: 'custom', message: issue.message, path: [fieldName] })
+      }
+    }
+    // A proposal also says how it could be observed.
+    if (values.kind === 'speculation' && values.framing === 'proposal') {
+      const methodResult = annotationFieldSchemas.observationMethod.safeParse(
+        values.observationMethod,
+      )
+      for (const issue of methodResult.error?.issues ?? []) {
+        context.addIssue({ code: 'custom', message: issue.message, path: ['observationMethod'] })
       }
     }
   })
@@ -106,6 +116,11 @@ export function buildAnnotationFromForm(values: NoteFormValues, context: NoteCon
         relationshipToPlace: values.relationshipToPlace,
       })
     case 'speculation':
-      return annotationSchema.parse({ ...common, kind: 'speculation', framing: values.framing })
+      return annotationSchema.parse({
+        ...common,
+        kind: 'speculation',
+        framing: values.framing,
+        ...(values.framing === 'proposal' ? { observationMethod: values.observationMethod } : {}),
+      })
   }
 }

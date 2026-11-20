@@ -9,6 +9,7 @@ import {
   isAnnotationStale,
   readableLayerLabels,
   roughSizeLabels,
+  speculationFramingLabels,
 } from '@/features/annotations/annotation-format'
 import { type Annotation, annotationStatus } from '@/features/annotations/annotation-schema'
 import { DeleteNoteButton } from '@/features/annotations/DeleteNoteButton'
@@ -48,7 +49,9 @@ function kindSpecificDetail(annotation: Annotation): { term: string; value: stri
     case 'speculation':
       return {
         term: 'Framing',
-        value: annotation.framing === 'question' ? 'A question' : 'A what-if',
+        value: annotation.observationMethod
+          ? `${speculationFramingLabels[annotation.framing]}. How: ${annotation.observationMethod}`
+          : speculationFramingLabels[annotation.framing],
       }
   }
 }

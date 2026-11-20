@@ -18,6 +18,12 @@ export interface RevealRequest {
 }
 
 /**
+ * How the add-note form starts: blank, from "Flag a blind spot here" (the flag ticked), or
+ * from "Propose an observation here" (a speculation framed as a proposal).
+ */
+export type NoteStart = 'note' | 'blind-spot' | 'proposal'
+
+/**
  * Adding a note: first placing (a crosshair at the map centre; pan or click to aim), then
  * editing (the form, with the chosen point).
  */
@@ -27,8 +33,8 @@ export type NoteDraft =
   | {
       stage: 'editing'
       point: readonly [longitude: number, latitude: number]
-      /** Opened from "Flag a blind spot here": the form starts with the flag ticked. */
-      startsAsBlindSpot: boolean
+      /** Which map-menu item opened it, if any: the form starts accordingly. */
+      startsAs: NoteStart
     }
 
 // Monotonic, so two requests in the same millisecond still count as distinct.
@@ -61,7 +67,7 @@ interface AnnotationUiState {
   /** "Add a note": show the crosshair. Closes any popup, which would cover the aim. */
   startPlacingNote: () => void
   /** The spot is chosen (crosshair, map click or the right-click menu): open the form. */
-  placeNoteAt: (point: readonly [number, number], startsAsBlindSpot?: boolean) => void
+  placeNoteAt: (point: readonly [number, number], startsAs?: NoteStart) => void
   cancelNoteDraft: () => void
 }
 
@@ -95,8 +101,8 @@ export const useAnnotationUiStore = create<AnnotationUiState>((set) => ({
       },
       popupAnnotationId: null,
     })),
-  placeNoteAt: (point, startsAsBlindSpot = false) =>
-    set({ noteDraft: { stage: 'editing', point, startsAsBlindSpot }, popupAnnotationId: null }),
+  placeNoteAt: (point, startsAs = 'note') =>
+    set({ noteDraft: { stage: 'editing', point, startsAs }, popupAnnotationId: null }),
   cancelNoteDraft: () => set({ noteDraft: null }),
   requestReveal: (annotationId) =>
     set({

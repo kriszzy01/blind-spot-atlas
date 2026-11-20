@@ -2,10 +2,11 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AddNoteForm } from '@/features/annotations/AddNoteForm'
+import type { NoteStart } from '@/features/annotations/annotation-ui-store'
 
-function renderForm(startsAsBlindSpot = false) {
+function renderForm(startsAs: NoteStart = 'note') {
   const handlers = { onMove: vi.fn(), onCancel: vi.fn(), onSave: vi.fn() }
-  render(<AddNoteForm point={[13.4, 52.475]} startsAsBlindSpot={startsAsBlindSpot} {...handlers} />)
+  render(<AddNoteForm point={[13.4, 52.475]} startsAs={startsAs} {...handlers} />)
   return handlers
 }
 
@@ -73,7 +74,7 @@ describe('AddNoteForm', () => {
 
   it('starts with the blind-spot box ticked when flagged from the map, and saves it', async () => {
     const user = userEvent.setup()
-    const handlers = renderForm(true)
+    const handlers = renderForm('blind-spot')
 
     await user.click(screen.getByRole('radio', { name: /Speculation/ }))
     expect(screen.getByRole('checkbox', { name: 'This is a blind spot' })).toBeChecked()
@@ -85,5 +86,34 @@ describe('AddNoteForm', () => {
 
     await waitFor(() => expect(handlers.onSave).toHaveBeenCalledOnce())
     expect(handlers.onSave.mock.calls[0]?.[0]).toMatchObject({ isBlindSpot: true })
+  })
+
+  it('starts as a proposal from the map, asks how and why here, and saves it', async () => {
+    const user = userEvent.setup()
+    const handlers = renderForm('proposal')
+
+    expect(screen.getByRole('radio', { name: /Speculation/ })).toBeChecked()
+    expect(screen.getByRole('radio', { name: 'A proposal to observe' })).toBeChecked()
+    const howField = screen.getByLabelText('How could it be observed?')
+    expect(howField).toBeRequired()
+
+    await user.type(screen.getByLabelText('What should be observed?'), 'Insects on the open field')
+    await user.type(
+      screen.getByLabelText('Why here? What gap would it fill?'),
+      'Wildlife records cluster along the paths.',
+    )
+    await user.type(screen.getByLabelText('Your name'), 'Ada')
+    await user.click(screen.getByRole('button', { name: 'Save note' }))
+    expect(await screen.findByText(/Say how it could be observed/)).toBeInTheDocument()
+    expect(handlers.onSave).not.toHaveBeenCalled()
+
+    await user.type(howField, 'A transect survey in June')
+    await user.click(screen.getByRole('button', { name: 'Save note' }))
+    await waitFor(() => expect(handlers.onSave).toHaveBeenCalledOnce())
+    expect(handlers.onSave.mock.calls[0]?.[0]).toMatchObject({
+      kind: 'speculation',
+      framing: 'proposal',
+      observationMethod: 'A transect survey in June',
+    })
   })
 })
